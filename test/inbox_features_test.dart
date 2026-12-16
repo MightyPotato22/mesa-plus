@@ -7,6 +7,8 @@ import 'package:mesaj_merkezi/core/models.dart';
 import 'package:mesaj_merkezi/core/rules.dart';
 import 'package:mesaj_merkezi/core/settings.dart';
 import 'package:mesaj_merkezi/screens/inbox_screen.dart';
+import 'package:mesaj_merkezi/screens/home_screen.dart';
+import 'package:mesaj_merkezi/core/web_services.dart';
 import 'package:mesaj_merkezi/screens/rule_edit_screen.dart';
 import 'package:mesaj_merkezi/screens/search_screen.dart';
 
@@ -96,7 +98,96 @@ class _FakeBridge implements CoreBridge {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Web implements WebBridge {
+  @override
+  Stream<void> get changes => const Stream.empty();
+  @override
+  Future<List<WebService>> services() async => [];
+  @override
+  Future<List<InstalledApp>> apps() async {
+    WebRegistry.customNames = {'example.market': 'OLX'};
+    return [];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  testWidgets(
+    'Compact header keeps search, app filters and menu on a narrow phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 680);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(() => WebRegistry.customNames = const {});
+      final bridge = _FakeBridge();
+      bridge.inbox.add(
+        Conversation(
+          key: 'local:example.market|Bike',
+          packageName: 'example.market',
+          title: 'Bike',
+          isGroup: false,
+          lastText: 'Hello',
+          lastTime: DateTime(2026),
+          unread: 0,
+          canReply: false,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(bridge: bridge, web: _Web()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('Mesajlar'), findsNothing);
+      final more = find.byTooltip('Diğer');
+      final search = find.byTooltip('Tüm mesajlarda ara');
+      expect(tester.getCenter(search).dy, tester.getCenter(more).dy);
+      expect(
+        tester.getCenter(search).dx,
+        lessThan(tester.getCenter(find.text('Tümü')).dx),
+      );
+      await tester.tap(find.text('OLX').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Ali'), findsNothing);
+      expect(find.text('Bike'), findsOneWidget);
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.enterText(find.byType(TextField), 'ist');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('vardım'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('vardım'), findsNothing);
+      await tester.tapAt(const Offset(160, 500));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Ali'), findsNothing);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      for (final item in [
+        'Kaydedilenler',
+        'İstatistikler',
+        'Arşiv (3)',
+        'Servisler',
+        'Kurallar',
+        'Ayarlar',
+        'Tümünü okundu say',
+      ]) {
+        expect(find.text(item), findsOneWidget);
+      }
+      await tester.tapAt(const Offset(4, 600));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tümü'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ali'), findsOneWidget);
+    },
+  );
   group('gelen kutusu', () {
     Future<_FakeBridge> pump(WidgetTester tester) async {
       final bridge = _FakeBridge();

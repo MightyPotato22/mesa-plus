@@ -64,3 +64,9 @@ Local Linux verification for the notification sources increment used Flutter 3.5
 - `./gradlew :app:robolectricJars` prepared the dependencies. The full Android suite passed 204 tests using `./gradlew :app:testDebugUnitTest -x :app:robolectricJars -Ptarget-platform=android-arm64 --max-workers=2` with the prepared jars. Temporary build caches and intermediates used extra storage to fit the local filesystem.
 - `flutter build apk --debug --target-platform android-arm64 --no-pub` succeeded. Android build-tools 36 verified the signature and label. ZIP integrity, Flutter kernel and ARM64 Flutter and TDLib libraries were checked. Other TDLib ABIs are bundled, but this APK only includes the ARM64 Flutter runtime.
 - Both workflows passed actionlint. No hosted Actions run for this revision, hardware install, real account test, power measurement or Vivo validation is claimed.
+
+## OneChat 1.3.1 compact inbox checks (MP-UI-02)
+
+On the local Linux branch, `flutter test --no-pub --concurrency=2 -r expanded test_screens/promo_test.dart test_screens/screens_test.dart test/` passed 255 checks, including the two screenshot runners. The compact navigation test uses a 320 logical pixel viewport and synthetic WhatsApp and OLX data. The screenshots use demo conversations and fake services. Both AMOLED screenshots had black backgrounds at the sampled blank pixel (4, 400). The standard dark inbox had RGB (21, 24, 29) at the same point.
+
+`flutter analyze --no-pub --no-fatal-infos` succeeded with 79 informational deprecation notices. No Android service or database code changed. Native unit tests were not repeated for this UI increment. On-device rendering and navigation remain unverified. See [UI review](UI_REVIEW.md) for reproduction and device checks.

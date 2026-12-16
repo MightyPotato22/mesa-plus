@@ -19,7 +19,9 @@ import 'archive_screen.dart';
 import 'chat_screen.dart';
 import 'conversation_widgets.dart';
 import 'engagement.dart';
+import 'rules_screen.dart';
 import 'search_screen.dart';
+import 'settings_screen.dart';
 import 'services_screen.dart';
 import 'setup_checklist.dart';
 import 'tips.dart';
@@ -29,12 +31,18 @@ import 'welcome_screen.dart';
 
 /// Tüm uygulamalardan gelen sohbetlerin tek listesi.
 class InboxScreen extends StatefulWidget {
-  const InboxScreen({super.key, required this.bridge, this.web});
+  const InboxScreen({
+    super.key,
+    required this.bridge,
+    this.web,
+    this.webUnread = 0,
+  });
 
   final CoreBridge bridge;
 
   /// Verilirse filtre çiplerinin sonunda "+ Ekle" çipi servis ekler.
   final WebBridge? web;
+  final int webUnread;
 
   @override
   State<InboxScreen> createState() => _InboxScreenState();
@@ -175,6 +183,12 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     setState(() {
       _focus = focus;
       _conversations = conversations;
+      if (_appFilter != null &&
+          !conversations.any(
+            (c) => MessagingApp.of(c.packageName).name == _appFilter,
+          )) {
+        _appFilter = null;
+      }
       _archivedCount = archivedCount;
       _unifiedEnabled = settings.unifiedNotifications;
       _keepSource = settings.keepSourcePackages;
@@ -265,6 +279,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     }
     if (!status.enabled) {
       return Scaffold(
+        appBar: AppBar(actions: [_menu()]),
         body: WelcomeScreen(
           onGrant: widget.bridge.openListenerSettings,
           restrictedSettings: status.restrictedSettings,
@@ -277,85 +292,20 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     final showPromo =
         !_unifiedEnabled && !(scope?.prefs.unifiedPromoDismissed ?? false);
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 8 + MediaQuery.textScalerOf(context).scale(56),
-        title: Wrap(
-          spacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
+      body: SafeArea(
+        child: Column(
           children: [
-            Text(
-              tr('Mesajlar'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            if (unreadTotal > 0)
-              Text(
-                tr('{unreadTotal} okunmamış', {'unreadTotal': unreadTotal}),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.w500,
-                ),
+            _toolbar(unreadTotal),
+            if (_showServiceWarning)
+              ServiceWarning(
+                xiaomi: status.xiaomi,
+                onOpenAutostart: widget.bridge.openAutostartSettings,
+                onOpenAppSettings: widget.bridge.openAppSettings,
+                onRebind: _rebind,
               ),
+            Expanded(child: _buildInbox(context, showPromo, scope)),
           ],
         ),
-        actions: [
-          IconButton(
-            onPressed: () => _push(
-              SummaryScreen(bridge: widget.bridge, onOpen: _openFromScreen),
-            ),
-            icon: const Icon(Icons.insights_rounded),
-            tooltip: tr('Haftalık özet'),
-          ),
-          IconButton(
-            onPressed: () => _push(
-              StarredScreen(bridge: widget.bridge, onOpen: _openFromScreen),
-            ),
-            icon: const Icon(Icons.bookmarks_outlined),
-            tooltip: tr('Kaydedilenler'),
-          ),
-          PopupMenuButton<_InboxMenu>(
-            tooltip: tr('Diğer'),
-            onSelected: _onMenu,
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _InboxMenu.markAllRead,
-                child: ListTile(
-                  leading: Icon(Icons.done_all_rounded),
-                  title: Text(tr('Tümünü okundu say')),
-                ),
-              ),
-              PopupMenuItem(
-                value: _InboxMenu.archive,
-                child: ListTile(
-                  leading: const Icon(Icons.archive_outlined),
-                  title: Text(
-                    _archivedCount > 0
-                        ? tr('Arşiv ({archivedCount})', {
-                            'archivedCount': _archivedCount,
-                          })
-                        : tr('Arşiv'),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_showServiceWarning)
-            ServiceWarning(
-              xiaomi: status.xiaomi,
-              onOpenAutostart: widget.bridge.openAutostartSettings,
-              onOpenAppSettings: widget.bridge.openAppSettings,
-              onRebind: _rebind,
-            ),
-          _SearchPill(onTap: () => _push(SearchScreen(bridge: widget.bridge))),
-          Expanded(child: _buildInbox(context, showPromo, scope)),
-        ],
       ),
     );
   }
@@ -400,25 +350,6 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       return ListView(children: [?promo, const _EmptyInbox()]);
     }
 
-    final apps = <String, String>{
-      for (final c in _conversations)
-        MessagingApp.of(c.packageName).name: c.packageName,
-    };
-    // En çok sohbeti olan uygulama başta (alfabetik sırada WhatsApp sona
-    // kalıyordu); eşitlikte ada göre.
-    final counts = <String, int>{};
-    for (final c in _conversations) {
-      counts.update(
-        MessagingApp.of(c.packageName).name,
-        (n) => n + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    final appNames = apps.keys.toList()
-      ..sort((a, b) {
-        final byCount = counts[b]!.compareTo(counts[a]!);
-        return byCount != 0 ? byCount : a.compareTo(b);
-      });
     // "Tümü"nde aynı kişinin sohbetleri tek satır; uygulama filtresinde
     // o uygulamanın sohbetleri tek tek.
     final entries = _appFilter == null
@@ -437,38 +368,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
     return CustomScrollView(
       slivers: [
-        if (appNames.length > 1 || widget.web != null)
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 36 + MediaQuery.textScalerOf(context).scale(20),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                children: [
-                  _filterChip(tr('Tümü'), null, null),
-                  for (final name in appNames)
-                    _filterChip(name, name, apps[name]),
-                  if (widget.web case final web?)
-                    ActionChip(
-                      avatar: const Icon(Icons.add_rounded, size: 18),
-                      label: Text(tr('Ekle')),
-                      tooltip: tr('Servis ekle'),
-                      onPressed: () async {
-                        await addWebService(context, web);
-                        await _load();
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
         if (_focus case final focus? when focus.active)
           SliverToBoxAdapter(child: _focusBanner(focus)),
-        if (promo != null) SliverToBoxAdapter(child: promo),
-        if (_waiting.isNotEmpty)
+        if (_appFilter == null && promo != null)
+          SliverToBoxAdapter(child: promo),
+        if (_appFilter == null && _waiting.isNotEmpty)
           SliverToBoxAdapter(
             child: WaitingStrip(
               people: _waiting,
@@ -476,7 +380,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
               onLongPress: _waitingActions,
             ),
           ),
-        if (tip != null && scope != null)
+        if (_appFilter == null && tip != null && scope != null)
           SliverToBoxAdapter(
             child: TipCard(
               tip: tip,
@@ -509,7 +413,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             );
           },
         ),
-        if (_snoozed.isNotEmpty)
+        if (_appFilter == null && _snoozed.isNotEmpty)
           SliverToBoxAdapter(
             child: ListTile(
               leading: const Icon(Icons.alarm_rounded),
@@ -566,28 +470,204 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _filterChip(String label, String? value, String? packageName) =>
-      Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: ChoiceChip(
-          avatar: packageName == null
-              ? null
-              : AppIcon(packageName: packageName, size: 18),
-          label: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-              color: _appFilter == value
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-              fontWeight: _appFilter == value
-                  ? FontWeight.w600
-                  : FontWeight.w500,
+  Widget _toolbar(int unreadTotal) {
+    final counts = <String, int>{};
+    for (final c in _conversations) {
+      final name = MessagingApp.of(c.packageName).name;
+      counts[name] = (counts[name] ?? 0) + 1;
+    }
+    final names = counts.keys.toList()
+      ..sort((a, b) {
+        final byCount = counts[b]!.compareTo(counts[a]!);
+        return byCount != 0 ? byCount : a.compareTo(b);
+      });
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: [
+        tr('Sohbetler'),
+        if (unreadTotal > 0)
+          tr('{unreadTotal} okunmamış', {'unreadTotal': unreadTotal}),
+      ].join(', '),
+      child: SizedBox(
+        height: 34 + MediaQuery.textScalerOf(context).scale(22),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: tr('Tüm mesajlarda ara'),
+              onPressed: () async {
+                await showDialog<void>(
+                  context: context,
+                  builder: (_) => SearchScreen(bridge: widget.bridge),
+                );
+                if (mounted) await _load();
+              },
+              icon: const Icon(Icons.search_rounded),
+            ),
+            Expanded(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _filterTab(tr('Tümü'), null),
+                  for (final name in names) _filterTab(name, name),
+                  if (widget.web case final web?)
+                    IconButton(
+                      icon: const Icon(Icons.add_rounded, size: 21),
+                      color: theme.colorScheme.onSurfaceVariant,
+                      tooltip: tr('Servis ekle'),
+                      onPressed: () async {
+                        await addWebService(context, web);
+                        // Servisler ekranına uğramadan eklenen uygulamanın adını yenile.
+                        await web.apps();
+                        if (mounted) await _load();
+                      },
+                    ),
+                ],
+              ),
+            ),
+            _menu(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _filterTab(String label, String? value) {
+    final theme = Theme.of(context);
+    final selected = _appFilter == value;
+    return Builder(
+      key: ValueKey(value),
+      builder: (tabContext) => Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            setState(() => _appFilter = value);
+            Scrollable.ensureVisible(
+              tabContext,
+              alignment: .5,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+            );
+          },
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 48, maxWidth: 190),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Center(
+              widthFactor: 1,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall!.copyWith(
+                        color: selected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (selected)
+                    PositionedDirectional(
+                      start: 0,
+                      end: 0,
+                      bottom: 1,
+                      child: Container(
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-          selected: _appFilter == value,
-          onSelected: (_) => setState(() => _appFilter = value),
         ),
-      );
+      ),
+    );
+  }
+
+  Widget _menu() {
+    PopupMenuItem<_InboxMenu> action(
+      _InboxMenu item,
+      IconData icon,
+      String label, {
+      int unread = 0,
+    }) => PopupMenuItem(
+      value: item,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 21,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Text(label)),
+          if (unread != 0)
+            Badge(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              textColor: Theme.of(context).colorScheme.onPrimary,
+              label: unread < 0 ? null : Text(unread > 99 ? '99+' : '$unread'),
+            ),
+        ],
+      ),
+    );
+    return PopupMenuButton<_InboxMenu>(
+      tooltip: tr('Diğer'),
+      icon: const Icon(Icons.more_vert_rounded),
+      position: PopupMenuPosition.under,
+      constraints: const BoxConstraints(minWidth: 224, maxWidth: 300),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      onSelected: _onMenu,
+      itemBuilder: (_) => [
+        action(
+          _InboxMenu.saved,
+          Icons.bookmark_border_rounded,
+          tr('Kaydedilenler'),
+        ),
+        action(
+          _InboxMenu.statistics,
+          Icons.insights_rounded,
+          tr('İstatistikler'),
+        ),
+        action(
+          _InboxMenu.archive,
+          Icons.archive_outlined,
+          _archivedCount > 0
+              ? tr('Arşiv ({archivedCount})', {'archivedCount': _archivedCount})
+              : tr('Arşiv'),
+        ),
+        const PopupMenuDivider(),
+        if (widget.web != null)
+          action(
+            _InboxMenu.services,
+            Icons.apps_rounded,
+            tr('Servisler'),
+            unread: widget.webUnread,
+          ),
+        action(_InboxMenu.rules, Icons.auto_mode_outlined, tr('Kurallar')),
+        action(_InboxMenu.settings, Icons.settings_outlined, tr('Ayarlar')),
+        const PopupMenuDivider(),
+        action(
+          _InboxMenu.markAllRead,
+          Icons.done_all_rounded,
+          tr('Tümünü okundu say'),
+        ),
+      ],
+    );
+  }
 
   Future<void> _open(Conversation c) =>
       _push(ChatScreen(bridge: widget.bridge, conversation: c));
@@ -643,6 +723,25 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _onMenu(_InboxMenu item) async {
     switch (item) {
+      case _InboxMenu.saved:
+        await _push(
+          StarredScreen(bridge: widget.bridge, onOpen: _openFromScreen),
+        );
+      case _InboxMenu.statistics:
+        await _push(
+          SummaryScreen(bridge: widget.bridge, onOpen: _openFromScreen),
+        );
+      case _InboxMenu.services:
+        await _push(
+          ServicesScreen(
+            bridge: widget.web!,
+            inboxChanges: widget.bridge.changes,
+          ),
+        );
+      case _InboxMenu.rules:
+        await _push(RulesScreen(bridge: widget.bridge));
+      case _InboxMenu.settings:
+        await _push(SettingsScreen(bridge: widget.bridge));
       case _InboxMenu.markAllRead:
         await widget.bridge.markAllRead();
         await _load();
@@ -659,49 +758,14 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   }
 }
 
-enum _InboxMenu { markAllRead, archive }
-
-class _SearchPill extends StatelessWidget {
-  const _SearchPill({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: Material(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search_rounded,
-                  size: 22,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    tr('Tüm mesajlarda ara'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+enum _InboxMenu {
+  saved,
+  statistics,
+  services,
+  rules,
+  settings,
+  markAllRead,
+  archive,
 }
 
 class _EmptyInbox extends StatelessWidget {

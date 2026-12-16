@@ -237,6 +237,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     bridge: widget.bridge,
                     onChanged: _loadHealth,
                   ),
+                if (scope != null) ThemeTile(prefs: scope.prefs),
                 LanguageTile(bridge: widget.bridge, prefs: scope?.prefs),
                 SectionCard(
                   title: tr('Bildirimler'),
@@ -806,6 +807,76 @@ class _HealthCard extends StatelessWidget {
           ok: health.micAllowed,
         ),
       ],
+    );
+  }
+}
+
+class ThemeTile extends StatelessWidget {
+  const ThemeTile({super.key, required this.prefs});
+
+  final LocalPrefs prefs;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = {
+      ThemeChoice.system: tr('Sistem varsayılanı'),
+      ThemeChoice.light: tr('Açık tema'),
+      ThemeChoice.dark: tr('Koyu tema'),
+      ThemeChoice.amoled: 'AMOLED',
+    };
+    return ValueListenableBuilder<ThemeChoice>(
+      valueListenable: prefs.themeChoice,
+      builder: (context, selected, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const Icon(Icons.contrast_rounded),
+            title: Text(tr('Tema')),
+            subtitle: Text(labels[selected]!),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              final picked = await showModalBottomSheet<ThemeChoice>(
+                context: context,
+                useSafeArea: true,
+                showDragHandle: true,
+                builder: (context) => SafeArea(
+                  top: false,
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: Text(
+                          tr('Tema'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      for (final choice in ThemeChoice.values)
+                        ListTile(
+                          leading: Icon(switch (choice) {
+                            ThemeChoice.system =>
+                              Icons.brightness_auto_outlined,
+                            ThemeChoice.light => Icons.light_mode_outlined,
+                            ThemeChoice.dark => Icons.dark_mode_outlined,
+                            ThemeChoice.amoled => Icons.circle,
+                          }),
+                          selected: selected == choice,
+                          title: Text(labels[choice]!),
+                          trailing: selected == choice
+                              ? const Icon(Icons.check_rounded)
+                              : null,
+                          onTap: () => Navigator.pop(context, choice),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+              if (picked != null) await prefs.setThemeChoice(picked);
+            },
+          ),
+        ),
+      ),
     );
   }
 }

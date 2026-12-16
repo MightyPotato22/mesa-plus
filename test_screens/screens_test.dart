@@ -604,6 +604,8 @@ void main() {
       '05_kurallar',
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       after: () async {
+        await tester.tap(find.byTooltip(tr('Diğer')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Kurallar'));
         await tester.pumpAndSettle();
       },
@@ -613,6 +615,8 @@ void main() {
       '07_servisler',
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       after: () async {
+        await tester.tap(find.byTooltip(tr('Diğer')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Servisler'));
         await tester.pumpAndSettle();
       },
@@ -622,6 +626,8 @@ void main() {
       '08_servis_ekle',
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       after: () async {
+        await tester.tap(find.byTooltip(tr('Diğer')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Servisler'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Servis ekle'));
@@ -634,6 +640,8 @@ void main() {
       '06_ayarlar',
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       after: () async {
+        await tester.tap(find.byTooltip(tr('Diğer')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Ayarlar'));
         await tester.pumpAndSettle();
       },
@@ -665,6 +673,8 @@ void main() {
         '22_${lang}_ayarlar',
         HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
         after: () async {
+          await tester.tap(find.byTooltip(tr('Diğer')));
+          await tester.pumpAndSettle();
           await tester.tap(find.text(tr('Ayarlar')));
           await tester.pumpAndSettle();
         },
@@ -674,6 +684,8 @@ void main() {
         '23_${lang}_servisler',
         HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
         after: () async {
+          await tester.tap(find.byTooltip(tr('Diğer')));
+          await tester.pumpAndSettle();
           await tester.tap(find.text(tr('Servisler')));
           await tester.pumpAndSettle();
         },

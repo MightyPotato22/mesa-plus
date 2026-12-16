@@ -7,6 +7,24 @@ abstract final class AppTheme {
   static ThemeData light() => _build(_scheme(Brightness.light));
   static ThemeData dark() => _build(_scheme(Brightness.dark));
 
+  static ThemeData amoled() {
+    const raised = Color(0xff17191d);
+    return _build(
+      _scheme(Brightness.dark).copyWith(
+        surface: Colors.black,
+        surfaceDim: Colors.black,
+        surfaceContainerLowest: Colors.black,
+        surfaceContainerLow: raised,
+        surfaceContainer: raised,
+        surfaceContainerHigh: const Color(0xff202328),
+        surfaceContainerHighest: _darkRaised,
+        outlineVariant: const Color(0xff303238),
+        onSurface: Colors.white,
+        onPrimary: Colors.black,
+      ),
+    );
+  }
+
   static ColorScheme _scheme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     final surface = dark ? const Color(0xff15181d) : Colors.white;
@@ -37,8 +55,11 @@ abstract final class AppTheme {
     );
   }
 
-  static Color backdrop(Brightness b) =>
-      b == Brightness.dark ? const Color(0xff0f1216) : const Color(0xfff1f4f8);
+  static Color backdrop(ColorScheme scheme) => scheme.surface == Colors.black
+      ? Colors.black
+      : scheme.brightness == Brightness.dark
+      ? const Color(0xff0f1216)
+      : const Color(0xfff1f4f8);
   static Color outgoing(Brightness b) =>
       b == Brightness.light ? brand : const Color(0xff214f9d);
   static Color incomingBubble(Brightness b) =>
@@ -121,31 +142,6 @@ abstract final class AppTheme {
           color: scheme.onSurfaceVariant,
         ),
         titleTextStyle: text.titleLarge!.copyWith(fontWeight: FontWeight.w600),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
-        indicatorColor: Colors.transparent,
-        height: 64,
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            size: 23,
-            color: states.contains(WidgetState.selected)
-                ? scheme.primary
-                : scheme.onSurfaceVariant,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => text.labelMedium!.copyWith(
-            fontSize: 12,
-            letterSpacing: 0,
-            color: states.contains(WidgetState.selected)
-                ? scheme.primary
-                : scheme.onSurfaceVariant,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w600
-                : FontWeight.w400,
-          ),
-        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

@@ -1132,7 +1132,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             Expanded(
               child: ColoredBox(
-                color: AppTheme.backdrop(theme.brightness),
+                color: AppTheme.backdrop(theme.colorScheme),
                 child: SizedBox.expand(child: _messageList(app)),
               ),
             ),

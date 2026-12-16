@@ -1,4 +1,3 @@
-import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,12 +7,8 @@ import '../core/presence.dart';
 import '../core/web_services.dart';
 import '../ui/avatars.dart';
 import 'inbox_screen.dart';
-import 'rules_screen.dart';
-import 'services_screen.dart';
-import 'settings_screen.dart';
 
-/// Alt sekmeler: Sohbetler, Servisler, Kurallar, Ayarlar. Sekmeler arası
-/// geçişte her sekmenin durumu (kaydırma, filtre) korunur.
+/// Alt ekranlar gerektiğinde açılır. Filtre ve kaydırma gelen kutusunda kalır.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.bridge, required this.web});
 
@@ -25,14 +20,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _tab = 0;
-
-  /// Ayarlar sekmesine her gelişte güncel ayarlar yeniden okunsun.
-  int _settingsVisits = 0;
-
-  static const _settingsTab = 3;
-
-  /// Web servislerindeki toplam okunmamış (sekme rozeti; -1: sayısız okunmamış).
+  /// Servisler menüsündeki okunmamış sayısı.
   int _webUnread = 0;
   StreamSubscription<void>? _webChanges;
 
@@ -42,12 +30,19 @@ class _HomeScreenState extends State<HomeScreen> {
     _webChanges = widget.web.changes.listen((_) => _loadWebUnread());
     PresenceHub.instance.attach(widget.bridge);
     _loadWebUnread();
+    _loadApps();
   }
 
   @override
   void dispose() {
     _webChanges?.cancel();
     super.dispose();
+  }
+
+  // Özel kaynak adları, Servisler ekranı açılmadan da görünsün.
+  Future<void> _loadApps() async {
+    await widget.web.apps();
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadWebUnread() async {
@@ -65,65 +60,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          InboxScreen(bridge: widget.bridge, web: widget.web),
-          ServicesScreen(
-            bridge: widget.web,
-            inboxChanges: widget.bridge.changes,
-          ),
-          RulesScreen(bridge: widget.bridge),
-          SettingsScreen(key: ValueKey(_settingsVisits), bridge: widget.bridge),
-        ],
-      ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Divider(height: 1, thickness: 1),
-          NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() {
-              if (i == _settingsTab && _tab != _settingsTab) _settingsVisits++;
-              _tab = i;
-            }),
-            destinations: [
-              NavigationDestination(
-                icon: Icon(Icons.chat_bubble_outline_rounded),
-                selectedIcon: Icon(Icons.chat_bubble_rounded),
-                label: tr('Sohbetler'),
-              ),
-              NavigationDestination(
-                icon: _webBadge(const Icon(Icons.apps_outlined)),
-                selectedIcon: _webBadge(const Icon(Icons.apps_rounded)),
-                label: tr('Servisler'),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.auto_mode_outlined),
-                selectedIcon: Icon(Icons.auto_mode_rounded),
-                label: tr('Kurallar'),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings_rounded),
-                label: tr('Ayarlar'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _webBadge(Widget icon) => Badge(
-    backgroundColor: Theme.of(context).colorScheme.primary,
-    textColor: Theme.of(context).colorScheme.onPrimary,
-    isLabelVisible: _webUnread != 0,
-    label: _webUnread > 0
-        ? Text(_webUnread > 99 ? '99+' : '$_webUnread')
-        : null,
-    child: icon,
+  Widget build(BuildContext context) => InboxScreen(
+    bridge: widget.bridge,
+    web: widget.web,
+    webUnread: _webUnread,
   );
 }

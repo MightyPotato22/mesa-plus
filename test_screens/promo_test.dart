@@ -494,6 +494,7 @@ Future<void> _shoot(
   String name,
   Widget home, {
   bool dark = false,
+  bool amoled = false,
   Future<void> Function()? after,
   Map<String, Object> extraPrefs = const {},
 }) async {
@@ -520,8 +521,8 @@ Future<void> _shoot(
           supportedLocales: [for (final code in languages.keys) Locale(code)],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: _withEmoji(AppTheme.light()),
-          darkTheme: _withEmoji(AppTheme.dark()),
-          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          darkTheme: _withEmoji(amoled ? AppTheme.amoled() : AppTheme.dark()),
+          themeMode: dark || amoled ? ThemeMode.dark : ThemeMode.light,
           home: home is ChatScreen ? const Scaffold() : home,
           initialRoute: home is ChatScreen ? '/chat' : '/',
           routes: {if (home is ChatScreen) '/chat': (_) => home},
@@ -612,7 +613,13 @@ void main() {
         sender: 'Liam',
       ),
     ];
+    Future<void> more() async {
+      await tester.tap(find.byTooltip(tr('Diğer')));
+      await tester.pumpAndSettle();
+    }
+
     Future<void> tab(String label) async {
+      await more();
       await tester.tap(find.text(tr(label)));
       await tester.pumpAndSettle();
     }
@@ -643,6 +650,50 @@ void main() {
       'inbox_dark',
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       dark: true,
+    );
+    await _shoot(
+      tester,
+      'amoled',
+      HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
+      amoled: true,
+    );
+    await _shoot(
+      tester,
+      'menu',
+      HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
+      amoled: true,
+      after: more,
+    );
+    await _shoot(
+      tester,
+      'search',
+      HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
+      amoled: true,
+      after: () async {
+        await tester.tap(find.byTooltip(tr('Tüm mesajlarda ara')));
+        await tester.pumpAndSettle();
+      },
+    );
+    await _shoot(
+      tester,
+      'theme',
+      HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
+      dark: true,
+      extraPrefs: const {'theme_choice': 'dark'},
+      after: () async {
+        await tab('Ayarlar');
+        await tester.tap(find.text(tr('Tema')));
+        await tester.pumpAndSettle();
+      },
+    );
+    await _shoot(
+      tester,
+      'chat_amoled',
+      ChatScreen(
+        bridge: _DemoBridge(chat: direct),
+        conversation: chatOf('Emma Wilson', 'com.whatsapp'),
+      ),
+      amoled: true,
     );
     for (final dark in [false, true]) {
       await _shoot(

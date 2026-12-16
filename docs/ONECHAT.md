@@ -1,11 +1,13 @@
-# OneChat 1.3.0 development handoff
+# OneChat 1.3.1 development handoff
+
+The [compact inbox](UI_REVIEW.md) replaces the bottom bar. Use **⋮ → Settings → Theme → AMOLED** for a black background. **⋮ → Statistics** opens the weekly summary. Tap the search icon to open the search bar. Swipe horizontally through the app names to reach the **+** button. These are interface changes. A generic OLX alert still cannot show message text that OLX withholds.
 
 The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus and uses the existing debug package. Work on this branch covers parts of MP-01 through MP-05. See [roadmap](ROADMAP.md) for the open tasks and [build notes](BUILD.md) for reproducible checks. A GitHub run or earlier main build only reflects its own commit.
 
 ## Try a custom app
 
 1. Keep the original app installed and signed in. Allow it to show message previews. Android notification access is broad. Built-in supported apps are enabled by default, so disable unwanted sources in OneChat settings before granting access where possible. Test with synthetic chats.
-2. Open **Services → Add or manage apps** or the inbox **+** menu. Search by label or package. This list contains other launcher apps visible in this Android profile. Built-in services such as WhatsApp and Discord have their own settings.
+2. Open **⋮ → Services → Add or manage apps** or the inbox **+** menu. Search by label or package. This list contains other launcher apps visible in this Android profile. Built-in services such as WhatsApp and Discord have their own settings.
 3. For OLX select the actual regional app on the phone. Check the package, leave **Include other text alerts** off and the optional channel field empty, then tap **Save**. Grant notification access to OneChat if needed. Send a new test message from another account with the receiving app in the background.
 4. Tap a captured chat to read it. Open the original app to reply. Its own notifications stay active. If only a plain title and body are available, the optional broader mode accepts uncategorized, social and email text alerts. Those can contain codes or sensitive information. A channel filter requires the exact Android notification channel ID on Android 8 or later.
 5. To stop collection, open the same entry and choose **Disable**. Previously stored messages remain until deleted. Disable before replacing an app. The selection identifies a package in the current profile, without distinguishing accounts or checking the signing identity of a reinstallation.

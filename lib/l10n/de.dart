@@ -645,16 +645,12 @@ const de = <String, String>{
       'Tippe lange auf einen Chat: anheften, auf später verschieben oder mit dem Chat derselben Person in einer anderen App zusammenführen.',
   'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
       'Halte den Senden-Knopf gedrückt: plane die Nachricht für eine beliebige Uhrzeit.',
-  'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.':
-      'Tippe lange auf eine Nachricht und dann auf „Speichern“: Was du aus allen Apps speicherst, steht oben in der 🔖-Liste.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'Der Galerie-Knopf oben im Chat: alle mit dieser Person geteilten Fotos und Videos an einem Ort.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':
       'Antworte aus der Benachrichtigung, ohne zu tippen: deine Schnellantworten sind dort nur einen Tipp entfernt. Ändere die Liste unter Einstellungen → Schnellantworten.',
   'Ana ekran bileşeni: okunmamışlar ve yanıt bekleyenler uygulamayı açmadan. Ayarlar → Ana ekran → Ekle.':
       'Startbildschirm-Widget: ungelesene Nachrichten und wartende Antworten, ohne die App zu öffnen. Einstellungen → Startbildschirm → Hinzufügen.',
-  'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.':
-      'Wochenübersicht: Mit dem Diagramm-Knopf oben siehst du, mit wem du am meisten schreibst.',
   'Günün ipucu': 'Tipp des Tages',
   'Tüm mesajların tek yerde': 'Alle deine Nachrichten an einem Ort',
   'WhatsApp, Telegram, Instagram, Discord ve diğerleri tek gelen kutusunda; uygulamalar arasında gidip gelmeden.':
@@ -1022,4 +1018,11 @@ const de = <String, String>{
   'Yerel gelen kutusu': 'Lokaler Posteingang',
   'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat verarbeitet Benachrichtigungen auf diesem Gerät. Optionale Onlinefunktionen können Nachrichten mit anderen Diensten teilen.',
   'Hatırlatıcılar ve zamanlama': 'Erinnerungen und Zeitplanung',
+  'İstatistikler': 'Statistik',
+  'Tema': 'Design',
+  'Sistem varsayılanı': 'Systemstandard',
+  'Açık tema': 'Hell',
+  'Koyu tema': 'Dunkel',
+  'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.': 'Gespeicherte Nachrichten findest du im Dreipunktmenü unter Gespeichert.',
+  'Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.': 'Öffne Statistik im Dreipunktmenü für deine Wochenübersicht.',
 };

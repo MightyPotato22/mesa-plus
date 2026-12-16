@@ -81,41 +81,82 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          controller: _query,
-          autofocus: true,
-          onChanged: _onChanged,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: tr('Mesajlarda ara'),
-            border: InputBorder.none,
-          ),
-        ),
+    final scheme = Theme.of(context).colorScheme;
+    return Dialog(
+      alignment: Alignment.topCenter,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      backgroundColor: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
-      body: _body(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const BackButton(),
+              Expanded(
+                child: TextField(
+                  controller: _query,
+                  autofocus: true,
+                  onChanged: _onChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: tr('Mesajlarda ara'),
+                    border: InputBorder.none,
+                    filled: false,
+                  ),
+                ),
+              ),
+              ValueListenableBuilder(
+                valueListenable: _query,
+                builder: (_, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).clearButtonTooltip,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _query.clear();
+                          _onChanged('');
+                        },
+                      ),
+              ),
+            ],
+          ),
+          const Divider(height: 1),
+          Flexible(child: _body(context)),
+        ],
+      ),
     );
   }
 
   Widget _body(BuildContext context) {
     final hits = _hits;
-    if (hits == null) {
-      return Center(
+    if (hits == null || hits.isEmpty) {
+      return SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
           child: Text(
-            tr('Bütün uygulamalardaki mesajlarda arar. En az iki harf yazın.'),
-            textAlign: TextAlign.center,
+            hits == null
+                ? tr(
+                    'Bütün uygulamalardaki mesajlarda arar. En az iki harf yazın.',
+                  )
+                : tr('Sonuç bulunamadı.'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
     }
-    if (hits.isEmpty) {
-      return Center(child: Text(tr('Sonuç bulunamadı.')));
-    }
     final now = DateTime.now();
     return ListView.builder(
+      shrinkWrap: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: hits.length,
       itemBuilder: (context, i) {
         final hit = hits[i];

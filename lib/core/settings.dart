@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,6 +107,8 @@ Map<int, String> get retentionOptions => {
   365: tr('1 yıl'),
 };
 
+enum ThemeChoice { system, light, dark, amoled }
+
 /// Yalnızca arayüzü ilgilendiren, cihazda saklanan tercihler.
 class LocalPrefs {
   LocalPrefs(this._prefs);
@@ -114,6 +117,20 @@ class LocalPrefs {
       LocalPrefs(await SharedPreferences.getInstance());
 
   final SharedPreferences _prefs;
+
+  static const _themeKey = 'theme_choice';
+  late final themeChoice = ValueNotifier<ThemeChoice>(
+    ThemeChoice.values
+            .where((t) => t.name == _prefs.getString(_themeKey))
+            .firstOrNull ??
+        ThemeChoice.system,
+  );
+
+  Future<void> setThemeChoice(ThemeChoice value) async {
+    if (await _prefs.setString(_themeKey, value.name)) {
+      themeChoice.value = value;
+    }
+  }
 
   static const _lockKey = 'lock_enabled';
   static const _quickRepliesKey = 'quick_replies';

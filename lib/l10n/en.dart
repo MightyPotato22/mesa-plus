@@ -634,16 +634,12 @@ const en = <String, String>{
       'Touch and hold a chat: pin it, snooze it for later, or merge it with the same person\'s chat in another app.',
   'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
       'Touch and hold the send button: schedule the message for any time you like.',
-  'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.':
-      'Touch and hold a message and tap "Save": what you save from all apps is in the 🔖 list at the top.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'The gallery button at the top of a chat: all photos and videos shared with that person in one place.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':
       'Reply from the notification without typing: your quick replies are one tap away under the notification. Change the list in Settings → Quick replies.',
   'Ana ekran bileşeni: okunmamışlar ve yanıt bekleyenler uygulamayı açmadan. Ayarlar → Ana ekran → Ekle.':
       'Home screen widget: unread messages and people awaiting a reply, without opening the app. Settings → Home screen → Add.',
-  'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.':
-      'Weekly summary: see who you talk to most with the chart button at the top.',
   'Günün ipucu': 'Tip of the day',
   'Tüm mesajların tek yerde': 'All your messages in one place',
   'WhatsApp, Telegram, Instagram, Discord ve diğerleri tek gelen kutusunda; uygulamalar arasında gidip gelmeden.':
@@ -1007,4 +1003,11 @@ const en = <String, String>{
   'Yerel gelen kutusu': 'Local inbox',
   'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat processes notifications on this phone. Optional online features can share messages with other services.',
   'Hatırlatıcılar ve zamanlama': 'Reminders and scheduling',
+  'İstatistikler': 'Statistics',
+  'Tema': 'Theme',
+  'Sistem varsayılanı': 'System default',
+  'Açık tema': 'Light',
+  'Koyu tema': 'Dark',
+  'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.': 'Find saved messages under Saved in the three-dot menu.',
+  'Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.': 'Open Statistics in the three-dot menu to see your weekly summary.',
 };

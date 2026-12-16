@@ -628,16 +628,12 @@ const ar = <String, String>{
       'المس مطولًا محادثة: ثبّتها، أو أجّلها لوقت لاحق، أو ادمجها مع محادثة الشخص نفسه في تطبيق آخر.',
   'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
       'المس مطولًا زر الإرسال: جدول الرسالة لأي وقت تريده.',
-  'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.':
-      'المس مطولًا رسالة ثم المس "حفظ": ما تحفظه من كل التطبيقات موجود في قائمة 🔖 في الأعلى.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'زر المعرض أعلى المحادثة: كل الصور والفيديوهات المتبادلة مع ذلك الشخص في مكان واحد.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':
       'رد من الإشعار دون كتابة: ردودك السريعة على بُعد لمسة أسفل الإشعار. غيّر القائمة من الإعدادات ← الردود السريعة.',
   'Ana ekran bileşeni: okunmamışlar ve yanıt bekleyenler uygulamayı açmadan. Ayarlar → Ana ekran → Ekle.':
       'أداة الشاشة الرئيسية: غير المقروءة ومن ينتظر الرد دون فتح التطبيق. الإعدادات ← الشاشة الرئيسية ← إضافة.',
-  'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.':
-      'الملخص الأسبوعي: اعرف من تراسله أكثر عبر زر الرسم البياني في الأعلى.',
   'Günün ipucu': 'نصيحة اليوم',
   'Tüm mesajların tek yerde': 'كل رسائلك في مكان واحد',
   'WhatsApp, Telegram, Instagram, Discord ve diğerleri tek gelen kutusunda; uygulamalar arasında gidip gelmeden.':
@@ -996,4 +992,11 @@ const ar = <String, String>{
   'Yerel gelen kutusu': 'صندوق وارد محلي',
   'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'يعالج OneChat الإشعارات على هذا الهاتف. قد تشارك الميزات الاختيارية عبر الإنترنت الرسائل مع خدمات أخرى.',
   'Hatırlatıcılar ve zamanlama': 'التذكيرات والجدولة',
+  'İstatistikler': 'الإحصاءات',
+  'Tema': 'المظهر',
+  'Sistem varsayılanı': 'إعداد النظام',
+  'Açık tema': 'فاتح',
+  'Koyu tema': 'داكن',
+  'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.': 'ستجد الرسائل المحفوظة في قائمة النقاط الثلاث ضمن المحفوظات.',
+  'Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.': 'افتح الإحصاءات من قائمة النقاط الثلاث لعرض ملخص الأسبوع.',
 };

@@ -4,7 +4,7 @@
 
 OneChat (formerly Mesa Plus) is an Android fork of [lemuxon/mesa](https://github.com/lemuxon/mesa). The goal is a single timeline for a person's messages and calls, with explicit control over which accounts, conversations and apps participate. The local inbox needs no root or Mesa server.
 
-**Development build only.** Version 1.3.0 adds opt-in notification sources and improves duplicate handling. Keep your current phone, SMS and messaging apps installed.
+**Development build only.** Version 1.3.1 brings a compact inbox and an optional pure-black theme to the notification sources build. Keep your current phone, SMS and messaging apps installed.
 
 | Status | Coverage |
 |---|---|
@@ -12,9 +12,13 @@ OneChat (formerly Mesa Plus) is an Android fork of [lemuxon/mesa](https://github
 | Experimental | Custom notification sources for launcher apps such as OLX, web notification capture, optional WhatsApp accessibility features, cross-source duplicate handling and OEM background recovery. Outgoing history varies by source. |
 | Unsupported so far | Default dialer, native SMS/MMS, Android contacts and call history, contact calling shortcuts, individual Discord chat selection, direct OLX sync, universal history import, Matrix bridges. Vivo OriginOS 7 CN has not been validated. |
 
+## Navigate the inbox
+
+Tap the magnifying glass to search across apps. Swipe the row of app names to reach more filters. **All** brings back the combined timeline. The **⋮** menu contains Saved, Statistics, Archive, Services, Rules, Settings and Mark all as read. To use true black, open **⋮ → Settings → Theme → AMOLED**. The default follows your phone.
+
 ## Add an app
 
-Open **Services → Add or manage apps**, search for the installed app, check the package and tap **Save**. You can also use **+** in the inbox. Notification access must be enabled. The app keeps its own alerts. Open it to reply. Existing conversations are not imported. See [settings, limits and upgrade notes](docs/ONECHAT.md) before testing.
+Open **⋮ → Services → Add or manage apps**, search for the installed app, check the package and tap **Save**. You can also use **+** in the inbox. Notification access must be enabled. The app keeps its own alerts. Open it to reply. Existing conversations are not imported. See [settings, limits and upgrade notes](docs/ONECHAT.md) before testing.
 
 ## Get a test APK
 

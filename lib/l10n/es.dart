@@ -648,16 +648,12 @@ const es = <String, String>{
       'Mantén pulsado un chat: fíjalo, posponlo o únelo con el chat de la misma persona en otra app.',
   'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
       'Mantén pulsado el botón de enviar: programa el mensaje para la hora que quieras.',
-  'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.':
-      'Mantén pulsado un mensaje y toca "Guardar": lo que guardes de todas las apps está en la lista 🔖 de arriba.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'El botón de galería arriba en un chat: todas las fotos y vídeos compartidos con esa persona en un solo lugar.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':
       'Responde desde la notificación sin escribir: tus respuestas rápidas están a un toque bajo la notificación. Cambia la lista en Ajustes → Respuestas rápidas.',
   'Ana ekran bileşeni: okunmamışlar ve yanıt bekleyenler uygulamayı açmadan. Ayarlar → Ana ekran → Ekle.':
       'Widget de pantalla de inicio: no leídos y quién espera respuesta sin abrir la app. Ajustes → Pantalla de inicio → Añadir.',
-  'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.':
-      'Resumen semanal: mira con quién hablas más con el botón del gráfico de arriba.',
   'Günün ipucu': 'Consejo del día',
   'Tüm mesajların tek yerde': 'Todos tus mensajes en un solo lugar',
   'WhatsApp, Telegram, Instagram, Discord ve diğerleri tek gelen kutusunda; uygulamalar arasında gidip gelmeden.':
@@ -1024,4 +1020,11 @@ const es = <String, String>{
   'Yerel gelen kutusu': 'Bandeja local',
   'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat procesa las notificaciones en este teléfono. Las funciones en línea opcionales pueden compartir mensajes con otros servicios.',
   'Hatırlatıcılar ve zamanlama': 'Recordatorios y programación',
+  'İstatistikler': 'Estadísticas',
+  'Tema': 'Tema',
+  'Sistem varsayılanı': 'Del sistema',
+  'Açık tema': 'Claro',
+  'Koyu tema': 'Oscuro',
+  'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.': 'Busca tus mensajes guardados en Guardados en el menú de tres puntos.',
+  'Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.': 'Abre Estadísticas en el menú de tres puntos para ver tu resumen semanal.',
 };

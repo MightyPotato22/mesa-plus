@@ -643,16 +643,12 @@ const ru = <String, String>{
       'Удерживайте чат: закрепите его, отложите или объедините с чатом того же человека в другом приложении.',
   'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
       'Удерживайте кнопку отправки: запланируйте сообщение на любое время.',
-  'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.':
-      'Удерживайте сообщение и нажмите «Сохранить»: всё сохранённое из всех приложений — в списке 🔖 вверху.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'Кнопка галереи вверху чата: все фото и видео, которыми вы обменивались с этим человеком, в одном месте.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':
       'Отвечайте из уведомления без набора текста: быстрые ответы — в одно касание под уведомлением. Список меняется в Настройки → Быстрые ответы.',
   'Ana ekran bileşeni: okunmamışlar ve yanıt bekleyenler uygulamayı açmadan. Ayarlar → Ana ekran → Ekle.':
       'Виджет на главном экране: непрочитанные и ожидающие ответа без открытия приложения. Настройки → Главный экран → Добавить.',
-  'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.':
-      'Итоги недели: с кем вы переписываетесь чаще всего — по кнопке с графиком вверху.',
   'Günün ipucu': 'Совет дня',
   'Tüm mesajların tek yerde': 'Все сообщения в одном месте',
   'WhatsApp, Telegram, Instagram, Discord ve diğerleri tek gelen kutusunda; uygulamalar arasında gidip gelmeden.':
@@ -1015,4 +1011,11 @@ const ru = <String, String>{
   'Yerel gelen kutusu': 'Локальная почта',
   'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat обрабатывает уведомления на телефоне. Дополнительные онлайн-функции могут передавать сообщения другим сервисам.',
   'Hatırlatıcılar ve zamanlama': 'Напоминания и расписание',
+  'İstatistikler': 'Статистика',
+  'Tema': 'Тема',
+  'Sistem varsayılanı': 'Как в системе',
+  'Açık tema': 'Светлая',
+  'Koyu tema': 'Тёмная',
+  'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.': 'Сохранённые сообщения находятся в меню с тремя точками.',
+  'Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.': 'Для просмотра недельной сводки откройте статистику в меню с тремя точками.',
 };

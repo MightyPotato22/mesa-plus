@@ -652,16 +652,12 @@ const fr = <String, String>{
       'Appuyez longuement sur une discussion : épinglez-la, reportez-la ou fusionnez-la avec la discussion de la même personne dans une autre appli.',
   'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
       'Appuyez longuement sur le bouton d\'envoi : programmez le message à l\'heure de votre choix.',
-  'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.':
-      'Appuyez longuement sur un message et touchez « Enregistrer » : ce que vous enregistrez depuis toutes les applis est dans la liste 🔖 en haut.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'Le bouton galerie en haut d\'une discussion : toutes les photos et vidéos échangées avec cette personne au même endroit.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':
       'Répondez depuis la notification sans écrire : vos réponses rapides sont à un geste sous la notification. Modifiez la liste dans Paramètres → Réponses rapides.',
   'Ana ekran bileşeni: okunmamışlar ve yanıt bekleyenler uygulamayı açmadan. Ayarlar → Ana ekran → Ekle.':
       'Widget d\'écran d\'accueil : non lus et réponses en attente sans ouvrir l\'appli. Paramètres → Écran d\'accueil → Ajouter.',
-  'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.':
-      'Résumé de la semaine : voyez avec qui vous échangez le plus grâce au bouton graphique en haut.',
   'Günün ipucu': 'Astuce du jour',
   'Tüm mesajların tek yerde': 'Tous vos messages au même endroit',
   'WhatsApp, Telegram, Instagram, Discord ve diğerleri tek gelen kutusunda; uygulamalar arasında gidip gelmeden.':
@@ -1029,4 +1025,11 @@ const fr = <String, String>{
   'Yerel gelen kutusu': 'Boîte de réception locale',
   'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat traite les notifications sur ce téléphone. Les fonctions en ligne facultatives peuvent partager des messages avec d’autres services.',
   'Hatırlatıcılar ve zamanlama': 'Rappels et planification',
+  'İstatistikler': 'Statistiques',
+  'Tema': 'Thème',
+  'Sistem varsayılanı': 'Par défaut du système',
+  'Açık tema': 'Clair',
+  'Koyu tema': 'Sombre',
+  'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.': 'Retrouvez les messages enregistrés dans le menu à trois points, sous Enregistrés.',
+  'Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.': 'Ouvrez Statistiques dans le menu à trois points pour voir le résumé de la semaine.',
 };

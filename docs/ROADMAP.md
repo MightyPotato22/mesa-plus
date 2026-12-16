@@ -17,6 +17,8 @@ Device measurement begins in phase 0 and repeats after each change to background
 
 ## Interface work
 
+MP-UI-02 adds a single-row inbox toolbar, menu navigation, pop-up search and a saved AMOLED preference in 1.3.1. See [visual and test notes](UI_REVIEW.md). This is a Flutter-only increment with the same provider limits and database as 1.3.0. Test keyboard, Android Back, app filtering and theme switching on Vivo during MP-06.
+
 MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It changes no provider, permission or storage contract. Device validation remains part of MP-06. The consent flow still depends on MP-04 and MP-05.
 
 ## Current increment

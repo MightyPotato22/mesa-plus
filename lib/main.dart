@@ -91,25 +91,35 @@ class MesajMerkeziApp extends StatelessWidget {
       builder: (context, language, _) => AppScope(
         prefs: prefs,
         authenticator: authenticator,
-        child: MaterialApp(
-          title: 'OneChat',
-          locale: Locale(language),
-          supportedLocales: [for (final code in languages.keys) Locale(code)],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          // Kilit, açılan tüm ekranların (sohbetler dahil) üstünü örtsün diye
-          // Navigator'ın dışında.
-          builder: (context, child) => LockGate(
-            prefs: prefs,
-            authenticator: authenticator,
-            onLockChanged: (locked) =>
-                bridge.appLockChanged(locked: locked).catchError((_) {}),
-            isNativeLocked: bridge.appLockIsLocked,
-            child: child!,
+        child: ValueListenableBuilder<ThemeChoice>(
+          valueListenable: prefs.themeChoice,
+          builder: (context, choice, _) => MaterialApp(
+            title: 'OneChat',
+            locale: Locale(language),
+            supportedLocales: [for (final code in languages.keys) Locale(code)],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: choice == ThemeChoice.amoled
+                ? AppTheme.amoled()
+                : AppTheme.dark(),
+            themeMode: switch (choice) {
+              ThemeChoice.system => ThemeMode.system,
+              ThemeChoice.light => ThemeMode.light,
+              ThemeChoice.dark || ThemeChoice.amoled => ThemeMode.dark,
+            },
+            // Kilit, açılan tüm ekranların (sohbetler dahil) üstünü örtsün diye
+            // Navigator'ın dışında.
+            builder: (context, child) => LockGate(
+              prefs: prefs,
+              authenticator: authenticator,
+              onLockChanged: (locked) =>
+                  bridge.appLockChanged(locked: locked).catchError((_) {}),
+              isNativeLocked: bridge.appLockIsLocked,
+              child: child!,
+            ),
+            home: home ?? HomeScreen(bridge: bridge, web: web),
           ),
-          home: home ?? HomeScreen(bridge: bridge, web: web),
         ),
       ),
     );

@@ -26,7 +26,7 @@ List<Tip> get tips => [
   Tip(
     Icons.bookmark_add_outlined,
     tr(
-      'Bir mesaja basılı tutup "Kaydet": tüm uygulamalardan kaydettikleriniz üstteki 🔖 listesinde.',
+      'Kaydettiğiniz mesajları üç nokta menüsündeki Kaydedilenler bölümünde bulabilirsiniz.',
     ),
   ),
   Tip(
@@ -49,9 +49,7 @@ List<Tip> get tips => [
   ),
   Tip(
     Icons.insights_rounded,
-    tr(
-      'Haftalık özet: kimlerle en çok yazıştığınızı üstteki grafik düğmesinden görün.',
-    ),
+    tr('Haftalık özet için üç nokta menüsünden İstatistikler bölümünü açın.'),
   ),
 ];
 

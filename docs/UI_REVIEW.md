@@ -14,6 +14,15 @@ flutter test --no-pub test_screens/screens_test.dart test_screens/promo_test.dar
 
 Look in build/screens for Turkish, English and Arabic views and build/promo for English examples. These tests read Roboto and Material Icons from the resolved Flutter SDK. On Linux, install the Noto Color Emoji and DejaVu Sans fonts or set MESA_EMOJI_FONT and MESA_ARABIC_FONT to suitable TrueType files. Windows defaults to Segoe UI Emoji and Segoe UI. Other platforms should supply both paths. Use fictional accounts only.
 
+## MP-UI-02 · Compact inbox and AMOLED
+
+The previous layout devoted a title row, a permanent search field and a category row to controls, with a second navigation surface below the chats. The new inbox uses one pinned row. Search and the three-dot menu stay in place while the app labels scroll. The active label has a short ink-blue underline. App labels come from conversations, ranked by chat count. Custom app names load at startup. The row mirrors in RTL languages.
+
+- Search opens a top dialog with keyboard focus. Results cover all sources. Clear, tap outside or use Back. A filter stays selected while search is open. It falls back to All if the last conversation from a selected source disappears.
+- The menu opens Saved, Statistics (weekly summary), Archive, Services, Rules and Settings as routes. Mark all as read remains a separate action. Services retains its unread badge. The menu remains available before notification access is granted.
+- Settings → Theme selects System default, Light, Dark or AMOLED. The last choice uses pure black for the Flutter scaffold, toolbar and chat backdrop. Raised menus and bubbles keep contrast. The local preference `theme_choice` takes effect immediately and is read on launch, including the Flutter bubble entry point. System UI and external websites can have their own colors. No new Android permissions, data migration or network service.
+- Check `test/inbox_features_test.dart` for the 320 logical pixel navigation and search regression, and `test/onechat_title_test.dart` for theme persistence and color checks. The synthetic promo runner adds `amoled.png`, `menu.png`, `search.png`, `theme.png` and `chat_amoled.png`. Use the reproduction command above. Physical display, keyboard, gesture navigation and battery behavior still need device checks.
+
 ## MP-UI-01 · Ink blue
 
 The inbox and chat use white or graphite surfaces with ink blue for selection, unread counts and outgoing messages. The flat chat surface replaces the custom dot painter. Service colors stay on their icons. Theme and avatar styling also apply to other Flutter screens. The Android launcher icon is unchanged.
