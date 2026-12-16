@@ -40,6 +40,26 @@ class WebChannel(private val activity: Activity) {
                 }
             )
             "services" -> result.success(WebHost.describe(activity))
+            "notificationSources" -> {
+                Hub.io.execute {
+                    val sources = runCatching { CustomSources.choices(activity) }
+                    activity.runOnUiThread {
+                        sources.fold({ result.success(it) }, { result.error("SOURCES", null, null) })
+                    }
+                }
+            }
+            "setNotificationSource" -> {
+                val pkg = call.argument<String>("package").orEmpty()
+                val mode = call.argument<String>("mode")
+                val channel = call.argument<String>("channel")
+                Hub.io.execute {
+                    val ok = runCatching { CustomSources.set(activity, pkg, mode, channel) }.getOrDefault(false)
+                    activity.runOnUiThread {
+                        result.success(ok)
+                        if (ok) WebHost.onChanged?.invoke()
+                    }
+                }
+            }
             "apps" -> {
                 // Okunmamış sayıları veritabanından; işi ana iş parçacığı dışında yap.
                 Hub.io.execute {
@@ -52,7 +72,11 @@ class WebChannel(private val activity: Activity) {
                             "unread" to packages.sumOf { unread[it] ?: 0 },
                         )
                     }
-                    activity.runOnUiThread { result.success(apps) }
+                    val custom = CustomSources.enabled(activity).filterKeys(::isInstalled).map { (pkg, source) ->
+                        mapOf("package" to pkg, "name" to source.name, "color" to SupportedApps.color(pkg),
+                            "unread" to (unread[pkg] ?: 0), "custom" to true)
+                    }
+                    activity.runOnUiThread { result.success(apps + custom) }
                 }
             }
             "openApp" -> {

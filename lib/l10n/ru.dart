@@ -668,9 +668,6 @@ const ru = <String, String>{
       'Даже если отправитель выберет «Удалить у всех», написанное останется здесь с пометкой «удалено».',
   'Yanıt bekleyenler en üstte; sohbeti sonraya ertele, mesajı istediğin saate planla.':
       'Ожидающие ответа — вверху; отложите чат, запланируйте сообщение на любое время.',
-  'Telefonunda kalır': 'Остаётся на вашем телефоне',
-  'Mesajlar yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez.':
-      'Сообщения хранятся только на этом телефоне и никуда не отправляются.',
   'Bildirim erişimini aç': 'Включить доступ к уведомлениям',
   'OneChat mesajları uygulamaların bildirimlerinden okur. Açılan listede OneChat\'i bulup izin verin.':
       'OneChat читает сообщения из уведомлений приложений. Найдите OneChat в открывшемся списке и разрешите доступ.',
@@ -1003,4 +1000,19 @@ const ru = <String, String>{
   'Tarayıcı bir güvenlik uyarısı gösterirse "Gelişmiş"e, ardından "ilerle" ya da "devam et" yazan bağlantıya tıklayın. Sertifikayı telefonunuz oluşturduğu için tarayıcı onu tanımıyor; bağlantı yine de şifreli.': 'Если браузер покажет предупреждение о безопасности, нажмите «Дополнительные», а затем ссылку «Перейти на сайт» или «Продолжить». Браузер не узнаёт сертификат, потому что его создал ваш телефон; соединение всё равно зашифровано.',
   'Telefon bir Wi-Fi ağına bağlı değil': 'Телефон не подключён к сети Wi-Fi',
   'Wi-Fi\'ye bağlanınca adres burada görünür.': 'Адрес появится здесь после подключения к Wi-Fi.',
+  'Uygulama ekle veya yönet': 'Добавить или настроить приложения',
+  'Bildirimlerden yeni mesajlar': 'Новые сообщения из уведомлений',
+  'Yanıtlamak için kaynak uygulamayı açın.': 'Для ответа откройте исходное приложение.',
+  'Değişiklik kaydedilemedi.': 'Не удалось сохранить изменения.',
+  'Uygulama ara': 'Поиск приложений',
+  'Etkin': 'Включено',
+  'Bu telefonda': 'На этом телефоне',
+  'Bildirim erişimiyle yalnızca yeni mesaj metinleri kaydedilir. Geçmiş aktarılmaz. Yanıtlar kaynak uygulamadan gönderilir. Kapatmak kayıtları silmez.': 'С доступом к уведомлениям OneChat сохраняет текст новых сообщений. История не импортируется. Отвечайте в исходном приложении. При отключении сообщения сохраняются.',
+  'Diğer metin bildirimlerini de al': 'Включить другие текстовые уведомления',
+  'Hassas bilgiler içerebilir.': 'Они могут содержать конфиденциальную информацию.',
+  'Kanal kimliği (isteğe bağlı)': 'ID канала (необязательно)',
+  'Devre dışı bırak': 'Отключить',
+  'Yerel gelen kutusu': 'Локальная почта',
+  'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat обрабатывает уведомления на телефоне. Дополнительные онлайн-функции могут передавать сообщения другим сервисам.',
+  'Hatırlatıcılar ve zamanlama': 'Напоминания и расписание',
 };

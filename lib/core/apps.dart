@@ -109,7 +109,11 @@ class MessagingApp {
 
   static MessagingApp of(String packageName) {
     if (packageName.startsWith(webPackagePrefix)) return _web(packageName);
-    return _known[packageName] ?? MessagingApp(packageName, Colors.blueGrey);
+    return _known[packageName] ??
+        MessagingApp(
+          WebRegistry.customNames[packageName] ?? packageName,
+          Colors.blueGrey,
+        );
   }
 
   /// Web servisi ("web:discord-2"): eklenen servisin adı, yoksa katalogdaki ad.

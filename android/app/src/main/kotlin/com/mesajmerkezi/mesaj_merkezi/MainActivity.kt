@@ -512,10 +512,15 @@ open class MainActivity : FlutterFragmentActivity() {
                 val text = call.argument<String>("text")
                 // Yanıt servisi açıksa ekran Mesa'nın görüntüsüyle örtülür, servis WhatsApp'ta
                 // Gönder'e kendisi basar ve Mesa'ya döner: kullanıcı Mesa'dan çıkmaz.
-                val auto = text != null && OwnReplies.expectSend(this, packageName, key, text, returnToMesa = true)
                 Hub.io.execute {
-                    val shortcut = store.conversation(key)?.get("shortcutId") as String?
+                    val row = store.conversation(key)
+                    val shortcut = row?.get("shortcutId") as String?
+                    val title = row?.get("title") as String?
+                    val unique = title != null && key == "$packageName|$title" &&
+                        store.titleKey(packageName, title) == key
                     runOnUiThread {
+                        val auto = unique && text != null &&
+                            OwnReplies.expectSend(this, packageName, key, text, returnToMesa = true)
                         val open = {
                             result.success(MediaTools.shareToConversation(this, packageName, shortcut, text, emptyList()))
                         }

@@ -6,6 +6,7 @@
 //   flutter test test_screens/promo_test.dart
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:async';
+import 'package:mesaj_merkezi/screens/notification_sources_screen.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -187,6 +188,22 @@ const _demoServices = [
 ];
 
 class _DemoWeb implements WebBridge {
+  @override
+  Future<List<NotificationSource>> notificationSources() async => const [
+    NotificationSource(
+      packageName: 'example.marketplace',
+      name: 'OLX',
+      mode: 'messages',
+    ),
+    NotificationSource(packageName: 'example.books', name: 'Books'),
+    NotificationSource(packageName: 'example.calendar', name: 'Calendar'),
+    NotificationSource(packageName: 'example.mail', name: 'Mail'),
+    NotificationSource(packageName: 'example.music', name: 'Music'),
+    NotificationSource(packageName: 'example.news', name: 'News'),
+    NotificationSource(packageName: 'example.photos', name: 'Photos'),
+    NotificationSource(packageName: 'example.tickets', name: 'Tickets'),
+  ];
+
   @override
   Stream<void> get changes => const Stream.empty();
   @override
@@ -600,6 +617,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await _shoot(
+      tester,
+      'sources',
+      NotificationSourcesScreen(bridge: _DemoWeb()),
+      dark: true,
+    );
+    await _shoot(
+      tester,
+      'source_settings',
+      NotificationSourcesScreen(bridge: _DemoWeb()),
+      dark: true,
+      after: () async {
+        await tester.tap(find.text('OLX'));
+        await tester.pumpAndSettle();
+      },
+    );
     await _shoot(
       tester,
       'inbox',

@@ -147,8 +147,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ? (widget.conversation.personName ?? widget.conversation.title)
       : widget.conversation.title;
 
-  static ReplyMode _initialMode(Conversation c) =>
-      MessagingApp.isWeb(c.packageName)
+  static ReplyMode _initialMode(Conversation c) => c.key.startsWith('local:')
+      ? ReplyMode.source
+      : MessagingApp.isWeb(c.packageName)
       ? ReplyMode.web
       : c.canReply
       ? ReplyMode.direct
@@ -507,11 +508,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final active = _active;
     var mode = _mode;
-    try {
-      mode = await widget.bridge.replyMode(active);
-    } catch (_) {
-      // Eski yerel taraf ya da test: yalnızca doğrudan yanıt bilinir.
-      mode = await widget.bridge.canReply(active.key) ? ReplyMode.direct : mode;
+    if (active.key.startsWith('local:')) {
+      mode = ReplyMode.source;
+    } else {
+      try {
+        mode = await widget.bridge.replyMode(active);
+      } catch (_) {
+        // Eski yerel taraf ya da test: yalnızca doğrudan yanıt bilinir.
+        mode = await widget.bridge.canReply(active.key)
+            ? ReplyMode.direct
+            : mode;
+      }
     }
     var scheduled = _scheduled;
     try {
@@ -1808,7 +1815,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _mode == ReplyMode.web
+            _mode == ReplyMode.source
+                ? tr('Yanıtlamak için kaynak uygulamayı açın.')
+                : _mode == ReplyMode.web
                 ? tr(
                     'Web servislerine yanıt, servisin kendi sayfasından yazılır.',
                   )

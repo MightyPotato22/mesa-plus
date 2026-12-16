@@ -1,4 +1,4 @@
-# Mesa Plus source audit
+# OneChat source audit
 
 Baseline [lemuxon/mesa at 6c91aac](https://github.com/lemuxon/mesa/tree/6c91aaced1251b4a5d2bea169ff55272afbdac46) matched the fork's starting tree. Flutter app 1.2.1+5, Android only, MIT. This is a source review and build investigation. No real accounts, carrier service or Vivo device were exercised. See [build evidence](BUILD.md) and [implementation plan](ROADMAP.md).
 
@@ -13,12 +13,16 @@ Baseline [lemuxon/mesa at 6c91aac](https://github.com/lemuxon/mesa/tree/6c91aace
 | Telegram | Implemented with credentials | TDLib login, history, incoming and outgoing updates, send state and media. CI builds omit the API ID/hash, leaving notification capture available. |
 | WhatsApp / Business | Implemented for notifications, experimental for screen access | Optional accessibility service observes new visible chat rows and can drive sending. Existing rows, off-screen messages, other devices and UI changes can leave gaps. |
 | Messenger, Instagram, Discord | Implemented for notifications, experimental for web capture | The app can open embedded sites. Site notification support and authentication vary. No personal account sync or Discord conversation allowlist. |
-| OLX and arbitrary installed apps | Unsupported | Adding a website is possible. No configurable installed-package parser or verified OLX integration. |
+| OLX and other launcher apps | Experimental | Select a package and optionally a notification channel. New notification text only. Tested with synthetic marketplace alerts. No verified regional OLX account, API sync or backfill. |
 | Outgoing history and duplicate prevention | Experimental across sources | TDLib has stable IDs. Mesa records local sends and may see outgoing notification rows. Delivery and messages typed elsewhere cannot generally be inferred. |
 | Vivo OriginOS 7 Chinese firmware | Experimental, unverified | Listener rebind and background recovery code exist. No measured reliability or power figures. |
 | Mautrix or other Matrix bridges | Unsupported | No Matrix client or bridge deployment in this tree. |
 
-## Source map and findings
+## Changes since the baseline
+
+[OneChat 1.3.0](ONECHAT.md) uses schema 16. The listener checks the local profile and package before parsing, looks up shortcuts before caching actions and separates custom sources. Notification fingerprints include direction and sender. The global web text comparison was removed. TDLib history is handled separately from new messages. Account collisions without stable identifiers and parallel phone/web capture remain open risks.
+
+## Baseline source map and findings at 6c91aac
 
 [Android source](../android/app/src/main/kotlin/com/mesajmerkezi/mesaj_merkezi) contains the Kotlin files below. [Android manifest](../android/app/src/main/AndroidManifest.xml) declares the listener, accessibility service, connection service and boot receiver. It lacks Telecom and SMS role components and contact/call-log permissions. [Flutter bridge](../lib/core/bridge.dart) and MainActivity.kt join the UI to the native implementation.
 

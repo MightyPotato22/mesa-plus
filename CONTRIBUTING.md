@@ -1,18 +1,18 @@
-# Contributing to Mesa Plus
+# Contributing to OneChat
 
 This is a public fork. Share [MightyPotato22/mesa-plus](https://github.com/MightyPotato22/mesa-plus) with a collaborator. They can fork it and submit a pull request using their own GitHub account and AI assistant. A maintainer can optionally invite a trusted GitHub username under Settings → Collaborators. Never share passwords, API keys, session files or signing keys. No private chat history is needed.
 
 ## Start a task
 
 1. Read [AGENTS.md](AGENTS.md) and the [roadmap](docs/ROADMAP.md). Check [open PRs](https://github.com/MightyPotato22/mesa-plus/pulls) for claimed IDs. Issues may be disabled on a fork. Coordinate ownership before editing shared files.
-2. Clone your own fork. If you have write access, you can clone Mesa Plus directly. Use a fresh branch per task. The following example assumes a personal fork and MP-01.
+2. Clone your own fork. If you have write access, you can clone OneChat directly. Use a fresh branch per task. The following example assumes a personal fork and MP-04.
 
    ```bash
    git clone https://github.com/YOUR-LOGIN/mesa-plus.git
    cd mesa-plus
    git remote add plus https://github.com/MightyPotato22/mesa-plus.git
    git fetch plus
-   git switch -c mp-01/identity-fixtures plus/main
+   git switch -c mp-04/consent-policy plus/main
    ```
 
 3. Follow [BUILD.md](docs/BUILD.md). Keep changes small. Test only with synthetic messages and fake contacts. Never put real device logs, API responses, accounts, databases, private notifications or credentials in a public issue, PR or AI conversation.
@@ -21,9 +21,9 @@ This is a public fork. Share [MightyPotato22/mesa-plus](https://github.com/Might
 
 ## Starter prompt for an AI assistant
 
-> Work in MightyPotato22/mesa-plus. Read AGENTS.md, CONTRIBUTING.md and docs/ROADMAP.md, then inspect the affected files and open PRs. Take MP-01 if unclaimed. Use a new branch, synthetic data and a minimal test-only diff. Do not change runtime behavior. Run relevant checks in docs/BUILD.md and report exact outcomes, skipped checks, changed files and the next step. Do not publish, merge or access private data.
+> Work in MightyPotato22/mesa-plus. Read AGENTS.md, CONTRIBUTING.md and docs/ROADMAP.md, then inspect the affected files and open PRs. Take MP-04 if unclaimed. Use a new branch, synthetic data and an isolated policy implementation with tests. Keep integration wiring separate. Run relevant checks in docs/BUILD.md and report exact outcomes, skipped checks, changed files and the next step. Do not publish, merge or access private data.
 
-A second contributor can replace MP-01 with MP-04 and request the pure consent policy plus tests. The scope and acceptance criteria live in the roadmap. Keep workflow changes separate from product behavior when practical.
+A second contributor can take MP-07 for history import planning and fixtures. The scope and acceptance criteria live in the roadmap. Keep workflow changes separate from product behavior when practical.
 
 ## Review checklist
 

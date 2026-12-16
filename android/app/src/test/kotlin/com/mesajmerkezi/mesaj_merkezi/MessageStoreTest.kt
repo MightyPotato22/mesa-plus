@@ -271,4 +271,92 @@ class MessageStoreTest {
         assertEquals(1, store.clearMissingFiles())
         assertNull(store.messages(ayseKey).single()["mediaPath"])
     }
+
+    @Test
+    fun distinctSendersDirectionsAndRepeatedRowsSurviveReplay() {
+        val batch = conv(msg("ok", t0), msg("ok", t0, "Ada"), msg("ok", t0),
+            msg("ok", t0, null, outgoing = true))
+        assertEquals(3, store.ingest(batch).newIncoming.size)
+        store.close()
+        store = MessageStore(context)
+        assertEquals(0, store.ingest(batch).added)
+        assertEquals(4, texts().size)
+        assertEquals(3, unread())
+        val web = conv(msg("ok", t0), key = "web:1|Ayşe", pkg = "web:1")
+        assertEquals(1, store.ingest(web).added)
+        assertEquals(0, store.ingest(web).added)
+    }
+
+    @Test
+    fun oneLocalSendAbsorbsOnlyOneEcho() {
+        store.ingest(conv(msg("hello", t0)))
+        store.recordOutgoing(ayseKey, "ok")
+        val now = System.currentTimeMillis()
+        val echo = msg("ok", now, null, outgoing = true)
+        assertEquals(0, store.ingest(conv(echo)).added)
+        val again = conv(echo, echo.copy(time = now + 800))
+        assertEquals(1, store.ingest(again).added)
+        assertEquals(0, store.ingest(again).added)
+        assertEquals(2, texts().count { it == "ok" })
+    }
+
+    @Test
+    fun stableShortcutWinsOverTitleAndAmbiguousTitleIsIgnored() {
+        val one = conv(msg("first", t0)).copy(shortcutId = "1")
+        val two = conv(msg("second", t0 + 1)).copy(shortcutId = "2")
+        assertEquals(ayseKey, store.notificationKey(one))
+        store.ingest(one)
+        val key = store.notificationKey(two)!!
+        assertFalse(key == ayseKey)
+        store.ingest(two.copy(key = key))
+        assertEquals(key, store.notificationKey(two.copy(key = "$wa|New", title = "New")))
+        assertNull(store.notificationKey(conv(msg("ambiguous", t0 + 2))))
+        assertEquals(listOf("second"), texts(key))
+        assertEquals(listOf("first"), texts())
+        val renamed = one.copy(title = "Ada", messages = listOf(msg("renamed", t0 + 2)))
+        store.ingest(renamed)
+        assertEquals(ayseKey, store.titleKey(wa, "Ada"))
+        assertEquals(key, store.titleKey(wa, "Ayşe"))
+        store.deleteConversation(key)
+        assertNull(store.titleKey(wa, "Ayşe"))
+    }
+
+    @Test
+    fun historyReplayHasNoUnreadOrLiveEvents() {
+        val page = conv(msg("first", t0, id = "tg:1:42"))
+        val result = store.ingest(page, history = true)
+        assertTrue(result.newIncoming.isEmpty())
+        assertEquals(1, result.added)
+        assertEquals(0, unread())
+        assertTrue(store.ingest(page).newIncoming.isEmpty())
+        assertEquals(1, store.ingest(conv(msg("second", t0 + 1, id = "tg:1:43"))).newIncoming.size)
+        assertEquals(1, unread())
+    }
+
+    @Test
+    fun v15UpgradeKeepsOldIdsAndHandlesReplayedNotifications() {
+        android.database.sqlite.SQLiteDatabase.create(null).use { db ->
+            db.execSQL("CREATE TABLE messages(id TEXT PRIMARY KEY, conv_key TEXT)")
+            db.execSQL("CREATE TABLE conversations(package TEXT, shortcut_id TEXT, title TEXT)")
+            db.execSQL("INSERT INTO messages VALUES('old','chat')")
+            store.onUpgrade(db, 15, 16)
+            db.rawQuery("SELECT id,notification_alias FROM messages", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("old", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+        }
+        val original = conv(msg("hello", t0))
+        store.ingest(original)
+        store.writableDatabase.execSQL("UPDATE messages SET id = ?", arrayOf("a".repeat(40)))
+        assertEquals(0, store.ingest(original).added)
+        assertEquals(1, store.ingest(conv(msg("hello", t0, "Ada"))).added)
+    }
+    @Test
+    fun phoneNotificationCannotClaimNativeTelegramReplyRoute() {
+        val pkg = "org.telegram.messenger"
+        store.ingest(conv(msg("hello", t0, id = "tg:1:10"), key = "tg|1", pkg = pkg))
+        val notice = conv(msg("hello", t0), key = "$pkg|Ayşe", pkg = pkg)
+        assertEquals(notice.key, store.notificationKey(notice))
+    }
 }

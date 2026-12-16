@@ -34,6 +34,8 @@ data class CapturedMessage(
     val sendState: Int = SendState.SENT,
     /** Gönderilemediyse sebebi. */
     val sendError: String? = null,
+    // Düz bildirimlerde farklı bildirim kimliklerini birbirinden ayır.
+    val notificationKey: String? = null,
 )
 
 /** Uygulamadan gönderilen mesajın durumu (yalnızca Telegram bildirir). */
@@ -63,7 +65,7 @@ data class CapturedConversation(
 /** Mesajlaşma uygulamalarının bildirimlerini sohbet + mesaj listesine çevirir. */
 object NotificationParser {
 
-    fun parse(sbn: StatusBarNotification): CapturedConversation? {
+    fun parse(sbn: StatusBarNotification, allowPlain: Boolean = false): CapturedConversation? {
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
         if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return null
@@ -108,14 +110,14 @@ object NotificationParser {
                 isGroup = style.isGroupConversation,
                 messages = messages,
                 replyAction = replyAction,
-                shortcutId = NotificationCompat.getShortcutId(n),
+                shortcutId = NotificationCompat.getShortcutId(n)?.takeUnless { it.isBlank() },
                 markReadAction = findMarkReadAction(n),
             )
         }
 
         // MessagingStyle yoksa yalnızca mesaj olduğu belli olan bildirimleri al;
         // "gönderini beğendi", "WhatsApp Web etkin" gibi bildirimler sohbet değildir.
-        if (replyAction == null && n.category != Notification.CATEGORY_MESSAGE) return null
+        if (!allowPlain && replyAction == null && n.category != Notification.CATEGORY_MESSAGE) return null
         val title = Names.title(extras.getCharSequence(Notification.EXTRA_TITLE)) ?: return null
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))
@@ -126,9 +128,9 @@ object NotificationParser {
             packageName = sbn.packageName,
             title = title,
             isGroup = false,
-            messages = listOf(CapturedMessage(title, text, time, outgoing = false, fromFallback = true)),
+            messages = listOf(CapturedMessage(title, text, time, outgoing = false, fromFallback = true, notificationKey = sbn.key)),
             replyAction = replyAction,
-            shortcutId = NotificationCompat.getShortcutId(n),
+            shortcutId = NotificationCompat.getShortcutId(n)?.takeUnless { it.isBlank() },
             markReadAction = findMarkReadAction(n),
         )
     }

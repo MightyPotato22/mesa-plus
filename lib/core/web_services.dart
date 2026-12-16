@@ -101,6 +101,30 @@ class WebService {
 const webPackagePrefix = 'web:';
 
 /// Telefonda kurulu desteklenen mesajlaşma uygulaması (Servisler'de kısayol).
+class NotificationSource {
+  const NotificationSource({
+    required this.packageName,
+    required this.name,
+    this.installed = true,
+    this.mode,
+    this.channel,
+  });
+
+  factory NotificationSource.fromMap(Map<Object?, Object?> row) =>
+      NotificationSource(
+        packageName: row['package']! as String,
+        name: row['name']! as String,
+        installed: row['installed']! as bool,
+        mode: row['mode'] as String?,
+        channel: row['channel'] as String?,
+      );
+
+  final String packageName, name;
+  final bool installed;
+  final String? mode, channel;
+  bool get enabled => mode != null;
+}
+
 class InstalledApp {
   const InstalledApp({
     required this.packageName,
@@ -152,7 +176,34 @@ class WebBridge {
     final raw =
         await _channel.invokeListMethod<Map<Object?, Object?>>('apps') ??
         const [];
+    WebRegistry.customNames = {
+      for (final app in raw)
+        if (app['custom'] == true)
+          app['package']! as String: app['name']! as String,
+    };
     return raw.map(InstalledApp.fromMap).toList();
+  }
+
+  Future<List<NotificationSource>> notificationSources() async {
+    final raw =
+        await _channel.invokeListMethod<Map<Object?, Object?>>(
+          'notificationSources',
+        ) ??
+        const [];
+    return raw.map(NotificationSource.fromMap).toList();
+  }
+
+  Future<bool> setNotificationSource(
+    String package,
+    String? mode, {
+    String? channel,
+  }) async {
+    return await _channel.invokeMethod<bool>('setNotificationSource', {
+          'package': package,
+          'mode': mode,
+          'channel': channel,
+        }) ??
+        false;
   }
 
   /// Uygulamayı açar; açılamazsa false.
@@ -217,6 +268,7 @@ class WebBridge {
 
 /// Gelen kutusunda web sohbetlerinin adı ve rengi için son bilinen liste.
 abstract final class WebRegistry {
+  static Map<String, String> customNames = const {};
   static var _byId = <String, WebService>{};
 
   static void update(List<WebService> services) {

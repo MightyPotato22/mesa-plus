@@ -67,7 +67,6 @@ object WebHost {
 
     private const val TAG = "MesajMerkezi"
     private const val DEDUPE_MS = 30_000L
-    private const val CROSS_SOURCE_MS = 3 * 60_000L
     private const val TITLE_ALERT_DELAY_MS = 6_000L
     private const val LOAD_GRACE_MS = 45_000L
     private const val CRASH_WINDOW_MS = 10 * 60_000L
@@ -516,7 +515,7 @@ object WebHost {
         val body = rawBody.trim()
         val now = System.currentTimeMillis()
         recent.entries.removeIf { now - it.value > DEDUPE_MS }
-        if (recent.putIfAbsent("$id\u0000$title\u0000$body", now) != null) return
+        if (clickId.isNotEmpty() && recent.putIfAbsent("$id\u0000$clickId", now) != null) return
         // Sohbetler'e yalnızca mesajlar girer; arkadaşlık isteği, beğeni gibi
         // site bildirimleri yalnızca bildirim olarak gösterilir.
         val names = listOfNotNull(service.name, service.catalog?.name)
@@ -541,15 +540,17 @@ object WebHost {
             title = title,
             isGroup = false,
             messages = listOf(
-                CapturedMessage(sender = null, text = body, time = now, outgoing = false, fromFallback = false)
+                CapturedMessage(sender = null, text = body, time = now, outgoing = false, fromFallback = false,
+                    notificationKey = clickId.takeIf { it.isNotEmpty() })
             ),
             replyAction = null,
         )
         val visible = visibleService == id
         Hub.io.execute {
             val store = Hub.store(appContext)
-            // Aynı mesaj telefondaki uygulamanın bildiriminden de geldiyse ikinci kez yazılmaz.
-            if (store.hasRecentIncoming(body, now - CROSS_SOURCE_MS, key)) return@execute
+            // Farklı uygulamalardaki aynı metin iki ayrı mesaj olabilir.
+            if (WebServices.get(appContext, id)?.notify != true ||
+                !AppSettings.isCaptured(appContext, service.packageName)) return@execute
             val result = store.ingest(conversation)
             if (result.newIncoming.isEmpty()) return@execute
             val fired = try {

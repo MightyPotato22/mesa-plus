@@ -73,16 +73,16 @@ class WelcomeScreen extends StatelessWidget {
           ),
           _Feature(
             icon: Icons.schedule_send_outlined,
-            title: 'Unutma, ertele, planla',
+            title: tr('Hatırlatıcılar ve zamanlama'),
             text: tr(
               'Yanıt bekleyenler en üstte; sohbeti sonraya ertele, mesajı istediğin saate planla.',
             ),
           ),
           _Feature(
             icon: Icons.lock_outline_rounded,
-            title: tr('Telefonunda kalır'),
+            title: tr('Yerel gelen kutusu'),
             text: tr(
-              'Mesajlar yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez.',
+              'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.',
             ),
           ),
           const SizedBox(height: 24),

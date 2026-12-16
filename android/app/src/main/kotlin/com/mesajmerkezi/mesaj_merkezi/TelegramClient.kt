@@ -462,7 +462,7 @@ object TelegramClient {
         client?.send(request) { result ->
             val messages = (result as? TdApi.Messages)?.messages.orEmpty().filterNotNull()
             if (messages.isEmpty()) return@send
-            ingest(chatId, messages)
+            ingest(chatId, messages, history = true)
             val total = loaded + messages.size
             if (total < HISTORY_LIMIT) loadHistoryPage(chatId, messages.last().id, total)
         }
@@ -489,7 +489,7 @@ object TelegramClient {
                 // İlk yüklemede her sohbetin son mesajı sohbet nesnesiyle gelir;
                 // updateChatLastMessage yalnızca sonradan değişince gönderilir.
                 update.chat.lastMessage?.let { message ->
-                    if (message.sendingState == null) ingest(update.chat.id, listOf(message))
+                    if (message.sendingState == null) ingest(update.chat.id, listOf(message), history = true)
                 }
             }
             is TdApi.UpdateChatPhoto -> {
@@ -552,7 +552,8 @@ object TelegramClient {
             is TdApi.UpdateFile -> onFile(update.file)
             is TdApi.UpdateConnectionState -> onConnectionState(update.state)
             is TdApi.UpdateChatLastMessage -> update.lastMessage?.let { message ->
-                if (message.sendingState == null) ingest(message.chatId, listOf(message))
+                // Son mesaj silinince de gelir. Canlı olaylar UpdateNewMessage üzerinden işlenir.
+                if (message.sendingState == null) ingest(message.chatId, listOf(message), history = true)
             }
         }
     }
@@ -679,7 +680,7 @@ object TelegramClient {
     // ---- Kayıt ----
 
     /** [replaces]: bu mesajla değişen geçici satır (gönderim onaylandı/başarısız). */
-    private fun ingest(chatId: Long, messages: List<TdApi.Message>, replaces: String? = null) {
+    private fun ingest(chatId: Long, messages: List<TdApi.Message>, replaces: String? = null, history: Boolean = false) {
         val chat = chats[chatId] ?: return
         if (!AppSettings.isCaptured(appContext, PACKAGE)) return
         val type = chat.type
@@ -704,7 +705,7 @@ object TelegramClient {
                 fromFallback = false,
                 id = TelegramIds.of(chatId, message.id),
                 // Otomatik yanıt işareti kesin mesajda tüketilir.
-                auto = message.isOutgoing &&
+                auto = !history && message.isOutgoing &&
                     (if (sendState == SendState.SENT) pendingAuto.remove(autoId) else autoId in pendingAuto),
                 sendState = sendState,
                 sendError = (sending as? TdApi.MessageSendingStateFailed)?.error?.let(::describeError),
@@ -728,7 +729,7 @@ object TelegramClient {
         Hub.io.execute {
             val store = Hub.store(appContext)
             replaces?.takeIf { old -> captured.none { it.id == old } }?.let(store::deleteMessage)
-            val result = store.ingest(conversation)
+            val result = store.ingest(conversation, history = history)
             if (replaces != null && result.added == 0) Hub.notifyChanged(conversation.key)
             for ((messageId, message) in result.pendingMedia) downloadMedia(messageId, conversation.key, message)
             var fired = emptySet<RuleAction>()

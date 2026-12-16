@@ -1,4 +1,6 @@
-# Mesa Plus interface review
+# OneChat interface review
+
+OneChat 1.3.0 uses solid white headings on dark backgrounds and theme foreground text on light backgrounds. The accent stays ink blue. The [notification source picker](ONECHAT.md) is reachable from Services or the inbox add sheet. The promo test renders the picker and consent dialog with fictitious app IDs. Earlier baseline observations below describe the initial redesign.
 
 Reviewed the Flutter UI at de8e433 using synthetic conversations. The design review used [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop/tree/896748a3220f50b16070b065941d9abba9e9b4f3/skills/unslop) (CC BY 4.0). The skill is a development aid, with no Android runtime dependency.
 

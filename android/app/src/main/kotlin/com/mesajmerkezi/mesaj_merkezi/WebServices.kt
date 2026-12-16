@@ -106,7 +106,13 @@ object WebServices {
         val count = existing.count { it.catalogId == catalogId }
         val id = if (count == 0) entry.id else uniqueId(existing, "${entry.id}-${count + 1}")
         val name = if (count == 0) entry.name else "${entry.name} ${count + 1}"
-        val service = WebService(id, entry.id, name, entry.url, entry.desktop, autoplay = entry.autoplay)
+        // Telefon uygulaması zaten iletiyorsa yeni web oturumu ikinci bir kaynak olmasın.
+        // Farklı hesap için kullanıcı oturumun bildirimlerini ayrıca açabilir.
+        val nativeSource = entry.appPackage?.let { pkg ->
+            AppSettings.isCaptured(context, pkg) && context.packageManager.getLaunchIntentForPackage(pkg) != null
+        } == true
+        val service = WebService(id, entry.id, name, entry.url, entry.desktop,
+            background = !nativeSource, notify = !nativeSource, autoplay = entry.autoplay)
         save(context, existing + service)
         return service
     }

@@ -104,4 +104,19 @@ class BackupTest {
         assertTrue(!staged.exists())
         dir.deleteRecursively()
     }
+
+    @Test
+    fun outgoingAliasSurvivesEncryptedRestore() {
+        ingest("hello", t0)
+        Hub.store(context).recordOutgoing(key, "ok")
+        val echo = CapturedConversation(key, "com.whatsapp", "Ayşe", false,
+            listOf(CapturedMessage(null, "ok", System.currentTimeMillis(), true, false)), null)
+        assertEquals(0, Hub.store(context).ingest(echo).added)
+        val bytes = ByteArrayOutputStream()
+        Backup.export(context, bytes, "test-1234".toCharArray())
+        Hub.store(context).deleteConversation(key)
+        Backup.restore(context, ByteArrayInputStream(bytes.toByteArray()), "test-1234".toCharArray())
+        assertEquals(0, Hub.store(context).ingest(echo).added)
+        assertEquals(2, Hub.store(context).messages(key).size)
+    }
 }

@@ -169,4 +169,35 @@ class NotificationParserTest {
             .build()
         assertEquals("com.whatsapp|Ayşe", NotificationParser.parse(sbn(n))!!.key)
     }
+
+    @Test
+    fun customSourceRequiresConsentAndRespectsFilterAndTime() {
+        val pkg = "example.olx"
+        val source = CustomSources.Source("OLX", "messages", t0 - 1, "mesajlar")
+        val alert = sbn(builder().setContentTitle("Bike").setContentText("Available?")
+            .setWhen(t0).setCategory(Notification.CATEGORY_MESSAGE).addAction(replyAction()).build(), pkg)
+        assertNull(CustomSources.get(context, pkg))
+        assertFalse(CustomSources.set(context, "com.whatsapp", "text", null))
+        assertFalse(CustomSources.set(context, pkg, "unknown", null))
+        assertNull(CustomSources.parse(alert, source.copy(channel = "different")))
+        assertNull(CustomSources.parse(alert, source.copy(since = t0 + 1)))
+        val conv = CustomSources.parse(alert, source)!!
+        assertTrue(conv.key.startsWith("local:"))
+        assertEquals("Available?", conv.messages.single().text)
+        assertNull(conv.replyAction)
+        assertNull(conv.markReadAction)
+    }
+
+    @Test
+    fun optionalPlainTextSkipsSummaryAndPromo() {
+        val source = CustomSources.Source("OLX", "messages", t0 - 1, null)
+        fun plain(category: String? = null, summary: Boolean = false) =
+            sbn(builder().setContentTitle("Bike").setContentText("Available?").setWhen(t0)
+                .setCategory(category).setGroup("items").setGroupSummary(summary).build(), "example.olx")
+        assertNull(CustomSources.parse(plain(), source))
+        val broad = source.copy(mode = "text")
+        assertEquals("Available?", CustomSources.parse(plain(), broad)!!.messages.single().text)
+        assertNull(CustomSources.parse(plain(Notification.CATEGORY_PROMO), broad))
+        assertNull(CustomSources.parse(plain(summary = true), broad))
+    }
 }

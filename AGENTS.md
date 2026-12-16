@@ -1,4 +1,4 @@
-# Mesa Plus contributor instructions
+# OneChat contributor instructions
 
 Read [README](README.md), [audit](docs/AUDIT.md), [roadmap](docs/ROADMAP.md) and [contribution guide](CONTRIBUTING.md) before changing code. For provider or data model work read [integration decisions](docs/INTEGRATIONS.md). The repository is the handoff. No prior chat is required.
 

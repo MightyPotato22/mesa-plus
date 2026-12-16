@@ -1,5 +1,7 @@
 # Integration decisions
 
+See the [current OneChat implementation](ONECHAT.md) for tested behavior. The tables and contract below describe integration targets and constraints. The custom picker currently lists launchable apps in the active profile and can filter by exact channel ID.
+
 These are proposed boundaries for Mesa Plus. [The audit](AUDIT.md) records current behavior. No bridge or new Android role is included in the baseline.
 
 ## Choose a source per account and conversation

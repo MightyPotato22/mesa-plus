@@ -9,6 +9,34 @@ class _FakeWeb implements WebBridge {
     : services_ = [...services];
 
   final List<WebService> services_;
+  final changesMade = <(String, String?, String?)>[];
+  int searches = 0;
+  bool failSave = false;
+  @override
+  Future<List<NotificationSource>> notificationSources() async {
+    searches++;
+    return [
+      NotificationSource(
+        packageName: 'example.market',
+        name: 'OLX',
+        mode: changesMade.lastOrNull?.$2,
+        channel: changesMade.lastOrNull?.$3,
+      ),
+      const NotificationSource(packageName: 'example.books', name: 'Books'),
+    ];
+  }
+
+  @override
+  Future<bool> setNotificationSource(
+    String package,
+    String? mode, {
+    String? channel,
+  }) async {
+    if (failSave) return false;
+    changesMade.add((package, mode, channel));
+    return true;
+  }
+
   final List<InstalledApp> apps_;
   final openedApps = <String>[];
   final added = <String>[];
@@ -124,6 +152,54 @@ Future<void> _pump(WidgetTester tester, WebBridge bridge) async {
 }
 
 void main() {
+  testWidgets(
+    'custom apps are opt-in, searchable, configurable and reversible',
+    (tester) async {
+      final web = _FakeWeb();
+      await _pump(tester, web);
+      expect(web.searches, 0);
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Uygulama ekle veya yönet');
+      expect(web.searches, 1);
+      expect(find.text('Books'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'MARKET');
+      await tester.pumpAndSettle();
+      expect(find.text('Books'), findsNothing);
+      await tap('OLX');
+      await tap('Vazgeç');
+      expect(web.changesMade, isEmpty);
+      await tap('OLX');
+      await tap('Kaydet');
+      expect(web.changesMade.single, ('example.market', 'messages', null));
+      await tap('OLX');
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.enterText(find.byType(TextFormField), '  dm  ');
+      await tester.pumpAndSettle();
+      await tap('Kaydet');
+      expect(web.changesMade.last, ('example.market', 'text', 'dm'));
+      await tap('OLX');
+      await tap('Devre dışı bırak');
+      expect(web.changesMade.last, ('example.market', null, null));
+      expect(find.text('Etkin'), findsNothing);
+    },
+  );
+  testWidgets('a failed save leaves the source disabled', (tester) async {
+    final web = _FakeWeb()..failSave = true;
+    await _pump(tester, web);
+    await tester.tap(find.text('Uygulama ekle veya yönet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OLX'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Değişiklik kaydedilemedi.'), findsOneWidget);
+    expect(find.text('Etkin'), findsNothing);
+  });
+
   testWidgets('boş listede servis ekleme ve hızlı ekleme çipleri', (
     tester,
   ) async {

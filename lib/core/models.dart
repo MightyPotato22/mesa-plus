@@ -490,6 +490,7 @@ enum ReplyMode {
 
   /// Web servisinin sayfasından.
   web,
+  source,
   none;
 
   static ReplyMode parse(String? value) =>

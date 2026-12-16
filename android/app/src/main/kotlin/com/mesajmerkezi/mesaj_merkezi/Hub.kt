@@ -254,11 +254,12 @@ object Hub {
      * - "direct": doğrudan (Telegram/TDLib ya da bildirimin yanıt yolu),
      * - "app": kaynak uygulamada sohbet hazır açılır, kullanıcı orada gönderir
      *   (yanıt yolu yokken: karşı taraf yazmadıysa ya da uygulama yeniden başladıysa),
-     * - "web": servisin sayfasından, "none": gönderilemez.
+     * - "source": yalnızca uygulamayı aç, "web": servisin sayfasından, "none": gönderilemez.
      */
     fun replyMode(context: Context, key: String, packageName: String): String = when {
         TelegramClient.isTelegramKey(key) -> if (TelegramClient.isReady) "direct" else "none"
         WebServices.isWebPackage(packageName) -> "web"
+        key.startsWith(CustomSources.PREFIX) -> "source"
         replyActions.containsKey(key) -> "direct"
         context.packageManager.getLaunchIntentForPackage(packageName) != null -> "app"
         else -> "none"

@@ -161,6 +161,7 @@ void main() {
       List<Message> messages, {
       ReplyMode mode = ReplyMode.direct,
       bool? ownReplies,
+      bool custom = false,
     }) async {
       final bridge = _FakeBridge(messageList: messages, mode: mode)
         ..ownReplies = ownReplies;
@@ -169,8 +170,8 @@ void main() {
           home: ChatScreen(
             bridge: bridge,
             conversation: Conversation(
-              key: 'com.whatsapp|Ali',
-              packageName: 'com.whatsapp',
+              key: custom ? 'local:example.market|Ali' : 'com.whatsapp|Ali',
+              packageName: custom ? 'example.market' : 'com.whatsapp',
               title: 'Ali',
               isGroup: false,
               lastText: '',
@@ -184,6 +185,22 @@ void main() {
       await tester.pumpAndSettle();
       return bridge;
     }
+
+    testWidgets('custom sources only offer the original app for replies', (
+      tester,
+    ) async {
+      final bridge = await pump(tester, [_msg('1', 'hello')], custom: true);
+      expect(find.byType(TextField), findsNothing);
+      expect(
+        find.text('Yanıtlamak için kaynak uygulamayı açın.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('example.market uygulamasında aç'));
+      await tester.pumpAndSettle();
+      expect(bridge.opened, ['local:example.market|Ali']);
+      expect(bridge.sentViaApp, isEmpty);
+      expect(bridge.replies, isEmpty);
+    });
 
     testWidgets('gün ayraçları gösterilir', (tester) async {
       await pump(tester, [

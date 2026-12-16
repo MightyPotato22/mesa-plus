@@ -31,7 +31,7 @@ class MessageListenerService : NotificationListenerService() {
         } catch (e: SecurityException) {
             null
         }
-        active?.forEach(::handle)
+        active?.forEach { handle(it, replay = true) }
         Log.i(TAG, "Bildirim servisi bağlandı: ${Hub.replyPathCount()} sohbette yanıt yolu var")
     }
 
@@ -44,32 +44,33 @@ class MessageListenerService : NotificationListenerService() {
      * bildirimden okundu yapınca Mesa'da okunmamış kalıyordu).
      */
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
-        if (!NotificationParser.isReadSignal(reason)) return
+        if (sbn.user != android.os.Process.myUserHandle() || !NotificationParser.isReadSignal(reason)) return
         if (sbn.packageName !in SupportedApps.packages || !AppSettings.isCaptured(this, sbn.packageName)) return
         // Telegram hesabı bağlıyken okundu bilgisi TDLib'den gelir.
         if (sbn.packageName in SupportedApps.telegramPackages && TelegramPrefs.loggedIn(this)) return
-        val key = try {
-            NotificationParser.parse(sbn)?.key
-        } catch (e: RuntimeException) {
-            null
-        } ?: return
-        // Bazı uygulamalar bildirimi kaldırıp hemen yenisini koyar: o sohbetin bildirimi geri geldiyse okunmamıştır.
-        main.postDelayed({ markReadIfGone(sbn.packageName, key) }, SOURCE_READ_DELAY_MS)
+        val removed = runCatching { NotificationParser.parse(sbn) }.getOrNull() ?: return
+        main.postDelayed({ markReadIfGone(removed) }, SOURCE_READ_DELAY_MS)
     }
 
-    private fun markReadIfGone(packageName: String, key: String) {
+    private fun markReadIfGone(removed: CapturedConversation) {
+        val packageName = removed.packageName
+        if (!AppSettings.isCaptured(this, packageName) || instance !== this) return
         val stillThere = try {
             activeNotifications.orEmpty().any { other ->
-                other.packageName == packageName &&
-                    runCatching { NotificationParser.parse(other)?.key }.getOrNull() == key
+                if (other.user != android.os.Process.myUserHandle() || other.packageName != packageName) return@any false
+                val parsed = runCatching { NotificationParser.parse(other) }.getOrNull() ?: return@any false
+                if (removed.shortcutId != null && parsed.shortcutId != null) removed.shortcutId == parsed.shortcutId
+                else removed.key == parsed.key
             }
-        } catch (e: SecurityException) {
-            false
+        } catch (_: SecurityException) {
+            return
         }
         if (stillThere) return
         val app = applicationContext
         Hub.io.execute {
+            if (!AppSettings.isCaptured(app, packageName)) return@execute
             val store = Hub.store(app)
+            val key = store.notificationKey(removed) ?: return@execute
             val unread = (store.conversation(key)?.get("unread") as Int?) ?: return@execute
             UnifiedNotifier.cancel(app, key)
             if (unread == 0) return@execute
@@ -89,18 +90,27 @@ class MessageListenerService : NotificationListenerService() {
         } catch (e: SecurityException) {
             null
         }
-        active?.forEach(::handle)
+        active?.forEach { handle(it, replay = true) }
     }
 
-    private fun handle(sbn: StatusBarNotification) {
-        val supported = sbn.packageName in SupportedApps.packages
-        if (!supported) {
-            if (Diagnostics.enabled) diagnose(sbn, supported = false, parsed = null)
+    private fun handle(sbn: StatusBarNotification, replay: Boolean = false) {
+        if (sbn.user != android.os.Process.myUserHandle() || !AppSettings.isCaptured(this, sbn.packageName)) return
+        if (sbn.packageName !in SupportedApps.packages) {
+            val source = CustomSources.get(this, sbn.packageName) ?: return
+            Hub.io.execute {
+                if (source != CustomSources.get(this, sbn.packageName) || !AppSettings.isCaptured(this, sbn.packageName)) return@execute
+                val parsed = runCatching { CustomSources.parse(sbn, source) }.getOrNull() ?: return@execute
+                val store = Hub.store(this)
+                val key = store.notificationKey(parsed) ?: return@execute
+                Maintenance.purgeIfDue(this)
+                if (store.ingest(parsed.copy(key = key)).added > 0) Hub.notifyChanged(key)
+            }
             return
         }
+        if (sbn.packageName in SupportedApps.telegramPackages && TelegramPrefs.loggedIn(this)) return
         // Beğeni, takip, arama vb. Sohbetler'e girmez; kaynak bildirimi de olduğu gibi kalır.
         val n = sbn.notification
-        val hasStyle = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) != null
+        val hasStyle = runCatching { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) != null }.getOrNull() ?: return
         val isMessage = MessageFilter.isMessage(n.category, hasStyle, NotificationCompat.getChannelId(n))
         val unified = AppSettings.unifiedNotifications(this)
         // Birleşik bildirimlerde kaynak uygulamanın "3 sohbetten 5 mesaj" özeti de kalkar.
@@ -110,20 +120,11 @@ class MessageListenerService : NotificationListenerService() {
             if (isMessage && !AppSettings.keepsSource(this, sbn.packageName)) cancelNotification(sbn.key)
             return
         }
-        // Telegram hesabı TDLib ile bağlıyken mesajlar oradan gelir; bildirimi
-        // de kaydetmek aynı mesajı farklı anahtarla ikinci kez yazardı.
-        if (sbn.packageName in SupportedApps.telegramPackages && TelegramPrefs.loggedIn(this)) {
-            // Mesajlar TDLib'den gelir ve bildirimi oradan gösterilir.
-            if (unified && sbn.notification.category == Notification.CATEGORY_MESSAGE) cancelNotification(sbn.key)
-            return
-        }
-        // Kullanıcı bu uygulamanın okunmasını ayarlardan kapattı.
-        if (!AppSettings.isCaptured(this, sbn.packageName)) return
         if (!isMessage) {
             if (Diagnostics.enabled) Log.d(TAG, "Mesaj değil, atlandı: ${sbn.packageName} kanal=${NotificationCompat.getChannelId(n)}")
             return
         }
-        val conversation = try {
+        val parsed = try {
             NotificationParser.parse(sbn)
         } catch (e: RuntimeException) {
             // Uygulamaların bildirim biçimi habersiz değişebilir; tek bir bozuk
@@ -131,18 +132,20 @@ class MessageListenerService : NotificationListenerService() {
             Log.w(TAG, "Bildirim ayrıştırılamadı: ${sbn.packageName}", e)
             null
         }
-        if (Diagnostics.enabled) diagnose(sbn, supported = true, parsed = conversation)
-        if (conversation == null) return
-
-        conversation.replyAction?.let { Hub.rememberReply(this, conversation.key, it) }
-        conversation.markReadAction?.let { Hub.rememberMarkRead(conversation.key, it) }
-        sbn.notification.contentIntent?.let { Hub.rememberOpen(this, conversation.key, it) }
-        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(sbn.notification)
+        if (Diagnostics.enabled) diagnose(sbn, supported = true, parsed = parsed)
+        if (parsed == null) return
         Hub.io.execute {
+            if (!AppSettings.isCaptured(this, sbn.packageName)) return@execute
             Maintenance.purgeIfDue(this)
             Maintenance.cleanCachesIfDue(this)
             val store = Hub.store(this)
+            val key = store.notificationKey(parsed) ?: return@execute
+            val conversation = parsed.copy(key = key)
             val result = store.ingest(conversation)
+            conversation.replyAction?.let { Hub.rememberReply(this, key, it) }
+            conversation.markReadAction?.let { Hub.rememberMarkRead(key, it) }
+            sbn.notification.contentIntent?.let { Hub.rememberOpen(this, key, it) }
+            val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
             for ((messageId, message) in result.pendingMedia) {
                 val path = MediaCache.copyFromNotification(
                     this,
@@ -156,7 +159,7 @@ class MessageListenerService : NotificationListenerService() {
             AvatarCache.saveFromNotification(this, conversation.key, sbn.notification, style)
                 ?.let { store.setAvatar(conversation.key, it) }
             var fired = emptySet<RuleAction>()
-            if (result.newIncoming.isNotEmpty()) {
+            if (!replay && result.newIncoming.isNotEmpty()) {
                 fired = try {
                     RuleRunner.run(this, store, conversation, result.newIncoming)
                 } catch (e: RuntimeException) {
@@ -183,7 +186,7 @@ class MessageListenerService : NotificationListenerService() {
                         this,
                         conversation.key,
                         // Kaynak bildirim zaten çaldı; ikinci kez çalmasın.
-                        alert = result.newIncoming.isNotEmpty() && !keepSource,
+                        alert = !replay && result.newIncoming.isNotEmpty() && !keepSource,
                         important = RuleAction.IMPORTANT in fired,
                     )
                 }

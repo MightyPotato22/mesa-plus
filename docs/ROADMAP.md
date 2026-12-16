@@ -1,4 +1,4 @@
-# Mesa Plus roadmap
+# OneChat roadmap
 
 The first milestone is an auditable, buildable fork. The next engineering priority is correct message identity. Every phase keeps the local inbox usable without root, a server or any new optional permission. See [current support](AUDIT.md), [integration contracts](INTEGRATIONS.md) and [device tests](DEVICE_TESTS.md).
 
@@ -19,17 +19,22 @@ Device measurement begins in phase 0 and repeats after each change to background
 
 MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It changes no provider, permission or storage contract. Device validation remains part of MP-06. The consent flow still depends on MP-04 and MP-05.
 
+## Current increment
+
+[OneChat 1.3.0](ONECHAT.md) implements the first part of MP-01–03 and an experimental package selector from MP-04–05. The scope is Android notification capture. Phase 1 remains open for account-aware routing and multiple writers. Phase 2 needs device fixtures and individual Discord selection. The app does not import arbitrary chat databases.
+
 ## Work ready to claim
 
 Use these IDs in a draft PR targeting **MightyPotato22/mesa-plus:main**. Check open PRs first. A branch alone does not reserve a task. Each row is a proposed change, not a feature claim.
 
 | ID | Depends on | First small PR | Done when |
 |---|---|---|---|
-| MP-01 | Baseline | In MessageStoreTest and NotificationParserTest, add synthetic characterization tests for two same-name shortcuts, two senders at the same millisecond, unrelated “OK” texts and web-first vs phone-first. | Document current collisions with passing characterization tests and expected corrected behavior. No production change. |
-| MP-02 | MP-01 | Define endpoint and alias keys plus an additive migration and restore fixtures. | Legacy chats remain accessible and ambiguous routes cannot send automatically. Test fresh, upgrade and restored DBs. |
-| MP-03 | MP-02 | Replace global text matching and package-wide suppression with endpoint reconciliation and a live vs history flag. | Convert MP-01 cases to assertions of correct behavior. Repeated distinct IDs survive. Replays produce no repeated actions. |
+| MP-01 | Partial | Add integration tests for both web-first and phone-first ordering using real ingestion entry points. | Preserve distinct events with the same body. Test reboot and restored state. |
+| MP-02 | Schema 16 available | Add account-scoped endpoint bindings and reject stale cached routes on revocation. | No ambiguous auto-send, verify old data and rollback. |
+| MP-03 | MP-02 | Define one active writer per account and conversation. Handle outages, Telegram multi-account and event reordering. | Exercise replay, history and live overlap without repeating actions. |
 | MP-04 | Baseline | Design consent and selector policy using synthetic notification snapshots. Keep independent of UI and integration code. | A pure policy test table covers profile, account, package, channel, shortcut, missing ID and denied defaults. |
 | MP-05 | MP-03, MP-04 | Wire the selector into listener, web, diagnostics and cached actions before side effects. Add Discord and OLX fixtures separately. | Phase 2 negative tests pass across reboot, reconnect and permission changes. |
 | MP-06 | Baseline | Run the [Vivo baseline](DEVICE_TESTS.md) and submit a redacted report. | Include counts and battery observations for default settings and one changed setting. Mark unavailable scenarios untested. |
+| MP-07 | Baseline | Plan a local, user-selected history import. Start with synthetic WhatsApp text exports and a preview. | Preview counts without writing. Re-import the same file with zero extra rows. Keep ambiguous overlaps for review. No rules or notifications on import. |
 
-Suggested split for two contributors is MP-01 and MP-04 in separate PRs. Document changes to shared contracts in the same PR as the code. Later work should link the PR, commit and test evidence here.
+Suggested split for two contributors is MP-04 and MP-07 in separate PRs. Document changes to shared contracts in the same PR as the code. Later work should link the PR, commit and test evidence here.

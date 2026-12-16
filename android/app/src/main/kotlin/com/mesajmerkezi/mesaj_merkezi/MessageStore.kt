@@ -23,7 +23,7 @@ data class IngestResult(
  * kullanılmaz; yerine INSERT OR IGNORE + UPDATE yapılır.
  */
 /** Veritabanı sürümü (yedekler bundan yeni olamaz). */
-const val DB_VERSION = 15
+const val DB_VERSION = 16
 
 class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", null, DB_VERSION) {
 
@@ -46,6 +46,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         upgradeToV13(db)
         upgradeToV14(db)
         upgradeToV15(db)
+        upgradeToV16(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -64,6 +65,15 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         if (oldVersion < 13) upgradeToV13(db)
         if (oldVersion < 14) upgradeToV14(db)
         if (oldVersion < 15) upgradeToV15(db)
+        if (oldVersion < 16) upgradeToV16(db)
+    }
+
+    private fun upgradeToV16(db: SQLiteDatabase) {
+        // Yerel gönderinin bildirimdeki tek karşılığı. Mevcut satır ve medya kimlikleri değişmez.
+        db.execSQL("ALTER TABLE messages ADD COLUMN notification_alias TEXT")
+        db.execSQL("CREATE UNIQUE INDEX messages_alias ON messages(notification_alias) WHERE notification_alias IS NOT NULL")
+        db.execSQL("CREATE INDEX conversation_shortcuts ON conversations(package, shortcut_id)")
+        db.execSQL("CREATE INDEX conversation_titles ON conversations(package, title)")
     }
 
     /** Mesajın telefonda yapılan çevirisi, kaynak dili ve hangi dile çevrildiği. */
@@ -239,7 +249,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         db.execSQL(
             "DELETE FROM messages WHERE rowid IN (" +
                 "SELECT m.rowid FROM messages m JOIN messages o ON o.conv_key = m.conv_key " +
-                "AND o.time = m.time AND o.text = m.text AND o.rowid < m.rowid)"
+                "AND o.time = m.time AND o.text = m.text AND o.outgoing = m.outgoing AND o.sender IS m.sender AND o.rowid < m.rowid)"
         )
         db.execSQL(
             "UPDATE conversations SET " +
@@ -314,19 +324,53 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         }
     }
 
+    // Hub.io üzerinde, yanıt yolunu kaydetmeden önce çağrılır. Önce kalıcı
+    // kısayolu ara. Eski başlık anahtarını başka bir kısayola asla devretme.
+    fun notificationKey(conv: CapturedConversation): String? {
+        val db = readableDatabase
+        val shortcut = conv.shortcutId
+        if (shortcut != null) {
+            db.rawQuery(
+                "SELECT key FROM conversations WHERE package = ? AND shortcut_id = ? LIMIT 2",
+                arrayOf(conv.packageName, shortcut),
+            ).use {
+                if (it.count > 1) return null
+                if (it.moveToFirst()) return it.getString(0)
+            }
+        }
+        if (shortcut == null) return titleKey(conv.packageName, conv.title, conv.key)
+        val legacy = conversation(conv.key)
+        if (legacy == null || (legacy["shortcutId"] == null && legacy["title"] == conv.title)) return conv.key
+        val scope = if (conv.key.startsWith(CustomSources.PREFIX)) CustomSources.PREFIX else ""
+        return "${scope}shortcut:${conv.packageName}|${digest(shortcut)}"
+    }
+
+    // Bilinen kısayolla adı değişmiş bir sohbetin eski anahtarını başka kişiye verme.
+    fun titleKey(pkg: String, title: String, fallback: String = "$pkg|$title"): String? {
+        readableDatabase.rawQuery(
+            "SELECT key FROM conversations WHERE package = ? AND title = ? AND key NOT GLOB ? LIMIT 2",
+            arrayOf(pkg, title, TelegramClient.KEY_PREFIX + "*"),
+        ).use {
+            if (it.count > 1) return null
+            if (it.moveToFirst()) return it.getString(0)
+        }
+        return fallback.takeIf { conversation(it) == null }
+    }
+
     // ---- Mesajlar ----
 
     /**
      * Uygulamalar her yeni mesajda bildirimi geçmişiyle birlikte yeniden
      * yayınlar; daha önce görülen mesajlar atlanır.
      */
-    fun ingest(conv: CapturedConversation): IngestResult {
+    fun ingest(conv: CapturedConversation, history: Boolean = false, fromScreen: Boolean = false): IngestResult {
         val db = writableDatabase
         var added = 0
         val newIncoming = mutableListOf<CapturedMessage>()
         val pendingMedia = mutableListOf<Pair<String, CapturedMessage>>()
         db.beginTransaction()
         try {
+            val seen = mutableMapOf<String, Int>()
             for (m in conv.messages) {
                 // Kalıcı kimliği olan mesajda içerik karşılaştırması yapılmaz:
                 // aynı saniyede iki "tamam" gerçekten iki mesajdır.
@@ -334,8 +378,14 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
                     markDeletedLike(db, conv.key, m)
                     continue
                 }
-                if (m.id == null && isEcho(db, conv.key, m)) continue
-                val id = m.id ?: messageId(conv.key, m)
+                val id = m.id ?: run {
+                    val base = messageId(conv.key, m, fromScreen)
+                    val index = seen[base] ?: 0
+                    seen[base] = index + 1
+                    if (index == 0) legacyId(db, conv.key, m) ?: base else "$base-$index"
+                }
+                if (m.id == null && m.outgoing && matchOutgoing(db, conv.key, m, id, fromScreen)) continue
+                if (fromScreen && !m.outgoing && seenScreenMessage(db, conv.key, m)) continue
                 val row = ContentValues().apply {
                     put("id", id)
                     put("conv_key", conv.key)
@@ -371,7 +421,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
                 }
                 if (inserted) {
                     added++
-                    if (!m.outgoing) newIncoming += m
+                    if (!m.outgoing && !history) newIncoming += m
                     if (m.mediaUri != null) pendingMedia += id to m
                 } else if (m.mediaUri != null && !hasMedia(db, id)) {
                     // Daha önce görselsiz kaydedilmiş (ör. görsel desteğinden önce);
@@ -407,16 +457,6 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         }
         return IngestResult(added, newIncoming, pendingMedia)
     }
-
-    /**
-     * Aynı metin başka bir sohbete yakın zamanda gelen mesaj olarak yazıldı mı.
-     * Web servisi ile telefondaki uygulaması aynı mesajı iki kez getirmesin diye.
-     */
-    fun hasRecentIncoming(text: String, since: Long, exceptKey: String): Boolean =
-        readableDatabase.rawQuery(
-            "SELECT 1 FROM messages WHERE outgoing = 0 AND time >= ? AND conv_key != ? AND text = ? LIMIT 1",
-            arrayOf(since.toString(), exceptKey, text),
-        ).use { it.moveToFirst() }
 
     /** Mesajın görsel dosyasını bağlar (kopyalama/indirme kayıttan sonra yapılır). */
     fun setAvatar(key: String, path: String) {
@@ -1429,35 +1469,65 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         }
     }
 
-    /**
-     * Aynı mesajın ikinci kez gelmiş hali mi?
-     * - Bizim gönderdiğimiz yanıtı uygulama bildirime kendi zaman damgasıyla geri koyar.
-     * - MessagingStyle'sız bildirimler güncellendikçe zaman damgası değişir.
-     * - Aynı sohbette aynı milisaniyede aynı metin: kimlik formülü (ör. ad
-     *   temizleme) değişse de aynı mesajdır.
-     */
-    private fun isEcho(db: SQLiteDatabase, key: String, m: CapturedMessage): Boolean {
-        val (sql, args) = when {
-            m.outgoing -> "SELECT 1 FROM messages WHERE conv_key = ? AND outgoing = 1 AND text = ? " +
-                "AND ABS(time - ?) < ? LIMIT 1" to
-                arrayOf(key, m.text, m.time.toString(), ECHO_WINDOW_MS.toString())
-            m.fromFallback -> "SELECT 1 FROM messages WHERE conv_key = ? AND text = ? " +
-                "AND ABS(time - ?) < ? AND COALESCE(sender, '') = ? LIMIT 1" to
-                arrayOf(key, m.text, m.time.toString(), FALLBACK_WINDOW_MS.toString(), m.sender.orEmpty())
-            else -> "SELECT 1 FROM messages WHERE conv_key = ? AND time = ? AND text = ? LIMIT 1" to
-                arrayOf(key, m.time.toString(), m.text)
+    // Ekran okumasında kaynak zamanı yoktur. Bu tahmini eşleşme yalnızca
+    // isteğe bağlı WhatsApp ekran okuyucusunda kullanılır, bildirimlerde değil.
+    private fun seenScreenMessage(db: SQLiteDatabase, key: String, m: CapturedMessage) =
+        db.rawQuery(
+            "SELECT 1 FROM messages WHERE conv_key = ? AND outgoing = 0 AND text = ? " +
+                "AND time BETWEEN ? AND ? AND COALESCE(sender, '') = ? LIMIT 1",
+            arrayOf(key, m.text, (m.time - FALLBACK_WINDOW_MS).toString(),
+                (m.time + FALLBACK_WINDOW_MS).toString(), m.sender.orEmpty()),
+        ).use { it.moveToFirst() }
+
+    // Bir bildirim kimliği yalnızca bir yerel gönderiye bağlanır. Kaynağın
+    // aynı metinle gönderdiği sonraki mesajı iki dakika boyunca gizleme.
+    private fun matchOutgoing(
+        db: SQLiteDatabase, key: String, m: CapturedMessage, id: String, fromScreen: Boolean,
+    ): Boolean {
+        if (m.mediaKind != null) return false
+        if (db.rawQuery("SELECT 1 FROM messages WHERE notification_alias = ? OR id = ?", arrayOf(id, id))
+                .use { it.moveToFirst() }) return true
+        val candidates = if (fromScreen) "id LIKE 'out-%'" else "(id LIKE 'out-%' OR id LIKE 'screen-%')"
+        val local = db.rawQuery(
+            "SELECT id FROM messages WHERE conv_key = ? AND outgoing = 1 AND text = ? " +
+                "AND notification_alias IS NULL AND $candidates " +
+                "AND time BETWEEN ? AND ? ORDER BY ABS(time - ?), rowid LIMIT 1",
+            arrayOf(key, m.text, (m.time - ECHO_WINDOW_MS).toString(),
+                (m.time + ECHO_WINDOW_MS).toString(), m.time.toString()),
+        ).use { if (it.moveToFirst()) it.getString(0) else null } ?: return false
+        if (!fromScreen) {
+            db.execSQL("UPDATE messages SET notification_alias = ? WHERE id = ?", arrayOf(id, local))
         }
-        return db.rawQuery(sql, args).use { it.moveToFirst() }
+        return true
     }
+
+    // v15 ve önceki sürümlerin kimliklerini koru. Yeni bir satır eski
+    // satırla ancak gönderen ve yön de aynıysa eşleşir.
+    private fun legacyId(db: SQLiteDatabase, key: String, m: CapturedMessage): String? =
+        db.rawQuery(
+            "SELECT id FROM messages WHERE conv_key = ? AND time = ? AND text = ? AND outgoing = ? " +
+                "AND COALESCE(sender, '') = ? AND length(id) = 40 AND id NOT GLOB '*[^0-9a-f]*' LIMIT 1",
+            arrayOf(key, m.time.toString(), m.text, if (m.outgoing) "1" else "0", m.sender.orEmpty()),
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
 
     private fun hasMedia(db: SQLiteDatabase, id: String): Boolean =
         db.rawQuery("SELECT 1 FROM messages WHERE id = ? AND media_path IS NOT NULL", arrayOf(id))
             .use { it.moveToFirst() }
 
-    private fun messageId(key: String, m: CapturedMessage): String {
-        val digest = MessageDigest.getInstance("SHA-1")
-            .digest("$key\u0000${m.time}\u0000${m.sender}\u0000${m.text}".toByteArray())
-        return digest.joinToString("") { "%02x".format(it) }
+    private fun digest(vararg parts: String?): String {
+        val hash = MessageDigest.getInstance("SHA-256")
+        for (part in parts) {
+            hash.update("${part?.length ?: -1}:".toByteArray())
+            if (part != null) hash.update(part.toByteArray())
+        }
+        return android.util.Base64.encodeToString(hash.digest(), android.util.Base64.URL_SAFE or
+            android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+    }
+
+    private fun messageId(key: String, m: CapturedMessage, fromScreen: Boolean): String {
+        val prefix = if (fromScreen) "screen-" else "notice-"
+        return prefix + digest(key, m.time.toString(), m.sender, m.outgoing.toString(), m.text,
+            m.mediaKind, m.mediaUri, m.notificationKey)
     }
 
     // Liste ayırıcısı satır sonu; öğelerin içindeki satır sonları boşluğa çevrilir.

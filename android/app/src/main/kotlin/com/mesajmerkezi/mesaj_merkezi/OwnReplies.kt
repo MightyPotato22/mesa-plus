@@ -84,7 +84,8 @@ object OwnReplies {
     ): Int {
         if (rows.isEmpty() || !AppSettings.isCaptured(context, packageName)) return 0
         val title = Names.title(chatTitle) ?: return 0
-        val key = "$packageName|$title"
+        val store = Hub.store(context)
+        val key = store.titleKey(packageName, title) ?: return 0
         val now = System.currentTimeMillis()
         val messages = rows
             // Mesa'nın az önce WhatsApp'ta gönderdiği mesaj zaten kayıtlı.
@@ -101,10 +102,10 @@ object OwnReplies {
                 )
             }
         if (messages.isEmpty()) return 0
-        val store = Hub.store(context)
         val created = store.conversation(key) == null
         val result = store.ingest(
             CapturedConversation(key, packageName, title, isGroup, messages, replyAction = null),
+            fromScreen = true,
         )
         if (result.added == 0) return 0
         store.markRead(key)
@@ -286,6 +287,6 @@ object OwnReplies {
     /** Sohbet başlığı bildirimdekiyle aynı biçimde sadeleştirilir (görünmez yön işaretleri vb.). */
     internal fun knownKey(store: MessageStore, packageName: String, chatTitle: String): String? {
         val title = Names.title(chatTitle) ?: return null
-        return "$packageName|$title".takeIf { store.conversation(it) != null }
+        return store.titleKey(packageName, title)?.takeIf { store.conversation(it)?.get("title") == title }
     }
 }

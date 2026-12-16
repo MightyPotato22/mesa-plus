@@ -110,10 +110,11 @@ class MessageTranslatorTest {
 
     @Test
     fun upgradingFromVersion14AddsTranslationColumns() {
-        // 1.2.1'deki veritabanı (yalnızca yükseltmenin dokunduğu tablo).
+        // 1.2.1'deki veritabanı (yalnızca yükseltmenin dokunduğu tablolar).
         val file = context.getDatabasePath("mesajlar.db")
         file.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.execSQL("CREATE TABLE conversations (package TEXT, shortcut_id TEXT, title TEXT)")
             db.execSQL("CREATE TABLE messages (id TEXT PRIMARY KEY, conv_key TEXT, text TEXT, transcript TEXT)")
             db.execSQL("INSERT INTO messages (id, conv_key, text) VALUES ('m1', 'k', 'Hello')")
             db.version = 14

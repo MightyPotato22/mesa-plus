@@ -659,9 +659,6 @@ const en = <String, String>{
       'Even if the sender chooses "delete for everyone", what they wrote stays here labeled "deleted".',
   'Yanıt bekleyenler en üstte; sohbeti sonraya ertele, mesajı istediğin saate planla.':
       'Awaiting replies at the top; snooze a chat for later, schedule a message for any time.',
-  'Telefonunda kalır': 'Stays on your phone',
-  'Mesajlar yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez.':
-      'Messages are stored only on this phone; they\'re never sent to any server.',
   'Bildirim erişimini aç': 'Turn on notification access',
   'OneChat mesajları uygulamaların bildirimlerinden okur. Açılan listede OneChat\'i bulup izin verin.':
       'OneChat reads messages from apps\' notifications. Find OneChat in the list that opens and allow it.',
@@ -995,4 +992,19 @@ const en = <String, String>{
   'Tarayıcı bir güvenlik uyarısı gösterirse "Gelişmiş"e, ardından "ilerle" ya da "devam et" yazan bağlantıya tıklayın. Sertifikayı telefonunuz oluşturduğu için tarayıcı onu tanımıyor; bağlantı yine de şifreli.': 'If the browser shows a security warning, click "Advanced" and then the link that says "Proceed" or "Continue". The browser doesn\'t recognize the certificate because your phone created it; the connection is still encrypted.',
   'Telefon bir Wi-Fi ağına bağlı değil': 'The phone isn\'t on a Wi-Fi network',
   'Wi-Fi\'ye bağlanınca adres burada görünür.': 'The address appears here once you connect to Wi-Fi.',
+  'Uygulama ekle veya yönet': 'Add or manage apps',
+  'Bildirimlerden yeni mesajlar': 'New messages from notifications',
+  'Yanıtlamak için kaynak uygulamayı açın.': 'Open the original app to reply.',
+  'Değişiklik kaydedilemedi.': 'Couldn’t save changes.',
+  'Uygulama ara': 'Search apps',
+  'Etkin': 'Enabled',
+  'Bu telefonda': 'On this phone',
+  'Bildirim erişimiyle yalnızca yeni mesaj metinleri kaydedilir. Geçmiş aktarılmaz. Yanıtlar kaynak uygulamadan gönderilir. Kapatmak kayıtları silmez.': 'With notification access, OneChat saves new message text. Older chats aren’t imported. Reply in the original app. Turning this off keeps saved messages.',
+  'Diğer metin bildirimlerini de al': 'Include other text alerts',
+  'Hassas bilgiler içerebilir.': 'These may contain sensitive information.',
+  'Kanal kimliği (isteğe bağlı)': 'Channel ID (optional)',
+  'Devre dışı bırak': 'Disable',
+  'Yerel gelen kutusu': 'Local inbox',
+  'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat processes notifications on this phone. Optional online features can share messages with other services.',
+  'Hatırlatıcılar ve zamanlama': 'Reminders and scheduling',
 };

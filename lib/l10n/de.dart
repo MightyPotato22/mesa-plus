@@ -670,9 +670,6 @@ const de = <String, String>{
       'Auch wenn der Absender „Für alle löschen“ wählt, bleibt sein Text hier mit dem Hinweis „gelöscht“.',
   'Yanıt bekleyenler en üstte; sohbeti sonraya ertele, mesajı istediğin saate planla.':
       'Wartende Antworten ganz oben; Chat auf später verschieben, Nachricht für eine beliebige Uhrzeit planen.',
-  'Telefonunda kalır': 'Bleibt auf deinem Telefon',
-  'Mesajlar yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez.':
-      'Nachrichten werden nur auf diesem Telefon gespeichert und nie an einen Server gesendet.',
   'Bildirim erişimini aç': 'Benachrichtigungszugriff erlauben',
   'OneChat mesajları uygulamaların bildirimlerinden okur. Açılan listede OneChat\'i bulup izin verin.':
       'OneChat liest Nachrichten aus den Benachrichtigungen der Apps. Suche OneChat in der Liste, die sich öffnet, und erlaube den Zugriff.',
@@ -1010,4 +1007,19 @@ const de = <String, String>{
   'Tarayıcı bir güvenlik uyarısı gösterirse "Gelişmiş"e, ardından "ilerle" ya da "devam et" yazan bağlantıya tıklayın. Sertifikayı telefonunuz oluşturduğu için tarayıcı onu tanımıyor; bağlantı yine de şifreli.': 'Zeigt der Browser eine Sicherheitswarnung, klicke auf „Erweitert“ und dann auf den Link „Weiter zu …“ oder „Fortfahren“. Der Browser kennt das Zertifikat nicht, weil dein Telefon es erstellt hat; die Verbindung ist trotzdem verschlüsselt.',
   'Telefon bir Wi-Fi ağına bağlı değil': 'Das Telefon ist mit keinem WLAN verbunden',
   'Wi-Fi\'ye bağlanınca adres burada görünür.': 'Die Adresse erscheint hier, sobald du mit einem WLAN verbunden bist.',
+  'Uygulama ekle veya yönet': 'Apps hinzufügen oder verwalten',
+  'Bildirimlerden yeni mesajlar': 'Neue Nachrichten aus Benachrichtigungen',
+  'Yanıtlamak için kaynak uygulamayı açın.': 'Öffne zum Antworten die ursprüngliche App.',
+  'Değişiklik kaydedilemedi.': 'Änderungen konnten nicht gespeichert werden.',
+  'Uygulama ara': 'Apps suchen',
+  'Etkin': 'Aktiviert',
+  'Bu telefonda': 'Auf diesem Gerät',
+  'Bildirim erişimiyle yalnızca yeni mesaj metinleri kaydedilir. Geçmiş aktarılmaz. Yanıtlar kaynak uygulamadan gönderilir. Kapatmak kayıtları silmez.': 'Mit Benachrichtigungszugriff speichert OneChat neue Nachrichtentexte. Alte Chats werden nicht importiert. Antworte in der ursprünglichen App. Gespeicherte Nachrichten bleiben beim Deaktivieren erhalten.',
+  'Diğer metin bildirimlerini de al': 'Weitere Textmeldungen erfassen',
+  'Hassas bilgiler içerebilir.': 'Diese können sensible Daten enthalten.',
+  'Kanal kimliği (isteğe bağlı)': 'Kanal-ID (optional)',
+  'Devre dışı bırak': 'Deaktivieren',
+  'Yerel gelen kutusu': 'Lokaler Posteingang',
+  'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'OneChat verarbeitet Benachrichtigungen auf diesem Gerät. Optionale Onlinefunktionen können Nachrichten mit anderen Diensten teilen.',
+  'Hatırlatıcılar ve zamanlama': 'Erinnerungen und Zeitplanung',
 };

@@ -653,9 +653,6 @@ const ar = <String, String>{
       'حتى لو اختار المرسل "الحذف لدى الجميع" يبقى ما كتبه هنا مع علامة "محذوفة".',
   'Yanıt bekleyenler en üstte; sohbeti sonraya ertele, mesajı istediğin saate planla.':
       'من ينتظر الرد في الأعلى؛ أجّل محادثة، وجدول رسالة لأي وقت تريده.',
-  'Telefonunda kalır': 'تبقى على هاتفك',
-  'Mesajlar yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez.':
-      'تُخزّن الرسائل على هذا الهاتف فقط؛ ولا تُرسل إلى أي خادم أبدًا.',
   'Bildirim erişimini aç': 'تفعيل الوصول إلى الإشعارات',
   'OneChat mesajları uygulamaların bildirimlerinden okur. Açılan listede OneChat\'i bulup izin verin.':
       'يقرأ OneChat الرسائل من إشعارات التطبيقات. ابحث عن OneChat في القائمة التي تُفتح وامنحه الإذن.',
@@ -984,4 +981,19 @@ const ar = <String, String>{
   'Tarayıcı bir güvenlik uyarısı gösterirse "Gelişmiş"e, ardından "ilerle" ya da "devam et" yazan bağlantıya tıklayın. Sertifikayı telefonunuz oluşturduğu için tarayıcı onu tanımıyor; bağlantı yine de şifreli.': 'إذا عرض المتصفح تحذيرًا أمنيًا، فانقر على "إعدادات متقدمة" ثم على الرابط "متابعة". لا يتعرّف المتصفح على الشهادة لأن هاتفك هو من أنشأها؛ ومع ذلك يبقى الاتصال مشفّرًا.',
   'Telefon bir Wi-Fi ağına bağlı değil': 'الهاتف غير متصل بشبكة Wi-Fi',
   'Wi-Fi\'ye bağlanınca adres burada görünür.': 'سيظهر العنوان هنا عند الاتصال بشبكة Wi-Fi.',
+  'Uygulama ekle veya yönet': 'إضافة التطبيقات أو إدارتها',
+  'Bildirimlerden yeni mesajlar': 'الرسائل الجديدة من الإشعارات',
+  'Yanıtlamak için kaynak uygulamayı açın.': 'افتح التطبيق الأصلي للرد.',
+  'Değişiklik kaydedilemedi.': 'تعذّر حفظ التغييرات.',
+  'Uygulama ara': 'البحث عن تطبيقات',
+  'Etkin': 'مفعّلة',
+  'Bu telefonda': 'على هذا الهاتف',
+  'Bildirim erişimiyle yalnızca yeni mesaj metinleri kaydedilir. Geçmiş aktarılmaz. Yanıtlar kaynak uygulamadan gönderilir. Kapatmak kayıtları silmez.': 'عند السماح بالوصول إلى الإشعارات، يحفظ OneChat نص الرسائل الجديدة. لا يتم استيراد المحادثات السابقة. يمكنك الرد في التطبيق الأصلي. تظل الرسائل المحفوظة بعد التعطيل.',
+  'Diğer metin bildirimlerini de al': 'تضمين التنبيهات النصية الأخرى',
+  'Hassas bilgiler içerebilir.': 'قد تحتوي على معلومات حساسة.',
+  'Kanal kimliği (isteğe bağlı)': 'معرّف القناة (اختياري)',
+  'Devre dışı bırak': 'تعطيل',
+  'Yerel gelen kutusu': 'صندوق وارد محلي',
+  'Bildirimler telefonda işlenir. İsteğe bağlı çevrimiçi özellikler mesajları başka hizmetlerle paylaşabilir.': 'يعالج OneChat الإشعارات على هذا الهاتف. قد تشارك الميزات الاختيارية عبر الإنترنت الرسائل مع خدمات أخرى.',
+  'Hatırlatıcılar ve zamanlama': 'التذكيرات والجدولة',
 };

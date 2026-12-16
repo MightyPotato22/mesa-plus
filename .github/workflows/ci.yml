@@ -1,4 +1,4 @@
-name: Mesa Plus APK
+name: OneChat APK
 
 on:
   push:
@@ -55,12 +55,14 @@ jobs:
           set -euo pipefail
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           mkdir -p dist
-          apk=mesa-plus-arm64-debug.apk
+          apk=OneChat-arm64-debug.apk
           cp build/app/outputs/flutter-apk/app-debug.apk "dist/$apk"
           cd dist
           "$tools/apksigner" verify --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           grep -F "package: name='com.mesajmerkezi.mesaj_merkezi.plus.debug'" "$RUNNER_TEMP/badging.txt"
+          grep -Fx "application-label:'OneChat'" "$RUNNER_TEMP/badging.txt"
+          unzip -tq "$apk" assets/flutter_assets/kernel_blob.bin
           unzip -tq "$apk" lib/arm64-v8a/libflutter.so
           unzip -tq "$apk" lib/arm64-v8a/libtdjni.so
           sha256sum "$apk" | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
@@ -69,9 +71,9 @@ jobs:
       # Keep the inspected binary available for diagnosis if Robolectric fails.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: mesa-plus-arm64-debug-${{ github.sha }}-${{ github.run_attempt }}
+          name: OneChat-arm64-debug-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            dist/mesa-plus-arm64-debug.apk
+            dist/OneChat-arm64-debug.apk
             dist/SHA256SUMS
           compression-level: 0
           retention-days: 14

@@ -1,16 +1,18 @@
-# Building and checking Mesa Plus
+# Building and checking OneChat
+
+See [OneChat upgrade and rollback](ONECHAT.md) for schema 16 and the distinction between local and CI signing keys.
 
 ## GitHub Actions
 
-[Mesa Plus APK](https://github.com/MightyPotato22/mesa-plus/actions/workflows/ci.yml) runs on branch pushes that change more than Markdown or docs, on pull requests and by manual dispatch. Maintainers can choose **Run workflow → main**. New forks may require enabling Actions first. A newer run on the same ref cancels the previous one.
+[OneChat APK](https://github.com/MightyPotato22/mesa-plus/actions/workflows/ci.yml) runs on branch pushes that change more than Markdown or docs, on pull requests and by manual dispatch. Maintainers can choose **Run workflow → main**. New forks may require enabling Actions first. A newer run on the same ref cancels the previous one.
 
-The [workflow](../.github/workflows/ci.yml) uses a read-only token, pinned action commits and the checked-in Dart lockfile. It analyzes and tests Flutter, verifies TDLib, builds an ARM64 debug APK, checks its signature, application ID and native libraries, then uploads it and runs Android unit tests. An APK may exist even when Android tests fail. Use a **green run from a reviewed commit**.
+The [workflow](../.github/workflows/ci.yml) uses a read-only token, pinned action commits and the checked-in Dart lockfile. It analyzes and tests Flutter, verifies TDLib, builds an ARM64 debug APK, checks its signature, OneChat label, application ID, Dart kernel and native libraries, then uploads it and runs Android unit tests. An APK may exist even when Android tests fail. Use a **green run from a reviewed commit**.
 
-1. Sign in to GitHub. Under the run summary, download the artifact named mesa-plus-arm64-debug followed by the commit and attempt. Retention is 14 days. Rebuild if it has expired.
-2. Extract the archive and run `sha256sum -c SHA256SUMS` inside it. Compare the digest to the run summary. On Windows use `Get-FileHash .\mesa-plus-arm64-debug.apk -Algorithm SHA256`. A digest checks file integrity. Review the source and build provenance separately.
-3. On an ARM64 test device, verify with Android build-tools `apksigner verify --print-certs mesa-plus-arm64-debug.apk` and install with `adb install mesa-plus-arm64-debug.apk`. Debug identity is `com.mesajmerkezi.mesaj_merkezi.plus.debug`, separate from upstream. CI uses disposable debug signing keys. Different runs may not install over one another. Uninstalling deletes local data. Use a stable local debug key for repeated testing.
+1. Sign in to GitHub. Under the run summary, download the artifact named OneChat-arm64-debug followed by the commit and attempt. Retention is 14 days. Rebuild if it has expired.
+2. Extract the archive and run `sha256sum -c SHA256SUMS` inside it. Compare the digest to the run summary. On Windows use `Get-FileHash .\OneChat-arm64-debug.apk -Algorithm SHA256`. A digest checks file integrity. Review the source and build provenance separately.
+3. On an ARM64 test device, verify with Android build-tools `apksigner verify --print-certs OneChat-arm64-debug.apk` and install with `adb install OneChat-arm64-debug.apk`. Debug identity is `com.mesajmerkezi.mesaj_merkezi.plus.debug`, separate from upstream. CI uses disposable debug signing keys. Different runs may not install over one another. Uninstalling deletes local data. Use a stable local debug key for repeated testing.
 
-No deployment, production signing, Telegram API ID or API hash is needed. The inherited release configuration still uses upstream's application ID and defaults to debug signing without explicit release setup. Do not distribute that variant as Mesa Plus. Before release, choose a unique production ID, review data migration and control signing keys outside CI for untrusted PRs.
+No deployment, production signing, Telegram API ID or API hash is needed. The inherited release configuration still uses upstream's application ID and defaults to debug signing without explicit release setup. Do not distribute that variant as OneChat. Before release, choose a unique production ID, review data migration and control signing keys outside CI for untrusted PRs.
 
 ## Clean developer build
 
@@ -48,6 +50,17 @@ Upstream [run 45998209513](https://github.com/lemuxon/mesa/actions/runs/45998209
 
 Mesa Plus [run 49718011969](https://github.com/MightyPotato22/mesa-plus/actions/runs/49718011969) passed on [fc5e24c](https://github.com/MightyPotato22/mesa-plus/commit/fc5e24cc0c7bf46b48a5f43d2cbf67b4c96b46cd) by manual dispatch. Locked dependency resolution, analysis, Flutter tests, TDLib verification, APK build, signature and native library checks, artifact upload and Robolectric all passed. The [first test archive](https://github.com/MightyPotato22/mesa-plus/actions/runs/49718011969/artifacts/16961179959) was downloadable. After it expires, use the workflow link above.
 
-A separate Linux build passed locally with JDK 21, Flutter 3.50.1, the pinned TDLib archive and no Telegram credentials. The local Flutter suite passed 239 tests. Analysis produced 77 informational deprecations. Both workflows passed actionlint 1.7.12. The local manifest and APK checks confirmed min SDK 24, target SDK 36, Mesa Plus Dev, debug signing and ARM64 Flutter and TDLib libraries. Other ABI folders can contain dependencies without the Flutter engine. Treat this as ARM64 only. The two debug-only probe receivers now require the DUMP permission to restrict invocation to privileged callers such as ADB shell.
+A separate Linux build passed locally with JDK 21, Flutter 3.50.1, the pinned TDLib archive and no Telegram credentials. The local Flutter suite passed 239 tests. Analysis produced 77 informational deprecations. Both workflows passed actionlint 1.7.12. The local manifest and APK checks confirmed min SDK 24, target SDK 36, OneChat Dev, debug signing and ARM64 Flutter and TDLib libraries. Other ABI folders can contain dependencies without the Flutter engine. Treat this as ARM64 only. The two debug-only probe receivers now require the DUMP permission to restrict invocation to privileged callers such as ADB shell.
 
 Budget ample temporary disk space. A clean local build exceeded the available 7.5 GiB volume until intermediates were moved to separate temporary storage. The emoji_picker_flutter plugin still uses the legacy Kotlin Gradle plugin. Check built-in Kotlin compatibility and Flutter Material deprecations before raising Flutter. The Windows installer and physical devices were not tested.
+
+## OneChat 1.3.0 local checks
+
+Local Linux verification for the notification sources increment used Flutter 3.50.1 and JDK 21. The Android package stayed at com.mesajmerkezi.mesaj_merkezi.plus.debug with version code 6. The label is OneChat. The local certificate matched the previous local Ink Blue build. Other builds can have different certificates.
+
+- `flutter test --no-pub -r expanded` passed 251 tests. The welcome and localization tests were run again after the copy edit and all 23 passed.
+- `flutter test --no-pub test_screens/promo_test.dart test_screens/screens_test.dart` passed both rendering suites. These use synthetic data.
+- `flutter analyze --no-pub --no-fatal-infos` returned success with 79 deprecation notices.
+- `./gradlew :app:robolectricJars` prepared the dependencies. The full Android suite passed 204 tests using `./gradlew :app:testDebugUnitTest -x :app:robolectricJars -Ptarget-platform=android-arm64 --max-workers=2` with the prepared jars. Temporary build caches and intermediates used extra storage to fit the local filesystem.
+- `flutter build apk --debug --target-platform android-arm64 --no-pub` succeeded. Android build-tools 36 verified the signature and label. ZIP integrity, Flutter kernel and ARM64 Flutter and TDLib libraries were checked. Other TDLib ABIs are bundled, but this APK only includes the ARM64 Flutter runtime.
+- Both workflows passed actionlint. No hosted Actions run for this revision, hardware install, real account test, power measurement or Vivo validation is claimed.

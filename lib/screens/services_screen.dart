@@ -8,6 +8,7 @@ import '../core/web_services.dart';
 import '../ui/avatars.dart';
 import '../ui/large_title.dart';
 import '../ui/text_dialog.dart';
+import 'notification_sources_screen.dart';
 
 /// Tüm uygulamalara tek yerden hızlı geçiş: telefonda kurulu mesajlaşma
 /// uygulamaları (dokununca kendileri açılır, en akıcısı) ve Ferdium'daki gibi
@@ -36,7 +37,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
   @override
   void initState() {
     super.initState();
-    _changes = widget.bridge.changes.listen((_) => _load());
+    _changes = widget.bridge.changes.listen((_) {
+      _load();
+      _loadApps();
+    });
     // Mesajlar art arda gelebilir; sayılar en fazla yarım saniyede bir okunur.
     _inbox = widget.inboxChanges?.listen((_) {
       _appsDebounce?.cancel();
@@ -189,6 +193,17 @@ class _ServicesScreenState extends State<ServicesScreen> {
           ? const Center(child: CircularProgressIndicator())
           : CustomScrollView(
               slivers: [
+                SliverToBoxAdapter(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                    leading: const Icon(Icons.add_to_home_screen_outlined),
+                    title: Text(tr('Uygulama ekle veya yönet')),
+                    subtitle: Text(tr('Bildirimlerden yeni mesajlar')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () =>
+                        openNotificationSources(context, widget.bridge),
+                  ),
+                ),
                 if (_apps.isNotEmpty) ...[
                   header(tr('Uygulamalar')),
                   SliverPadding(
@@ -258,6 +273,10 @@ Future<String?> addWebService(BuildContext context, WebBridge bridge) async {
     builder: (_) => _AddServiceSheet(catalog: catalog, services: services),
   );
   if (choice == null || !context.mounted) return null;
+  if (choice == _AddServiceSheet.phone) {
+    await openNotificationSources(context, bridge);
+    return null;
+  }
   final id = choice == _AddServiceSheet.custom
       ? await showDialog<String>(
           context: context,
@@ -557,6 +576,7 @@ class _AddServiceSheet extends StatelessWidget {
   const _AddServiceSheet({required this.catalog, required this.services});
 
   static const custom = '__site__';
+  static const phone = '__phone__';
 
   final List<WebCatalogItem> catalog;
   final List<WebService> services;
@@ -575,6 +595,14 @@ class _AddServiceSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text(tr('Servis ekle'), style: theme.textTheme.titleLarge),
+          ),
+          ListTile(
+            leading: const CircleAvatar(
+              child: Icon(Icons.add_to_home_screen_outlined),
+            ),
+            title: Text(tr('Uygulama ekle veya yönet')),
+            subtitle: Text(tr('Bildirimlerden yeni mesajlar')),
+            onTap: () => Navigator.pop(context, phone),
           ),
           for (final item in catalog)
             ListTile(

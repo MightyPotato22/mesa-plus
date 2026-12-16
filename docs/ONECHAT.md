@@ -1,0 +1,30 @@
+# OneChat 1.3.0 development handoff
+
+The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus and uses the existing debug package. Work on this branch covers parts of MP-01 through MP-05. See [roadmap](ROADMAP.md) for the open tasks and [build notes](BUILD.md) for reproducible checks. A GitHub run or earlier main build only reflects its own commit.
+
+## Try a custom app
+
+1. Keep the original app installed and signed in. Allow it to show message previews. Android notification access is broad. Built-in supported apps are enabled by default, so disable unwanted sources in OneChat settings before granting access where possible. Test with synthetic chats.
+2. Open **Services → Add or manage apps** or the inbox **+** menu. Search by label or package. This list contains other launcher apps visible in this Android profile. Built-in services such as WhatsApp and Discord have their own settings.
+3. For OLX select the actual regional app on the phone. Check the package, leave **Include other text alerts** off and the optional channel field empty, then tap **Save**. Grant notification access to OneChat if needed. Send a new test message from another account with the receiving app in the background.
+4. Tap a captured chat to read it. Open the original app to reply. Its own notifications stay active. If only a plain title and body are available, the optional broader mode accepts uncategorized, social and email text alerts. Those can contain codes or sensitive information. A channel filter requires the exact Android notification channel ID on Android 8 or later.
+5. To stop collection, open the same entry and choose **Disable**. Previously stored messages remain until deleted. Disable before replacing an app. The selection identifies a package in the current profile, without distinguishing accounts or checking the signing identity of a reinstallation.
+
+**Experimental.** The device and the app decide what reaches the listener. Private previews, muted chats, foreground conversations or stopped services can leave gaps. Never assume a notification is complete history or proof of delivery. The picker adds no background poller, root access or server. It queries launcher activities on demand and validates a selection when saved. No broad package inventory permission is requested.
+
+## Implementation and limits
+
+- **Custom sources** live in CustomSources.kt and MessageListenerService.kt. The web platform channel exposes the settings to notification_sources_screen.dart. The listener rechecks configuration on its serialized worker and skips other profiles, earlier timestamps, group summaries, ongoing alerts and excluded categories. It saves eligible text only. It never uses a custom app's notification actions, copies its attachments, runs message rules for it or cancels its notifications. Saved rows participate in the ordinary inbox, retention, backup and optional sharing features.
+- **Conversation identity** uses a package-scoped Android conversation shortcut if present. A second shortcut with the same title gets a separate key. Multiple stored targets make title-only lookup fail closed. Telegram TDLib keys stay separate. Two unidentifiable threads that have always shared one title can still collide. The same shortcut reused by multiple accounts is not an account identifier.
+- **Message identity** retains stable provider IDs. Other rows use a scoped SHA-256 fingerprint with time, direction, sender, content, media and available notification identity. Repeated identical rows in one snapshot get occurrence numbers. The same snapshot is idempotent. One outgoing notification can match one nearby local send. This is a heuristic. Changed timestamps, identifiers or attachment URIs can cause duplicates. Identical notifications observed separately can be indistinguishable. Optional WhatsApp screen observation still uses a time window.
+- **Web and phone** no longer suppress unrelated identical text. A new web catalog session with its recognized phone app installed and capture enabled starts with background and web notifications off. Existing web preferences remain unchanged. Keep one source per account active. There is no general cross-account or cross-bridge reconciliation yet.
+- **History** from TDLib pages and chat snapshots does not increment local unread counts or run live rules. New-message updates are the live path. Listener reconnection can recover active notifications without replaying rules or sounding a second alert. CI and this local debug build have no Telegram credentials. OneChat cannot read WhatsApp's private database or fetch arbitrary app histories. User-selected file import is future task MP-07.
+- **Unverified** on real OLX and Vivo OriginOS 7 CN. Follow [device checks](DEVICE_TESTS.md). Record counts only. Also test revocation, reconnect, two phones sending identical text, an app that changes notification IDs and battery consumption with each optional integration off.
+
+## Upgrade and rollback
+
+Make an encrypted backup in the old app and keep its password and APK before upgrading. Compare package and signing certificate. A debug build from another machine or CI can use a different key. Do not uninstall a working installation just to bypass a signature mismatch.
+
+SQLite migrates from version 15 to 16 by adding a nullable notification alias, a unique index on populated aliases and indexes for conversation shortcuts and titles. Existing IDs and media paths stay intact. Old matching rows can absorb notification replays. Alias data is inside encrypted database backups. Custom source selections live separately in private preferences, so a fresh install needs new selections. Restoring a database on an existing installation does not reset those choices.
+
+There is no in-place downgrade. To go back, use an isolated clean installation of the prior APK and restore its pre-upgrade backup. A version 16 backup cannot be restored by a version 15 app. Changes made after the backup will be absent. Preserve the current installation until the restored data has been checked.

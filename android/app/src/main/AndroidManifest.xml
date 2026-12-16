@@ -208,6 +208,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Kullanıcının isteğiyle açılan uygulama seçici. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <!-- "Uygulamada ac": desteklenen mesajlasma uygulamalarinin baslatma ekrani. -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
