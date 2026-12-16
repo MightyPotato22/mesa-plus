@@ -23,7 +23,7 @@ import java.util.Locale
  * sentezlenir ve [Transcriber] ile yeniden yazıya çevrilir. Kullanıcının
  * sesli mesajlarına dokunmadan tanıma motorunu cihazda denemek için.
  *
- * adb shell am broadcast -a com.mesajmerkezi.mesaj_merkezi.debug.TRANSCRIBE_PROBE -p com.mesajmerkezi.mesaj_merkezi.debug
+ * adb shell am broadcast -a com.mesajmerkezi.mesaj_merkezi.plus.debug.TRANSCRIBE_PROBE -p com.mesajmerkezi.mesaj_merkezi.plus.debug
  */
 class TranscribeProbeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

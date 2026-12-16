@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads TDLib (Telegram's official client library), built from the official
-# source by this repository's "TDLib Android" workflow, verifies its SHA256 and
+# source by upstream Mesa's "TDLib Android" workflow, verifies its SHA256 and
 # places it into the Android project (jniLibs + org.drinkless.tdlib Java
 # sources). Both are git-ignored; run once in a fresh clone before building.
 #
@@ -16,9 +16,9 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 BASE="https://github.com/$REPO/releases/download/$TAG"
-curl -fsSL -o "$TMP/$FILE" "$BASE/$FILE"
-curl -fsSL -o "$TMP/$FILE.sha256" "$BASE/$FILE.sha256"
-(cd "$TMP" && sha256sum -c "$FILE.sha256")
+curl --retry 3 -fsSL -o "$TMP/$FILE" "$BASE/$FILE"
+# Pin the archive independently of its download location.
+(cd "$TMP" && printf '%s  %s\n' "$(cat "$ROOT/scripts/tdlib.sha256")" "$FILE" | sha256sum -c -)
 unzip -q "$TMP/$FILE" -d "$TMP/x"
 
 JNI="$ROOT/android/app/src/main/jniLibs"

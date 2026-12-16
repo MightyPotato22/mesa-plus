@@ -1,5 +1,5 @@
 ﻿# Windows (PowerShell) version of scripts/tdlib_indir.sh: downloads TDLib built
-# from Telegram's official source by this repository's "TDLib Android" workflow,
+# from Telegram's official source by upstream Mesa's "TDLib Android" workflow,
 # verifies its SHA256 and places it into the Android project (jniLibs +
 # org.drinkless.tdlib Java sources). Both are git-ignored; run once in a fresh
 # clone before building.
@@ -24,10 +24,7 @@ New-Item -ItemType Directory -Path $Tmp | Out-Null
 try {
     $Base = "https://github.com/$Repo/releases/download/$Tag"
     Invoke-WebRequest -UseBasicParsing -Uri "$Base/$File" -OutFile (Join-Path $Tmp $File)
-    Invoke-WebRequest -UseBasicParsing -Uri "$Base/$File.sha256" -OutFile (Join-Path $Tmp "$File.sha256")
-
-    # .sha256 dosyası "<özet>  <dosya adı>" biçiminde (sha256sum çıktısı).
-    $expected = ((Get-Content (Join-Path $Tmp "$File.sha256") -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+    $expected = (Get-Content (Join-Path $PSScriptRoot 'tdlib.sha256') -Raw).Trim()
     $actual = (Get-FileHash (Join-Path $Tmp $File) -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($expected -notmatch '^[0-9a-f]{64}$' -or $actual -ne $expected) {
         throw "SHA256 eşleşmedi: beklenen $expected, inen $actual"

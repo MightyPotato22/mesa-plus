@@ -8,10 +8,10 @@ import android.util.Log
 /**
  * Yalnızca geliştirme sürümünde: sabit bir İngilizce cümle [MessageTranslator]
  * ile çevrilir (gerekirse dil paketi indirilir). Kullanıcının mesajlarına
- * dokunmadan çeviri motorunu cihazda denemek için. Mesa Dev önce açılmalı
+ * dokunmadan çeviri motorunu cihazda denemek için. Mesa Plus Dev önce açılmalı
  * (MIUI kapalı uygulamayı yayınla başlatmıyor; indirme uzun sürebilir).
  *
- * adb shell am broadcast -a com.mesajmerkezi.mesaj_merkezi.debug.TRANSLATE_PROBE -p com.mesajmerkezi.mesaj_merkezi.debug
+ * adb shell am broadcast -a com.mesajmerkezi.mesaj_merkezi.plus.debug.TRANSLATE_PROBE -p com.mesajmerkezi.mesaj_merkezi.plus.debug
  */
 class TranslateProbeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
