@@ -1,0 +1,1 @@
+Follow the repository-wide [agent instructions](../AGENTS.md). Use the [source audit](../docs/AUDIT.md) to distinguish implemented features from plans and the [roadmap](../docs/ROADMAP.md) to identify the task and its acceptance criteria. Use only synthetic communications data. Include test evidence, privacy implications and any unverified device behavior in the pull request.

@@ -1,0 +1,31 @@
+# Mesa Plus roadmap
+
+The first milestone is an auditable, buildable fork. The next engineering priority is correct message identity. Every phase keeps the local inbox usable without root, a server or any new optional permission. See [current support](AUDIT.md), [integration contracts](INTEGRATIONS.md) and [device tests](DEVICE_TESTS.md).
+
+| Phase | Deliverable | Exit evidence |
+|---|---|---|
+| 0 · Baseline complete | Source audit, development APK, reproducible setup, contributor handoff. | A clean build with no private files, tests and a retrievable APK with checksum. Record limitations in [BUILD](BUILD.md). |
+| 1 · Identity and privacy | Stable endpoint IDs, account-aware routing, source selection, consent, idempotent storage, outgoing state. Migrate schema 15 without breaking restore, merges or reply actions. | Synthetic replay suite passes for both arrival orders, cold starts, repeats and revoked sources. One canonical row, unread increment and rule effect per new message. No unintended recipients. |
+| 2 · Adapters | User-selected packages, safe mapping preview, regional OLX pilot and per-conversation Discord selection. Apply policy to every ingress and removal path. | With selected and excluded conversations active at once, excluded content never reaches DB, caches, UI, logs, rules, notification cancellation or desktop. Missing IDs fail closed. Verify a real regional OLX version with consent before advertising it. |
+| 3 · People and calling shortcuts | Opt-in contact import, reversible links, number and channel picker, per-contact call route and optional SIM preference. Merge timelines while preserving provider and account badges. | Same-name and recycled-number fixtures stay distinct. Deleted contact, revoked permission, unavailable app and missing SIM always prompt or offer a safe handoff. |
+| 4 · Native phone | Build incoming and active call UI, Telecom integration, then request default dialer. Reconcile system call history by provider ID with person timelines. | Test ringing when locked, answer/reject, missed and ongoing calls, audio routing, hold, call waiting, dual SIM, role loss and platform emergency handoff with approved test facilities. Never place live emergency test calls. |
+| 5 · Native messaging | Implement SMS role requirements and provider import, then multipart send/receive, delivery state, MMS PDU and attachment handling. Disable matching notification ingestion when the role owns the stream. | Device tests cover two carriers where available, long Unicode, dual SIM, offline recovery, duplicate broadcasts, MMS size/download failures, group messages, revocation and no duplicate sent rows. Keep RCS out of scope unless an eligible API is verified. |
+| 6 · Provider pilots | Improve TDLib account failover. Evaluate authorized OLX or business APIs separately. Prototype an optional bridge only after a written go/no-go review. | Document supported account types, terms, secrets, operating cost, server requirement, outbound evidence, reconnect/backfill and deletion. Keep unsupported integrations off. |
+| 7 · Release readiness | Complete OriginOS 7 field validation, address battery regressions, review permissions, debug components, dependencies, licenses, privacy copy, upgrade and recovery. Select an independent release ID and signing strategy. | Publish a redacted device report and a supported-features table. Verify reproducible installation and upgrade with a stable signing key held outside the repository. No production release from debug CI. |
+
+Device measurement begins in phase 0 and repeats after each change to background behavior. Phone and messaging work can be developed on separate branches after the shared identity contract is agreed. Never ask a user to switch defaults to a stub.
+
+## Work ready to claim
+
+Use these IDs in a draft PR targeting **MightyPotato22/mesa-plus:main**. Check open PRs first. A branch alone does not reserve a task. Each row is a proposed change, not a feature claim.
+
+| ID | Depends on | First small PR | Done when |
+|---|---|---|---|
+| MP-01 | Baseline | In MessageStoreTest and NotificationParserTest, add synthetic characterization tests for two same-name shortcuts, two senders at the same millisecond, unrelated “OK” texts and web-first vs phone-first. | Document current collisions with passing characterization tests and expected corrected behavior. No production change. |
+| MP-02 | MP-01 | Define endpoint and alias keys plus an additive migration and restore fixtures. | Legacy chats remain accessible and ambiguous routes cannot send automatically. Test fresh, upgrade and restored DBs. |
+| MP-03 | MP-02 | Replace global text matching and package-wide suppression with endpoint reconciliation and a live vs history flag. | Convert MP-01 cases to assertions of correct behavior. Repeated distinct IDs survive. Replays produce no repeated actions. |
+| MP-04 | Baseline | Design consent and selector policy using synthetic notification snapshots. Keep independent of UI and integration code. | A pure policy test table covers profile, account, package, channel, shortcut, missing ID and denied defaults. |
+| MP-05 | MP-03, MP-04 | Wire the selector into listener, web, diagnostics and cached actions before side effects. Add Discord and OLX fixtures separately. | Phase 2 negative tests pass across reboot, reconnect and permission changes. |
+| MP-06 | Baseline | Run the [Vivo baseline](DEVICE_TESTS.md) and submit a redacted report. | Include counts and battery observations for default settings and one changed setting. Mark unavailable scenarios untested. |
+
+Suggested split for two contributors is MP-01 and MP-04 in separate PRs. Document changes to shared contracts in the same PR as the code. Later work should link the PR, commit and test evidence here.

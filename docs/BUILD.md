@@ -1,0 +1,53 @@
+# Building and checking Mesa Plus
+
+## GitHub Actions
+
+[Mesa Plus APK](https://github.com/MightyPotato22/mesa-plus/actions/workflows/ci.yml) runs on branch pushes that change more than Markdown or docs, on pull requests and by manual dispatch. Maintainers can choose **Run workflow → main**. New forks may require enabling Actions first. A newer run on the same ref cancels the previous one.
+
+The [workflow](../.github/workflows/ci.yml) uses a read-only token, pinned action commits and the checked-in Dart lockfile. It analyzes and tests Flutter, verifies TDLib, builds an ARM64 debug APK, checks its signature, application ID and native libraries, then uploads it and runs Android unit tests. An APK may exist even when Android tests fail. Use a **green run from a reviewed commit**.
+
+1. Sign in to GitHub. Under the run summary, download the artifact named mesa-plus-arm64-debug followed by the commit and attempt. Retention is 14 days. Rebuild if it has expired.
+2. Extract the archive and run `sha256sum -c SHA256SUMS` inside it. Compare the digest to the run summary. On Windows use `Get-FileHash .\mesa-plus-arm64-debug.apk -Algorithm SHA256`. A digest checks file integrity. Review the source and build provenance separately.
+3. On an ARM64 test device, verify with Android build-tools `apksigner verify --print-certs mesa-plus-arm64-debug.apk` and install with `adb install mesa-plus-arm64-debug.apk`. Debug identity is `com.mesajmerkezi.mesaj_merkezi.plus.debug`, separate from upstream. CI uses disposable debug signing keys. Different runs may not install over one another. Uninstalling deletes local data. Use a stable local debug key for repeated testing.
+
+No deployment, production signing, Telegram API ID or API hash is needed. The inherited release configuration still uses upstream's application ID and defaults to debug signing without explicit release setup. Do not distribute that variant as Mesa Plus. Before release, choose a unique production ID, review data migration and control signing keys outside CI for untrusted PRs.
+
+## Clean developer build
+
+Use Flutter 3.50.1 stable (Dart 3.14.0), a full JDK 21 with javac, Android command-line tools, platform-tools, SDK platforms 35 and 36, build-tools 36.0.0, NDK 28.2.13676358, curl and unzip. The emoji picker plugin also needs platform 35. Set JAVA_HOME and ANDROID_HOME and put the tools on PATH. Use an ASCII path outside synced folders on Windows. The Gradle distribution is 9.5.0, Android Gradle Plugin 9.3.1 and Kotlin 2.4.20.
+
+```bash
+git clone https://github.com/MightyPotato22/mesa-plus.git
+cd mesa-plus
+flutter doctor -v
+sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+flutter doctor --android-licenses
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub --no-fatal-infos
+flutter test --no-pub
+bash scripts/tdlib_indir.sh
+flutter build apk --debug --target-platform android-arm64 --no-pub
+(cd android && ./gradlew :app:testDebugUnitTest --no-daemon)
+```
+
+On Windows use `scripts\tdlib_indir.ps1` in PowerShell instead of the Bash installer and run `.\gradlew.bat :app:testDebugUnitTest --no-daemon` in android after building. Flutter generates the ignored Gradle launcher and local.properties. The local APK is at `build/app/outputs/flutter-apk/app-debug.apk`. Reports go under `build/app/reports/tests/`. If dependencies fail, inspect the first network or checksum error. Do not disable TLS, remove a checksum or regenerate the lockfile merely to get a passing build.
+
+For focused work try `flutter test test/people_test.dart` or run `./gradlew :app:testDebugUnitTest --tests '*MessageStoreTest'` from android after setup. Run `actionlint` from the repository root for workflow changes.
+
+## Native dependency and credentials
+
+The complete checkout still needs [upstream TDLib 1.8.68](https://github.com/lemuxon/mesa/releases/tag/tdlib-1.8.68-c15d3f5). Both installers compare its archive with [the pinned digest](../scripts/tdlib.sha256) before replacing the ignored jniLibs and org/drinkless trees. Do not put custom files in those directories. This verifies the selected upstream archive, without independently reproducing the native build.
+
+The separate [TDLib Android workflow](../.github/workflows/tdlib-android.yml) is manual and can publish a library release. It is unnecessary for APK builds. For upgrades review the source commit, OpenSSL and NDK, compare the ABI outputs and Java bindings, and update both installers and digest together. Never silently replace a published tag.
+
+Only for private TDLib testing, obtain your own app credentials from [Telegram](https://my.telegram.org) and set telegram.apiId and telegram.apiHash in ignored android/local.properties. BuildConfig embeds them in that APK. Keep it private. Do not commit credentials, session files, backups, key.properties or keystores.
+
+## Build evidence
+
+Upstream [run 45998209513](https://github.com/lemuxon/mesa/actions/runs/45998209513) passed at 6c91aac. [Run 45999583160](https://github.com/lemuxon/mesa/actions/runs/45999583160) built the APK at the same revision and failed at Robolectric. The failure cause was not established. The inherited CI retained failure reports only.
+
+Mesa Plus [run 49718011969](https://github.com/MightyPotato22/mesa-plus/actions/runs/49718011969) passed on [fc5e24c](https://github.com/MightyPotato22/mesa-plus/commit/fc5e24cc0c7bf46b48a5f43d2cbf67b4c96b46cd) by manual dispatch. Locked dependency resolution, analysis, Flutter tests, TDLib verification, APK build, signature and native library checks, artifact upload and Robolectric all passed. The [first test archive](https://github.com/MightyPotato22/mesa-plus/actions/runs/49718011969/artifacts/16961179959) was downloadable. After it expires, use the workflow link above.
+
+A separate Linux build passed locally with JDK 21, Flutter 3.50.1, the pinned TDLib archive and no Telegram credentials. The local Flutter suite passed 239 tests. Analysis produced 77 informational deprecations. Both workflows passed actionlint 1.7.12. The local manifest and APK checks confirmed min SDK 24, target SDK 36, Mesa Plus Dev, debug signing and ARM64 Flutter and TDLib libraries. Other ABI folders can contain dependencies without the Flutter engine. Treat this as ARM64 only. The two debug-only probe receivers now require the DUMP permission to restrict invocation to privileged callers such as ADB shell.
+
+Budget ample temporary disk space. A clean local build exceeded the available 7.5 GiB volume until intermediates were moved to separate temporary storage. The emoji_picker_flutter plugin still uses the legacy Kotlin Gradle plugin. Check built-in Kotlin compatibility and Flutter Material deprecations before raising Flutter. The Windows installer and physical devices were not tested.
