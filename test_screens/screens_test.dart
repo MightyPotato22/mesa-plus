@@ -10,7 +10,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesaj_merkezi/core/app_scope.dart';
@@ -29,7 +28,8 @@ import 'package:mesaj_merkezi/screens/welcome_screen.dart';
 import 'package:mesaj_merkezi/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _fontDir = r'C:\flutter\bin\cache\artifacts\material_fonts';
+import 'screen_fonts.dart';
+
 final _out = Directory('build/screens');
 final _now = DateTime.now();
 
@@ -418,40 +418,6 @@ class _DemoBridge implements CoreBridge {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _loadFonts() async {
-  Future<void> load(String family, List<String> files) async {
-    final loader = FontLoader(family);
-    for (final f in files) {
-      final bytes = File('$_fontDir\\$f').readAsBytesSync();
-      loader.addFont(Future.value(ByteData.view(bytes.buffer)));
-    }
-    await loader.load();
-  }
-
-  await load('Roboto', [
-    'roboto-regular.ttf',
-    'roboto-medium.ttf',
-    'roboto-bold.ttf',
-    'roboto-black.ttf',
-  ]);
-  await load('MaterialIcons', ['materialicons-regular.otf']);
-  // Emojiler kutu olarak çıkmasın (telefonda sistemin emoji yazı tipi var).
-  final emoji = FontLoader('EmojiFallback');
-  final bytes = File(r'C:\Windows\Fonts\seguiemj.ttf').readAsBytesSync();
-  emoji.addFont(Future.value(ByteData.view(bytes.buffer)));
-  await emoji.load();
-  // Roboto'da Arapça harf yok: Windows'un Segoe UI'ı yedek yazı tipi.
-  final arabic = FontLoader('ArabicFallback');
-  arabic.addFont(
-    Future.value(
-      ByteData.view(
-        File(r'C:\Windows\Fonts\segoeui.ttf').readAsBytesSync().buffer,
-      ),
-    ),
-  );
-  await arabic.load();
-}
-
 ThemeData _withEmoji(ThemeData theme) => theme.copyWith(
   textTheme: theme.textTheme.apply(
     fontFamilyFallback: const ['EmojiFallback', 'ArabicFallback'],
@@ -486,7 +452,9 @@ Future<String> _demoPhoto() async {
   canvas.drawPath(hills, Paint()..color = const Color(0xFF283593));
   final image = await recorder.endRecording().toImage(600, 420);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
-  final file = File('${Directory.systemTemp.path}\\mm_demo_photo.png');
+  final temp = await Directory.systemTemp.createTemp('mesa-preview-');
+  addTearDown(() => temp.delete(recursive: true));
+  final file = File.fromUri(temp.uri.resolve('photo.png'));
   await file.writeAsBytes(png!.buffer.asUint8List());
   return file.path;
 }
@@ -549,7 +517,7 @@ class _NoAuth implements Authenticator {
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(loadScreenFonts);
 
   Conversation chatOf(String title, String package, {bool group = false}) =>
       _c(title, package, '', _now, group: group);
