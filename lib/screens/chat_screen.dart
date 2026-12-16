@@ -1,3 +1,4 @@
+import 'phone_screen.dart';
 import 'history_import_screen.dart';
 import '../core/reactions.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
@@ -1120,6 +1121,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ],
           ),
           actions: [
+            if (!_active.isGroup)
+              IconButton(
+                icon: const Icon(Icons.call_outlined),
+                tooltip: tr('Telefon ve SMS'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PhoneScreen(bridge: widget.bridge, chat: _active),
+                  ),
+                ),
+              ),
             if (_readsSilently)
               IconButton(
                 onPressed: () => _snack(

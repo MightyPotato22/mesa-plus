@@ -2,6 +2,8 @@
 
 Baseline [lemuxon/mesa at 6c91aac](https://github.com/lemuxon/mesa/tree/6c91aaced1251b4a5d2bea169ff55272afbdac46) matched the fork's starting tree. Flutter app 1.2.1+5, Android only, MIT. This is a source review and build investigation. No real accounts, carrier service or Vivo device were exercised. See [build evidence](BUILD.md) and [implementation plan](ROADMAP.md).
 
+The table below describes the upstream baseline. For the 1.5.0 fork changes to contacts, calls and messaging see [Phone & SMS](PHONE.md).
+
 **Implemented** means there is an end-to-end code path, subject to permissions and provider behavior. **Experimental** means an existing path depends on unstable UI, OEM behavior or incomplete reconciliation. **Unsupported** means this fork has no such integration. A listed platform does not imply access to its full inbox.
 
 | Capability | Status | What a tester can expect |

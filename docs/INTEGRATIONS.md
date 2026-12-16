@@ -6,6 +6,8 @@ These are proposed boundaries for Mesa Plus. [The audit](AUDIT.md) records curre
 
 ## Choose a source per account and conversation
 
+For the implemented subset of Android contacts, Telecom and Telephony in 1.5.0 see [Phone & SMS](PHONE.md). The table includes future work.
+
 Prefer a supported native API or Android provider with stable identities. Consider an explicitly authorized bridge when it adds real coverage and the user accepts its trust model. Otherwise offer notification capture with a visible capability summary. Opening the source app remains useful even when import or send is unavailable. The base app must work without root, a Mesa server, a Google account or an accessibility grant.
 
 | Target | Preferred path and outbound evidence | Limits and fallback |

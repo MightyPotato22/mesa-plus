@@ -6,6 +6,7 @@
 //   flutter test test_screens/promo_test.dart
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:async';
+import 'package:mesaj_merkezi/screens/phone_screen.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:mesaj_merkezi/screens/history_import_screen.dart';
@@ -271,6 +272,58 @@ class _DemoWeb implements WebBridge {
 }
 
 class _DemoBridge implements CoreBridge {
+  @override
+  Future<Object?> phone(String method, [Map<String, Object?>? args]) async {
+    const number = '+12025550143';
+    return switch (method) {
+      'status' => {'people': true, 'recent': true, 'texts': true},
+      'linked' => {
+        'id': 1,
+        'name': 'Emma Wilson',
+        'number': number,
+        'token': 'demo',
+      },
+      'people' => [
+        for (final (i, name) in [
+          'Ada Reed',
+          'Ben Cooper',
+          'Cleo James',
+          'Emma Wilson',
+          'Isla King',
+          'Noah Carter',
+          'Olivia Brown',
+          'Riley Clark',
+          'Tom Hall',
+        ].indexed)
+          {
+            'id': i,
+            'name': name,
+            'number': '+1 202 555 014$i',
+            'token': 'demo-$i',
+          },
+      ],
+      'recent' => [
+        {
+          'number': number,
+          'time': _ago(minutes: 9).millisecondsSinceEpoch,
+          'source': 'call',
+          'type': 3,
+          'seconds': 0,
+        },
+      ],
+      'texts' => [
+        {
+          'number': number,
+          'time': _ago(minutes: 4).millisecondsSinceEpoch,
+          'source': 'SMS',
+          'type': 1,
+          'body': 'See you by the water.',
+        },
+      ],
+      _ => null,
+    };
+  }
+
   @override
   Future<Uint8List?> pickWhatsAppText() async =>
       utf8.encode("""18/10/2025, 09:00 - Emma Wilson: Want to meet at the pier?
@@ -730,6 +783,23 @@ void main() {
           ],
         ),
         conversation: chatOf('Emma Wilson', 'com.whatsapp'),
+      ),
+      amoled: true,
+    );
+    await _shoot(
+      tester,
+      'phone_contacts',
+      PhoneScreen(bridge: _DemoBridge()),
+      amoled: true,
+    );
+    await _shoot(
+      tester,
+      'phone_timeline',
+      PhoneScreen(
+        bridge: _DemoBridge(
+          chat: direct.where((m) => m.text.isNotEmpty).toList(),
+        ),
+        chat: chatOf('Emma Wilson', 'com.whatsapp'),
       ),
       amoled: true,
     );

@@ -25,6 +25,11 @@ typedef TranslateResult = ({
 class CoreBridge {
   CoreBridge();
 
+  static const _phone = MethodChannel('onechat/phone');
+
+  Future<Object?> phone(String method, [Map<String, Object?>? args]) =>
+      _phone.invokeMethod<Object?>(method, args);
+
   static const _channel = MethodChannel('mesaj_merkezi/core');
   static const _events = EventChannel('mesaj_merkezi/events');
 

@@ -1,4 +1,6 @@
-# OneChat 1.4.0 development handoff
+# OneChat 1.5.0 development handoff
+
+See [Phone & SMS](PHONE.md) for contacts, linking, call handling, messaging and rollback. Use a spare phone. The dialer is experimental and OneChat cannot be the default SMS handler.
 
 The [compact inbox](UI_REVIEW.md) replaces the bottom bar. Use **⋮ → Settings → Theme → AMOLED** for a black background. **⋮ → Statistics** opens the weekly summary. Tap the search icon to open the search bar. Swipe horizontally through the app names to reach the **+** button. These are interface changes. A generic OLX alert still cannot show message text that OLX withholds.
 

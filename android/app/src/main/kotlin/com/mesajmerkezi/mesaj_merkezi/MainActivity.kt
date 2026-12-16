@@ -34,6 +34,7 @@ open class MainActivity : FlutterFragmentActivity() {
 
     // Sonuç dinleyicileri etkinlik oluşturulurken kaydedilmeli.
     private val media = MediaTools(this)
+    private val phone = PhoneChannel(this)
 
     // ---- Yedek: dosyanın yerini kullanıcı seçer (Drive, İndirilenler…) ----
     private var pendingBackupUri: ((Uri?) -> Unit)? = null
@@ -174,6 +175,7 @@ open class MainActivity : FlutterFragmentActivity() {
         )
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, "mesaj_merkezi/core").setMethodCallHandler(::onCall)
+        MethodChannel(messenger, "onechat/phone").setMethodCallHandler(phone::handle)
         if (isBubble) {
             // Balon yalnızca sohbet değişikliklerini dinler; kendi listesinde.
             EventChannel(messenger, "mesaj_merkezi/events").setStreamHandler(

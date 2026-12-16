@@ -21,3 +21,12 @@ Zero wrong recipients, excluded captures, duplicate side effects or lost eligibl
 | Pending | Vivo / OriginOS 7 CN | Listener only | — | — | — | — | Untested |
 
 Use a separate row for each condition. Keep serial numbers, account IDs, real package inventories, phone numbers, logcat and screenshots out of public reports.
+
+## Steps 5–7 • phone, contacts and carrier data
+
+Use a spare test phone and synthetic contacts. Keep the existing messaging app as default. Record OS, permissions, role and pass/fail without personal data.
+
+1. Refuse each permission individually. Check search, same names, two numbers, manual link, unlink, number edit, deletion and revocation. Verify that only the exact selected number appears and that stale shortcuts cannot dispatch.
+2. Before any role change, verify tel links only prefill the dialer and that cancel places no call. On test hardware only, grant the phone role and verify incoming controls when awake, locked, in another app and after process death. Test blocked notifications, denied full-screen access, hold, call waiting, earpiece, speaker, headset, Bluetooth, DTMF and role removal. Check missing and changed SIM. Verify system emergency handoff only in an approved simulated facility. Never make a live emergency test call.
+3. Use authorized test subscriptions. Check unread state before and after viewing. Compare incoming, outgoing, missing and group MMS, attachment previews and the stock app handoff. Test multipart Unicode, missing default SIM, permissions, rejected send, service loss and callbacks arriving out of order. Never retry an uncertain send automatically. Check records on refresh and confirm no duplicate notifications or rule effects caused by reading the provider.
+4. Restore the original phone role before removing the build. Repeat background, battery and permission checks on OriginOS 7 CN. Treat carrier MMS and default SMS takeover as unsupported until a separate implementation and test plan are complete.

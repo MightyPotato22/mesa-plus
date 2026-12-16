@@ -1,3 +1,4 @@
+import 'phone_screen.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
 
@@ -632,6 +633,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       onSelected: _onMenu,
       itemBuilder: (_) => [
+        action(_InboxMenu.phone, Icons.call_outlined, tr('Telefon ve SMS')),
         action(
           _InboxMenu.saved,
           Icons.bookmark_border_rounded,
@@ -723,6 +725,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _onMenu(_InboxMenu item) async {
     switch (item) {
+      case _InboxMenu.phone:
+        await _push(PhoneScreen(bridge: widget.bridge));
       case _InboxMenu.saved:
         await _push(
           StarredScreen(bridge: widget.bridge, onOpen: _openFromScreen),
@@ -759,6 +763,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 }
 
 enum _InboxMenu {
+  phone,
   saved,
   statistics,
   services,

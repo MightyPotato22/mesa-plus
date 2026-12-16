@@ -78,3 +78,12 @@ On the local Linux branch, `flutter test --no-pub --concurrency=2 -r expanded te
 - From android, `./gradlew :app:robolectricJars --max-workers=2` prepared dependencies. `./gradlew :app:testDebugUnitTest -x :app:robolectricJars -Ptarget-platform=android-arm64 --max-workers=2` passed 206 checks, including invalid destinations, a stale cutoff and repeated messages.
 - `flutter build apk --debug --target-platform android-arm64 --no-pub` built version 1.4.0-debug (8). Verified package, label, signature, ZIP integrity, Flutter kernel, ARM64 Flutter and TDLib libraries. The local certificate matched the previous local 1.3.1 APK. CI and other installations may use different keys.
 - Pending device work includes the Android document picker, an in-place upgrade with a backup, source-specific alerts and reaction formats, and background recovery on Vivo. Test overlapping exports with fictional messages before using personal data. No hosted CI or physical phone run is claimed for this revision.
+
+## OneChat 1.5.0 • user steps 5–7
+
+Local branch `onechat/phone-and-texts`. See [Phone & SMS](PHONE.md) for role, permission and carrier limitations.
+
+- `flutter test --no-pub --concurrency=2 -r expanded test_screens/promo_test.dart test_screens/screens_test.dart test/` passed 266 checks. Includes denial, explicit linking and unlinking, exact number separation, chat history and cancelling an SMS confirmation. Synthetic previews are in build/promo/phone_contacts.png and phone_timeline.png.
+- `flutter analyze --no-pub --no-fatal-infos` succeeded with 83 deprecation notices.
+- From android, `./gradlew :app:robolectricJars --max-workers=2` prepared dependencies. The first run ran out of temporary storage. After moving build caches and intermediates to temporary storage, `./gradlew :app:testDebugUnitTest -x :app:robolectricJars -Ptarget-platform=android-arm64 --max-workers=2` passed 209 checks. Native additions cover number validation, contact fingerprints and multipart status aggregation.
+- `flutter build apk --debug --target-platform android-arm64 --no-pub` built OneChat 1.5.0-debug (9). Verified ZIP integrity, label, package, merged Telecom manifest entries and permissions, Flutter kernel and native libraries. The APK signature matches the previous local 1.4.0 build. No hosted Actions run, hardware install, live provider, carrier or OEM validation is claimed.

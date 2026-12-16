@@ -4,17 +4,17 @@
 
 OneChat (formerly Mesa Plus) is an Android fork of [lemuxon/mesa](https://github.com/lemuxon/mesa). The goal is a single timeline for a person's messages and calls, with explicit control over which accounts, conversations and apps participate. The local inbox needs no root or Mesa server.
 
-**Development build only.** Version 1.4.0 adds reaction badges and a local preview for importing older WhatsApp texts. See the [walkthrough](docs/ONECHAT.md) for limits and how to avoid duplicate alerts. Keep your current phone, SMS and messaging apps installed.
+**Development build only.** Version 1.5.0 adds [Phone & SMS](docs/PHONE.md) under the inbox menu. Use a spare device. Leave your everyday default apps unchanged. See the [walkthrough](docs/ONECHAT.md) for limits and how to avoid duplicate alerts. Keep your current phone, SMS and messaging apps installed.
 
 | Status | Coverage |
 |---|---|
 | Implemented | Notification inbox for a fixed app list including WhatsApp, Messenger, Instagram and Discord. Reply when the source provides a valid action. Merge and split local chats. Telegram via TDLib in locally configured builds. |
-| Experimental | Matching reaction notices to earlier messages in chat, importing older texts from two-person WhatsApp exports, custom notification sources for launcher apps such as OLX, web notification capture, optional WhatsApp accessibility features, cross-source duplicate handling and OEM background recovery. Outgoing history varies by source. |
-| Unsupported so far | Default dialer, native SMS/MMS, Android contacts and call history, contact calling shortcuts, individual Discord chat selection, direct OLX sync, universal history import, Matrix bridges. Vivo OriginOS 7 CN has not been validated. |
+| Experimental | Contact shortcuts, linked call and message history, Telecom dialer, multipart SMS and MMS previews. Matching reaction notices to earlier messages in chat, importing older texts from two-person WhatsApp exports, custom notification sources for launcher apps such as OLX, web notification capture, optional WhatsApp accessibility features, cross-source duplicate handling and OEM background recovery. Outgoing history varies by source. |
+| Unsupported so far | Default SMS role, direct MMS sending and downloading, individual Discord chat selection, direct OLX sync, universal history import, Matrix bridges. Vivo OriginOS 7 CN has not been validated. |
 
 ## Navigate the inbox
 
-Tap the magnifying glass to search across apps. Swipe the row of app names to reach more filters. **All** brings back the combined timeline. The **⋮** menu contains Saved, Statistics, Archive, Services, Rules, Settings and Mark all as read. To use true black, open **⋮ → Settings → Theme → AMOLED**. The default follows your phone.
+Tap the magnifying glass to search across apps. Swipe the row of app names to reach more filters. **All** brings back the combined timeline. The **⋮** menu contains Phone & SMS, Saved, Statistics, Archive, Services, Rules, Settings and Mark all as read. To use true black, open **⋮ → Settings → Theme → AMOLED**. The default follows your phone.
 
 ## Add an app
 
