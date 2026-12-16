@@ -6,6 +6,7 @@ import 'package:mesaj_merkezi/core/models.dart';
 import 'package:mesaj_merkezi/core/settings.dart';
 import 'package:mesaj_merkezi/screens/chat_screen.dart';
 import 'package:mesaj_merkezi/screens/inbox_screen.dart';
+import 'package:mesaj_merkezi/screens/engagement.dart';
 import 'package:mesaj_merkezi/screens/summary_screen.dart';
 
 final _now = DateTime.now();
@@ -131,6 +132,43 @@ void main() {
     expect(formatWhen(DateTime(2026, 11, 1, 9), now), '1 Kasım 09:00');
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('Awaiting replies fits enlarged text in $direction', (
+      tester,
+    ) async {
+      final person = WaitingPerson(
+        key: 'chat',
+        title: 'Alex',
+        packageName: 'com.whatsapp',
+        lastTime: DateTime.now(),
+        lastText: 'Hello',
+      );
+      WaitingPerson? opened;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+              child: Directionality(
+                textDirection: direction,
+                child: SizedBox(
+                  width: 320,
+                  child: WaitingStrip(
+                    people: [person],
+                    onOpen: (p) => opened = p,
+                    onLongPress: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Alex'));
+      expect(opened, person);
+    });
+  }
   testWidgets('yanıt bekleyenler şeridi görünür, "yanıt gerekmez" kaldırır', (
     tester,
   ) async {

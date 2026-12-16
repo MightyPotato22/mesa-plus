@@ -118,18 +118,21 @@ class WaitingStrip extends StatelessWidget {
                 color: AppTheme.brandEnd,
               ),
               const SizedBox(width: 6),
-              Text(
-                tr('Yanıt bekliyor · {count}', {'count': people.length}),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurfaceVariant,
+              Flexible(
+                child: Text(
+                  tr('Yanıt bekliyor · {count}', {'count': people.length}),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
           ),
         ),
         SizedBox(
-          height: 104,
+          // Avatar sabit, iki metin satırı sistemin yazı boyutuna uyar.
+          height: 68 + MediaQuery.textScalerOf(context).scale(36),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -147,7 +150,7 @@ class WaitingStrip extends StatelessWidget {
                 onTap: () => onOpen(p),
                 onLongPress: () => onLongPress(p),
                 child: SizedBox(
-                  width: 72,
+                  width: 48 + MediaQuery.textScalerOf(context).scale(24),
                   child: Column(
                     children: [
                       const SizedBox(height: 4),
@@ -182,6 +185,8 @@ class WaitingStrip extends StatelessWidget {
                       ),
                       Text(
                         formatWaiting(p.lastTime, now),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: ring,
                           fontWeight: FontWeight.w700,

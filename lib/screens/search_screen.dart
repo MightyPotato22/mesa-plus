@@ -38,15 +38,19 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _onChanged(String text) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () => _search(text));
-  }
-
-  Future<void> _search(String text) async {
+    // Yeni sorgu beklerken bile önceki yanıt geçersizdir.
     final request = ++_request;
     if (text.trim().length < 2) {
-      setState(() => _hits = null);
+      if (_hits != null) setState(() => _hits = null);
       return;
     }
+    _debounce = Timer(
+      const Duration(milliseconds: 300),
+      () => _search(text, request),
+    );
+  }
+
+  Future<void> _search(String text, int request) async {
     final List<SearchHit> hits;
     try {
       hits = await widget.bridge.search(text);

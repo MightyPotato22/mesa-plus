@@ -25,6 +25,7 @@ Conversation _conversation({bool pinned = false}) => Conversation(
 class _FakeBridge implements CoreBridge {
   final calls = <String>[];
   final searches = <String>[];
+  Completer<void>? searchGate;
   final saved = <Rule>[];
   List<Conversation> inbox = [_conversation()];
 
@@ -72,6 +73,7 @@ class _FakeBridge implements CoreBridge {
   @override
   Future<List<SearchHit>> search(String query) async {
     searches.add(query);
+    if (searchGate != null) await searchGate!.future;
     return [
       SearchHit(
         key: 'com.whatsapp|Ali',
@@ -145,6 +147,23 @@ void main() {
   });
 
   group('arama', () {
+    testWidgets('clearing search discards an in-flight reply immediately', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final bridge = _FakeBridge()..searchGate = gate;
+      await tester.pumpWidget(MaterialApp(home: SearchScreen(bridge: bridge)));
+      await tester.enterText(find.byType(TextField), 'ist');
+      await tester.pump(const Duration(milliseconds: 310));
+      expect(bridge.searches, ['ist']);
+
+      await tester.enterText(find.byType(TextField), '');
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('vardım'), findsNothing);
+    });
+
     testWidgets('yazmayı bekler, iki harften kısa sorguda aramaz', (
       tester,
     ) async {
