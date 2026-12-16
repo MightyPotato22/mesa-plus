@@ -185,7 +185,6 @@ const en = <String, String>{
       'Your message opens ready in {name}; send it there with ➤.',
   'Klavye': 'Keyboard',
   'Emoji': 'Emoji',
-  '{appName} ile yaz': 'Write in {appName}',
   'Mesaj yaz': 'Type a message',
   'Çıkartma ve GIF': 'Stickers and GIFs',
   'Fotoğraf, video, dosya': 'Photo, video, file',
@@ -221,7 +220,7 @@ const en = <String, String>{
   'Duraklat': 'Pause',
   'Dinle': 'Listen',
   '{appName}\'ta aç': 'Open in {appName}',
-  'Yanıt:': 'Reply:',
+  'Yanıt:': 'Reply via',
   'Yükleniyor %{percent}': 'Uploading {percent}%',
   'Şu an gönderince {appName} açılıyor. Açarsanız bu sohbetten mesaj geldiğinde yanıtlarınız doğrudan gider.':
       'Right now, sending opens {appName}. Turn this on and once a message arrives from this chat, your replies will go directly.',
@@ -271,7 +270,6 @@ const en = <String, String>{
   'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
       'Unified notifications are on. New messages will now arrive as Mesa notifications.',
   'Mesajlar': 'Messages',
-  'Hepsi okundu': 'All read',
   '{unreadTotal} okunmamış': '{unreadTotal} unread',
   'Haftalık özet': 'Weekly summary',
   'Kaydedilenler': 'Saved',
@@ -566,15 +564,9 @@ const en = <String, String>{
   'Uygulama yeniden başlasa da yanıtlar doğrudan gitsin':
       'Replies go directly even if the app restarts',
   'Kurulumu tamamla · {done}/{count}': 'Finish setup · {done}/{count}',
-  'Mesajlar eksiksiz ve gecikmeden gelsin':
-      'So messages arrive complete and without delay',
   'Sonra': 'Later',
   'Telegram\'ı bağla · isteğe bağlı': 'Connect Telegram · optional',
   'Sessiz gruplar ve geçmiş de gelsin': 'Get muted groups and history too',
-  'Daha az göster': 'Show less',
-  '{pending} adım daha':
-      '{pending, plural, one{# more step} other{# more steps}}',
-  'İsteğe bağlı adımlar': 'Optional steps',
   'Henüz kaydedilen mesaj yok': 'No saved messages yet',
   'Bir mesaja basılı tutup "Kaydet"e dokunun. Adres, kod, tarih gibi önemli mesajlar hangi uygulamadan gelirse gelsin burada toplanır.':
       'Touch and hold a message and tap "Save". Important messages like addresses, codes and dates collect here, whichever app they came from.',

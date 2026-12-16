@@ -18,7 +18,11 @@ class MessagingApp {
   final IconData? glyph;
 
   static const _known = <String, MessagingApp>{
-    'com.whatsapp': MessagingApp('WhatsApp', Color(0xFF25D366)),
+    'com.whatsapp': MessagingApp(
+      'WhatsApp',
+      Color(0xFF25D366),
+      glyph: Icons.phone_in_talk_rounded,
+    ),
     'com.whatsapp.w4b': MessagingApp('WhatsApp Business', Color(0xFF128C7E)),
     'org.telegram.messenger': MessagingApp(
       'Telegram',

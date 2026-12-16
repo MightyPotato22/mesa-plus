@@ -12,7 +12,24 @@ flutter test --no-pub test_screens/screens_test.dart test_screens/promo_test.dar
 
 Look in build/screens for Turkish, English and Arabic views and build/promo for English examples. These tests read Roboto and Material Icons from the resolved Flutter SDK. On Linux, install the Noto Color Emoji and DejaVu Sans fonts or set MESA_EMOJI_FONT and MESA_ARABIC_FONT to suitable TrueType files. Windows defaults to Segoe UI Emoji and Segoe UI. Other platforms should supply both paths. Use fictional accounts only.
 
-## Findings
+## MP-UI-01 · Ink blue
+
+The inbox and chat use white or graphite surfaces with ink blue for selection, unread counts and outgoing messages. The flat chat surface replaces the custom dot painter. Service colors stay on their icons. Theme and avatar styling also apply to other Flutter screens. The Android launcher icon is unchanged.
+
+- The inbox shows live unread counts. Tap setup progress to reveal every pending action, optional Telegram setup when available and **Later**. Opening the list has no permission side effects. **Later** uses the existing three-day snooze. Listener warnings stay visible separately.
+- A merged row shows source icons beside the name. The reply destination sits above the composer. Two short app names have inline choices. Smaller screens, enlarged text, longer labels and additional routes use a picker listing the conversation titles. Changing routes preserves the draft. Check the selected destination before sending. This UI cannot disambiguate a collision in the underlying source key. See [the audit](AUDIT.md).
+- Open the paperclip for media, camera, files, scheduling, quick replies when the field is empty and stickers or GIFs for native Telegram. Available actions depend on the source. Scheduling also appears while typing. The microphone retains press-and-hold recording.
+- Use the screenshot command above to inspect `inbox.png`, `inbox_dark.png`, `merged.png` and `merged_dark.png` in build/promo. The screenshot runner uses a fake bridge and synthetic conversations. It does not connect to any messaging service.
+
+Focus checks are in [people](../test/people_test.dart), [setup](../test/setup_checklist_test.dart), [engagement](../test/engagement_test.dart) and [sharing](../test/share_kinds_test.dart). On a test device, verify keyboard and emoji panel insets, TalkBack focus, recording gestures, source handoff, setup after permission refusal and right-to-left labels. The permission copy and secondary screen review remain open.
+
+### Local validation
+
+On the UI branch, `flutter analyze --no-pub --no-fatal-infos` reported 77 informational deprecations. All 246 tests passed with `flutter test --no-pub`, including switching between two same-app destinations at width 320 with 150% text in both directions. Both screenshot suites passed. The local ARM64 debug APK passed signature, archive, debug ID, Flutter runtime and TDLib checks. No device or live provider was used.
+
+When working around low disk space, keep Flutter's output path on a regular directory. With the entire Android intermediates directory symlinked to another volume, a local build reported success but omitted the Dart kernel. After limiting temporary links to the large native library folders and Gradle transforms, the rebuilt APK contained the expected kernel. For debug builds, verify it with `unzip -tq build/app/outputs/flutter-apk/app-debug.apk assets/flutter_assets/kernel_blob.bin`.
+
+## Original findings
 
 | Surface | Observation | Check for the next design pass |
 |---|---|---|

@@ -6,6 +6,7 @@ import 'package:mesaj_merkezi/core/people.dart';
 import 'package:mesaj_merkezi/core/settings.dart';
 import 'package:mesaj_merkezi/screens/chat_screen.dart';
 import 'package:mesaj_merkezi/screens/inbox_screen.dart';
+import 'package:mesaj_merkezi/ui/theme.dart';
 
 Conversation _c(
   String key,
@@ -259,6 +260,59 @@ void main() {
       expect(bridge.calls, contains('read:${_igYagiz.key}'));
       expect(bridge.calls, contains('activeAll:2'));
     });
+
+    for (final direction in TextDirection.values) {
+      testWidgets(
+        'küçük ekranda aynı uygulama, iki hedef ve taslak ($direction)',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 680);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final bridge = _FakeBridge();
+          final work = _c(
+            'com.whatsapp|İş',
+            'com.whatsapp',
+            'İş',
+            canReply: true,
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: direction == TextDirection.ltr
+                  ? AppTheme.light()
+                  : AppTheme.dark(),
+              home: MediaQuery(
+                data: const MediaQueryData(
+                  size: Size(320, 680),
+                  textScaler: TextScaler.linear(1.5),
+                ),
+                child: Directionality(
+                  textDirection: direction,
+                  child: ChatScreen(
+                    bridge: bridge,
+                    conversation: _waYagiz,
+                    members: [_waYagiz, work],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField), 'Merhaba');
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Yanıt: WhatsApp · Yağız Arda'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('İş'));
+          await tester.pumpAndSettle();
+          expect(find.text('Yanıt: WhatsApp · İş'), findsOneWidget);
+          expect(find.text('Merhaba'), findsOneWidget);
+          await tester.tap(find.byTooltip('Gönder (basılı tutun: zamanla)'));
+          await tester.pumpAndSettle();
+          expect(bridge.calls.where((c) => c.startsWith('reply:')), [
+            'reply:${work.key}:Merhaba',
+          ]);
+        },
+      );
+    }
 
     testWidgets('yanıt seçilen uygulamadan gider', (tester) async {
       final bridge = await pumpPerson(tester);

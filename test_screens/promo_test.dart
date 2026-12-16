@@ -42,6 +42,7 @@ Conversation _c(
   String last,
   DateTime time, {
   int unread = 0,
+  int? personId,
   bool pinned = false,
   bool important = false,
   bool group = false,
@@ -53,6 +54,7 @@ Conversation _c(
   lastText: last,
   lastTime: time,
   unread: unread,
+  personId: personId,
   pinned: pinned,
   important: important,
   canReply: true,
@@ -62,10 +64,18 @@ final _inbox = [
   _c(
     'Emma Wilson',
     'com.whatsapp',
-    'Around 8, see you there',
+    'I’ll bring the picnic blanket.',
     _ago(minutes: 4),
     unread: 2,
+    personId: 1,
     pinned: true,
+  ),
+  _c(
+    'Emma Wilson',
+    'org.telegram.messenger',
+    'Meet at the pier?',
+    _ago(minutes: 45),
+    personId: 1,
   ),
   _c(
     'Project Team',
@@ -98,7 +108,7 @@ final _inbox = [
   ),
   _c(
     'Olivia Brown',
-    'org.thoughtcrime.securesms',
+    'com.google.android.apps.messaging',
     "Sure, let's talk tomorrow",
     _ago(days: 1),
   ),
@@ -241,15 +251,16 @@ class _DemoWeb implements WebBridge {
 }
 
 class _DemoBridge implements CoreBridge {
-  _DemoBridge({this.chat = const []});
+  _DemoBridge({this.chat = const [], this.byKey = const {}});
+  final Map<String, List<Message>> byKey;
 
   final List<Message> chat;
 
   @override
   Future<List<WaitingPerson>> waiting() async => [
     WaitingPerson(
-      key: 'com.whatsapp|Emma Wilson',
-      title: 'Emma Wilson',
+      key: 'com.whatsapp|Mom',
+      title: 'Mom',
       packageName: 'com.whatsapp',
       lastTime: _ago(hours: 5),
       lastText: '',
@@ -262,10 +273,10 @@ class _DemoBridge implements CoreBridge {
       lastText: '',
     ),
     WaitingPerson(
-      key: 'org.telegram.messenger|Olivia',
+      key: 'com.google.android.apps.messaging|Olivia Brown',
       title: 'Olivia Brown',
-      packageName: 'org.telegram.messenger',
-      lastTime: _ago(minutes: 12),
+      packageName: 'com.google.android.apps.messaging',
+      lastTime: _ago(days: 1),
       lastText: '',
     ),
   ];
@@ -406,7 +417,9 @@ class _DemoBridge implements CoreBridge {
     ),
   ];
   @override
-  Future<List<Message>> messages(String key) async => chat;
+  Future<List<Message>> messages(String key) async => byKey[key] ?? chat;
+  @override
+  Future<void> setActiveConversations(List<String> keys) async {}
   @override
   Future<bool> canReply(String key) async => true;
   @override
@@ -468,7 +481,7 @@ Future<void> _shoot(
   Map<String, Object> extraPrefs = const {},
 }) async {
   SharedPreferences.setMockInitialValues({
-    'setup_snoozed_until': DateTime(2100).millisecondsSinceEpoch,
+    'ghost_hint_seen': true,
     'tip_index': 99,
     ...extraPrefs,
   });
@@ -492,7 +505,9 @@ Future<void> _shoot(
           theme: _withEmoji(AppTheme.light()),
           darkTheme: _withEmoji(AppTheme.dark()),
           themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-          home: home,
+          home: home is ChatScreen ? const Scaffold() : home,
+          initialRoute: home is ChatScreen ? '/chat' : '/',
+          routes: {if (home is ChatScreen) '/chat': (_) => home},
         ),
       ),
     ),
@@ -596,6 +611,56 @@ void main() {
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       dark: true,
     );
+    for (final dark in [false, true]) {
+      await _shoot(
+        tester,
+        dark ? 'merged_dark' : 'merged',
+        ChatScreen(
+          bridge: _DemoBridge(
+            byKey: {
+              _inbox[1].key: [
+                _m(
+                  'tg-77-1',
+                  'Still up for a walk by the water?',
+                  _ago(minutes: 65),
+                ),
+                _m(
+                  'tg-77-2',
+                  'Definitely. I can leave work a little early.',
+                  _ago(minutes: 61),
+                  out: true,
+                ),
+                _m('tg-77-3', 'Meet at the pier?', _ago(minutes: 45)),
+                _m(
+                  'tg-77-4',
+                  'Perfect. I’ll grab something for dinner on the way.',
+                  _ago(minutes: 38),
+                  out: true,
+                ),
+              ],
+              _inbox[0].key: [
+                _m(
+                  '5',
+                  'How about the little bakery by the station?',
+                  _ago(minutes: 27),
+                ),
+                _m(
+                  '6',
+                  'Good idea. Two focaccias?',
+                  _ago(minutes: 20),
+                  out: true,
+                ),
+                _m('7', 'Yes, the rosemary ones!', _ago(minutes: 7)),
+                _m('8', 'I’ll bring the picnic blanket.', _ago(minutes: 4)),
+              ],
+            },
+          ),
+          conversation: _inbox.first,
+          members: _inbox.take(2).toList(),
+        ),
+        dark: dark,
+      );
+    }
     await _shoot(
       tester,
       'chat',

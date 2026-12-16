@@ -187,7 +187,6 @@ const es = <String, String>{
       'Tu mensaje se abre listo en {name}; envíalo allí con ➤.',
   'Klavye': 'Teclado',
   'Emoji': 'Emoji',
-  '{appName} ile yaz': 'Escribir en {appName}',
   'Mesaj yaz': 'Escribe un mensaje',
   'Çıkartma ve GIF': 'Stickers y GIF',
   'Fotoğraf, video, dosya': 'Foto, vídeo, archivo',
@@ -275,7 +274,6 @@ const es = <String, String>{
   'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
       'Las notificaciones unificadas están activadas. Los mensajes nuevos llegarán como notificaciones de Mesa.',
   'Mesajlar': 'Mensajes',
-  'Hepsi okundu': 'Todo leído',
   '{unreadTotal} okunmamış': '{unreadTotal} sin leer',
   'Haftalık özet': 'Resumen semanal',
   'Kaydedilenler': 'Guardados',
@@ -577,16 +575,10 @@ const es = <String, String>{
       'Que las respuestas vayan directamente aunque la app se reinicie',
   'Kurulumu tamamla · {done}/{count}':
       'Completar configuración · {done}/{count}',
-  'Mesajlar eksiksiz ve gecikmeden gelsin':
-      'Para que los mensajes lleguen completos y sin retraso',
   'Sonra': 'Más tarde',
   'Telegram\'ı bağla · isteğe bağlı': 'Conectar Telegram · opcional',
   'Sessiz gruplar ve geçmiş de gelsin':
       'Que lleguen también los grupos silenciados y el historial',
-  'Daha az göster': 'Mostrar menos',
-  '{pending} adım daha':
-      '{pending, plural, one{falta # paso} other{faltan # pasos}}',
-  'İsteğe bağlı adımlar': 'Pasos opcionales',
   'Henüz kaydedilen mesaj yok': 'Aún no hay mensajes guardados',
   'Bir mesaja basılı tutup "Kaydet"e dokunun. Adres, kod, tarih gibi önemli mesajlar hangi uygulamadan gelirse gelsin burada toplanır.':
       'Mantén pulsado un mensaje y toca "Guardar". Los mensajes importantes, como direcciones, códigos y fechas, se reúnen aquí vengan de la app que vengan.',

@@ -188,7 +188,6 @@ const fr = <String, String>{
       'Votre message s\'ouvre prêt dans {name} ; envoyez-le là-bas avec ➤.',
   'Klavye': 'Clavier',
   'Emoji': 'Emoji',
-  '{appName} ile yaz': 'Écrire dans {appName}',
   'Mesaj yaz': 'Écrire un message',
   'Çıkartma ve GIF': 'Autocollants et GIF',
   'Fotoğraf, video, dosya': 'Photo, vidéo, fichier',
@@ -276,7 +275,6 @@ const fr = <String, String>{
   'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
       'Les notifications unifiées sont activées. Les nouveaux messages arriveront désormais en notifications Mesa.',
   'Mesajlar': 'Messages',
-  'Hepsi okundu': 'Tout est lu',
   '{unreadTotal} okunmamış': '{unreadTotal} non lus',
   'Haftalık özet': 'Résumé de la semaine',
   'Kaydedilenler': 'Enregistrés',
@@ -580,16 +578,10 @@ const fr = <String, String>{
       'Les réponses partent directement même si l\'appli redémarre',
   'Kurulumu tamamla · {done}/{count}':
       'Terminer la configuration · {done}/{count}',
-  'Mesajlar eksiksiz ve gecikmeden gelsin':
-      'Pour que les messages arrivent complets et sans retard',
   'Sonra': 'Plus tard',
   'Telegram\'ı bağla · isteğe bağlı': 'Connecter Telegram · facultatif',
   'Sessiz gruplar ve geçmiş de gelsin':
       'Recevoir aussi les groupes en sourdine et l\'historique',
-  'Daha az göster': 'Afficher moins',
-  '{pending} adım daha':
-      '{pending, plural, one{encore # étape} other{encore # étapes}}',
-  'İsteğe bağlı adımlar': 'Étapes facultatives',
   'Henüz kaydedilen mesaj yok': 'Aucun message enregistré pour l\'instant',
   'Bir mesaja basılı tutup "Kaydet"e dokunun. Adres, kod, tarih gibi önemli mesajlar hangi uygulamadan gelirse gelsin burada toplanır.':
       'Appuyez longuement sur un message et touchez « Enregistrer ». Les messages importants comme les adresses, codes et dates se retrouvent ici, quelle que soit l\'appli d\'origine.',

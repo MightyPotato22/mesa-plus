@@ -114,7 +114,7 @@ class _Hero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: AppTheme.brandGradient,
+        color: AppTheme.brand,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -410,7 +410,7 @@ class _Facts extends StatelessWidget {
           for (final (icon, text) in facts)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(icon, color: AppTheme.brandEnd),
+              leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
               title: Text(text),
             ),
         ],

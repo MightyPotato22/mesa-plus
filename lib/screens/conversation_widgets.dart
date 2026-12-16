@@ -40,15 +40,16 @@ class ConversationTile extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           children: [
             ConversationAvatar(
               title: conversation.title,
               packageName: conversation.packageName,
               avatarPath: conversation.avatarPath,
+              showAppBadge: members.length < 2,
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,18 +69,25 @@ class ConversationTile extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: unread
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
                                 ),
                               ),
                             ),
                             // Kişi: hangi uygulamalarda yazışıldığı.
                             if (members.length > 1)
-                              for (final pkg in <String>{
-                                for (final m in members) m.packageName,
-                              }.take(4))
+                              for (final pkg
+                                  in <String>{
+                                    for (final m in members) m.packageName,
+                                  }.take(
+                                    MediaQuery.sizeOf(context).width < 360
+                                        ? 2
+                                        : 4,
+                                  ))
                                 Padding(
-                                  padding: const EdgeInsets.only(left: 4),
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 4,
+                                  ),
                                   child: AppIcon(packageName: pkg, size: 15),
                                 ),
                           ],
@@ -90,12 +98,12 @@ class ConversationTile extends StatelessWidget {
                         formatListTime(conversation.lastTime, DateTime.now()),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: unread ? scheme.primary : scheme.outline,
-                          fontWeight: unread ? FontWeight.w700 : null,
+                          fontWeight: unread ? FontWeight.w600 : null,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
@@ -136,17 +144,17 @@ class ConversationTile extends StatelessWidget {
                       ),
                       if (conversation.reminded)
                         Padding(
-                          padding: const EdgeInsets.only(left: 6),
+                          padding: const EdgeInsetsDirectional.only(start: 6),
                           child: Icon(
                             Icons.alarm_rounded,
-                            size: 17,
-                            color: AppTheme.brandEnd,
+                            size: 16,
+                            color: scheme.primary,
                             semanticLabel: tr('Hatırlatma'),
                           ),
                         ),
                       if (conversation.pinned)
                         Padding(
-                          padding: const EdgeInsets.only(left: 6),
+                          padding: const EdgeInsetsDirectional.only(start: 6),
                           child: Icon(
                             Icons.push_pin,
                             size: 16,
@@ -156,7 +164,7 @@ class ConversationTile extends StatelessWidget {
                         ),
                       if (conversation.important)
                         Padding(
-                          padding: const EdgeInsets.only(left: 6),
+                          padding: const EdgeInsetsDirectional.only(start: 6),
                           child: Icon(
                             Icons.star_rounded,
                             size: 18,
@@ -166,14 +174,17 @@ class ConversationTile extends StatelessWidget {
                         ),
                       if (unread)
                         Container(
-                          margin: const EdgeInsets.only(left: 8),
+                          margin: const EdgeInsetsDirectional.only(start: 8),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
+                            horizontal: 6,
                             vertical: 2,
                           ),
-                          constraints: const BoxConstraints(minWidth: 22),
+                          constraints: const BoxConstraints(
+                            minWidth: 22,
+                            minHeight: 20,
+                          ),
                           decoration: BoxDecoration(
-                            gradient: AppTheme.brandGradient,
+                            color: scheme.primary,
                             borderRadius: BorderRadius.circular(11),
                           ),
                           child: Text(
@@ -182,8 +193,8 @@ class ConversationTile extends StatelessWidget {
                                 : '${conversation.unread}',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                              color: scheme.onPrimary,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),

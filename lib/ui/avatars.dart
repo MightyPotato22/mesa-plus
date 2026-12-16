@@ -115,7 +115,7 @@ class ConversationAvatar extends StatelessWidget {
     required this.title,
     required this.packageName,
     this.avatarPath,
-    this.size = 52,
+    this.size = 48,
     this.showAppBadge = true,
   });
 
@@ -151,8 +151,8 @@ class ConversationAvatar extends StatelessWidget {
             },
           ),
           if (showAppBadge)
-            Positioned(
-              right: -4,
+            PositionedDirectional(
+              end: -4,
               bottom: -4,
               child: Container(
                 padding: const EdgeInsets.all(2),
@@ -176,38 +176,42 @@ class InitialsAvatar extends StatelessWidget {
   final String title;
   final double size;
 
-  static const _palettes = [
-    [Color(0xFF5C6BC0), Color(0xFF7E57C2)],
-    [Color(0xFF26A69A), Color(0xFF00897B)],
-    [Color(0xFFEF5350), Color(0xFFEC407A)],
-    [Color(0xFFFFA726), Color(0xFFFF7043)],
-    [Color(0xFF42A5F5), Color(0xFF1E88E5)],
-    [Color(0xFF66BB6A), Color(0xFF43A047)],
-    [Color(0xFFAB47BC), Color(0xFF8E24AA)],
-    [Color(0xFF8D6E63), Color(0xFF6D4C41)],
+  static const _tones = [
+    Color(0xff3665af),
+    Color(0xff127466),
+    Color(0xffa1513e),
+    Color(0xff965193),
+    Color(0xff935729),
+    Color(0xff506489),
+    Color(0xff605098),
+    Color(0xff2e686a),
   ];
-
   @override
   Widget build(BuildContext context) {
-    final colors = _palettes[title.hashCode.abs() % _palettes.length];
+    final tone = _tones[title.hashCode.abs() % _tones.length];
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colors,
+        shape: BoxShape.circle,
+        color: Color.lerp(
+          tone,
+          dark ? const Color(0xff17191f) : Colors.white,
+          dark ? 0.64 : 0.84,
         ),
       ),
-      alignment: Alignment.center,
       child: Text(
         initialsOf(title),
+        textScaler: TextScaler.noScaling,
         style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          fontSize: size * 0.32,
-          letterSpacing: 0.5,
+          color: dark
+              ? Color.lerp(tone, Colors.white, .67)
+              : Color.lerp(tone, Colors.black, .15),
+          fontSize: size * .355,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0,
         ),
       ),
     );

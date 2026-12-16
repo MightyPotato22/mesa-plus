@@ -187,7 +187,6 @@ const ru = <String, String>{
       'Ваше сообщение откроется готовым в {name}; отправьте его там кнопкой ➤.',
   'Klavye': 'Клавиатура',
   'Emoji': 'Эмодзи',
-  '{appName} ile yaz': 'Написать в {appName}',
   'Mesaj yaz': 'Сообщение',
   'Çıkartma ve GIF': 'Стикеры и GIF',
   'Fotoğraf, video, dosya': 'Фото, видео, файл',
@@ -274,7 +273,6 @@ const ru = <String, String>{
   'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
       'Единые уведомления включены. Новые сообщения теперь будут приходить как уведомления Mesa.',
   'Mesajlar': 'Сообщения',
-  'Hepsi okundu': 'Всё прочитано',
   '{unreadTotal} okunmamış': 'Непрочитанных: {unreadTotal}',
   'Haftalık özet': 'Итоги недели',
   'Kaydedilenler': 'Сохранённое',
@@ -572,16 +570,10 @@ const ru = <String, String>{
   'Uygulama yeniden başlasa da yanıtlar doğrudan gitsin':
       'Ответы уходят напрямую, даже если приложение перезапустится',
   'Kurulumu tamamla · {done}/{count}': 'Завершите настройку · {done}/{count}',
-  'Mesajlar eksiksiz ve gecikmeden gelsin':
-      'Чтобы сообщения приходили полностью и без задержек',
   'Sonra': 'Позже',
   'Telegram\'ı bağla · isteğe bağlı': 'Подключить Telegram · по желанию',
   'Sessiz gruplar ve geçmiş de gelsin':
       'Получать и беззвучные группы, и историю',
-  'Daha az göster': 'Свернуть',
-  '{pending} adım daha':
-      '{pending, plural, one{остался # шаг} few{осталось # шага} many{осталось # шагов} other{осталось # шага}}',
-  'İsteğe bağlı adımlar': 'Необязательные шаги',
   'Henüz kaydedilen mesaj yok': 'Сохранённых сообщений пока нет',
   'Bir mesaja basılı tutup "Kaydet"e dokunun. Adres, kod, tarih gibi önemli mesajlar hangi uygulamadan gelirse gelsin burada toplanır.':
       'Удерживайте сообщение и нажмите «Сохранить». Важные сообщения — адреса, коды, даты — собираются здесь, из какого бы приложения они ни пришли.',

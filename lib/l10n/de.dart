@@ -187,7 +187,6 @@ const de = <String, String>{
       'Deine Nachricht öffnet sich fertig in {name}; sende sie dort mit ➤.',
   'Klavye': 'Tastatur',
   'Emoji': 'Emoji',
-  '{appName} ile yaz': 'In {appName} schreiben',
   'Mesaj yaz': 'Nachricht schreiben',
   'Çıkartma ve GIF': 'Sticker und GIFs',
   'Fotoğraf, video, dosya': 'Foto, Video, Datei',
@@ -275,7 +274,6 @@ const de = <String, String>{
   'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
       'Einheitliche Benachrichtigungen sind an. Neue Nachrichten kommen jetzt als Benachrichtigungen von Mesa.',
   'Mesajlar': 'Nachrichten',
-  'Hepsi okundu': 'Alles gelesen',
   '{unreadTotal} okunmamış': '{unreadTotal} ungelesen',
   'Haftalık özet': 'Wochenübersicht',
   'Kaydedilenler': 'Gespeichert',
@@ -575,16 +573,10 @@ const de = <String, String>{
       'Antworten gehen direkt raus, auch wenn die App neu startet',
   'Kurulumu tamamla · {done}/{count}':
       'Einrichtung abschließen · {done}/{count}',
-  'Mesajlar eksiksiz ve gecikmeden gelsin':
-      'Damit Nachrichten vollständig und ohne Verzögerung ankommen',
   'Sonra': 'Später',
   'Telegram\'ı bağla · isteğe bağlı': 'Telegram verbinden · optional',
   'Sessiz gruplar ve geçmiş de gelsin':
       'Auch stummgeschaltete Gruppen und Verlauf erhalten',
-  'Daha az göster': 'Weniger anzeigen',
-  '{pending} adım daha':
-      '{pending, plural, one{noch # Schritt} other{noch # Schritte}}',
-  'İsteğe bağlı adımlar': 'Optionale Schritte',
   'Henüz kaydedilen mesaj yok': 'Noch keine gespeicherten Nachrichten',
   'Bir mesaja basılı tutup "Kaydet"e dokunun. Adres, kod, tarih gibi önemli mesajlar hangi uygulamadan gelirse gelsin burada toplanır.':
       'Tippe lange auf eine Nachricht und dann auf „Speichern“. Wichtige Nachrichten wie Adressen, Codes und Termine sammeln sich hier, egal aus welcher App.',

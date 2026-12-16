@@ -148,8 +148,7 @@ class SetupChecklist extends StatefulWidget {
 }
 
 class _SetupChecklistState extends State<SetupChecklist> {
-  /// Varsayılan yalnızca sıradaki adım: gelen kutusu her gün açılıyor,
-  /// kart sohbetleri aşağı itmesin.
+  /// İlk açılışta yalnızca ilerlemeyi göster, sohbetleri aşağı itme.
   bool _expanded = false;
 
   @override
@@ -161,114 +160,147 @@ class _SetupChecklistState extends State<SetupChecklist> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final pending = steps.where((s) => !s.done).toList();
-    final shown = _expanded ? pending : pending.take(1);
     final telegram = w.telegram;
     final telegramPending =
         telegram != null &&
         telegram.configured &&
         telegram.state != TelegramState.ready;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      color: scheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.checklist_rounded, color: scheme.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Column(
+        children: [
+          Semantics(
+            expanded: _expanded,
+            button: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
                     children: [
-                      Text(
-                        tr('Kurulumu tamamla · {done}/{count}', {
-                          'done': done,
-                          'count': steps.length,
-                        }),
-                        style: theme.textTheme.titleMedium,
+                      ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            value: done / steps.length,
+                            strokeWidth: 2.5,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: scheme.outlineVariant,
+                          ),
+                        ),
                       ),
-                      Text(
-                        tr('Mesajlar eksiksiz ve gecikmeden gelsin'),
-                        style: theme.textTheme.bodySmall,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          tr('Kurulumu tamamla · {done}/{count}', {
+                            'done': done,
+                            'count': steps.length,
+                          }),
+                          style: theme.textTheme.labelLarge,
+                        ),
+                      ),
+                      Icon(
+                        _expanded
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: tr('Sonra'),
-                  icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ),
+          if (_expanded)
+            Material(
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                children: [
+                  for (final step in pending)
+                    _action(
+                      context,
+                      step.icon,
+                      step.title,
+                      step.subtitle,
+                      step.action,
+                      step.onTap,
+                    ),
+                  if (telegramPending)
+                    _action(
+                      context,
+                      Icons.send_outlined,
+                      tr("Telegram'ı bağla · isteğe bağlı"),
+                      tr('Sessiz gruplar ve geçmiş de gelsin'),
+                      tr('Bağla'),
+                      () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => TelegramScreen(bridge: w.bridge),
+                          ),
+                        );
+                      },
+                    ),
+                  TextButton(
+                    onPressed: () async {
+                      await w.prefs.snoozeSetup(
+                        DateTime.now().add(const Duration(days: 3)),
+                      );
+                      if (mounted) w.onChanged();
+                    },
+                    child: Text(tr('Sonra')),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _action(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle,
+    String action,
+    Future<void> Function() onTap,
+  ) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: theme.colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.tonal(
                   onPressed: () async {
-                    await w.prefs.snoozeSetup(
-                      DateTime.now().add(const Duration(days: 3)),
-                    );
-                    w.onChanged();
+                    await onTap();
+                    if (mounted) widget.onChanged();
                   },
+                  child: Text(action),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 12, top: 4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: done / steps.length,
-                  minHeight: 5,
-                ),
-              ),
-            ),
-            for (final step in shown)
-              ListTile(
-                contentPadding: const EdgeInsets.only(right: 8),
-                leading: Icon(step.icon, color: scheme.primary),
-                title: Text(step.title),
-                subtitle: Text(step.subtitle),
-                trailing: FilledButton.tonal(
-                  onPressed: () async {
-                    await step.onTap();
-                    w.onChanged();
-                  },
-                  child: Text(step.action),
-                ),
-              ),
-            if (_expanded && telegramPending)
-              ListTile(
-                contentPadding: const EdgeInsets.only(right: 8),
-                leading: Icon(Icons.send_outlined, color: scheme.outline),
-                title: Text(tr('Telegram\'ı bağla · isteğe bağlı')),
-                subtitle: Text(tr('Sessiz gruplar ve geçmiş de gelsin')),
-                trailing: TextButton(
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => TelegramScreen(bridge: w.bridge),
-                      ),
-                    );
-                    w.onChanged();
-                  },
-                  child: Text(tr('Bağla')),
-                ),
-              ),
-            if (pending.length > 1 || (telegramPending && !_expanded))
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                  child: Text(
-                    _expanded
-                        ? tr('Daha az göster')
-                        : pending.length > 1
-                        ? tr('{pending} adım daha', {
-                            'pending': pending.length - 1,
-                          })
-                        : tr('İsteğe bağlı adımlar'),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

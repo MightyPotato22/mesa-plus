@@ -23,6 +23,7 @@ The launcher label is **Mesa Plus Dev**. Some screens still carry Mesa branding.
 - [Source audit and current limitations](docs/AUDIT.md)
 - [Provider decisions and duplicate handling](docs/INTEGRATIONS.md)
 - [Phased roadmap and tasks to claim](docs/ROADMAP.md)
+- [Ink-blue interface and screenshot tests](docs/UI_REVIEW.md)
 - [Vivo OriginOS 7 test protocol](docs/DEVICE_TESTS.md)
 - [Human and AI contribution guide](CONTRIBUTING.md) and [agent instructions](AGENTS.md)
 

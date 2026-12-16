@@ -118,16 +118,39 @@ void main() {
       settings: const AppSettings(),
     );
     expect(find.text('Kurulumu tamamla · 1/3'), findsOneWidget);
-    // Yalnızca sıradaki adım; diğerleri "1 adım daha" ile açılır.
-    expect(find.text('Birleşik bildirimler'), findsOneWidget);
+    expect(find.text('Birleşik bildirimler'), findsNothing);
     expect(find.text('Pil kısıtlamasını kaldır'), findsNothing);
-    await tester.tap(find.text('1 adım daha'));
+    await tester.tap(find.text('Kurulumu tamamla · 1/3'));
     await tester.pumpAndSettle();
+    expect(find.text('Birleşik bildirimler'), findsOneWidget);
     expect(find.text('Pil kısıtlamasını kaldır'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Aç').first);
     await tester.pumpAndSettle();
     expect(bridge.current.unifiedNotifications, isTrue);
     expect(bridge.calls, contains('permission'));
+  });
+
+  testWidgets('kurulumu açmak ve kapatmak izin istemez, Sonra erteler', (
+    tester,
+  ) async {
+    final (bridge, prefs) = await pump(
+      tester,
+      health: _health(battery: false),
+      settings: const AppSettings(),
+    );
+    final header = find.textContaining('Kurulumu tamamla');
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(find.text('Birleşik bildirimler'), findsNothing);
+    expect(bridge.calls, isEmpty);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sonra'));
+    await tester.tap(find.text('Sonra'));
+    await tester.pumpAndSettle();
+    expect(prefs.setupSnoozedUntil!.isAfter(DateTime.now()), isTrue);
   });
 
   testWidgets('Xiaomi\'de otomatik başlatma ve son uygulamalarda kilit', (
@@ -138,9 +161,9 @@ void main() {
       health: _health(xiaomi: true),
       settings: const AppSettings(unifiedNotifications: true),
     );
-    expect(find.text('Otomatik başlatma'), findsOneWidget);
-    await tester.tap(find.text('1 adım daha'));
+    await tester.tap(find.textContaining('Kurulumu tamamla'));
     await tester.pumpAndSettle();
+    expect(find.text('Otomatik başlatma'), findsOneWidget);
     expect(find.text('Son uygulamalarda kilitle'), findsOneWidget);
     await tester.tap(find.text('Yaptım'));
     await tester.pumpAndSettle();
@@ -154,6 +177,8 @@ void main() {
       settings: const AppSettings(unifiedNotifications: true),
       usesWhatsApp: true,
     );
+    await tester.tap(find.textContaining('Kurulumu tamamla'));
+    await tester.pumpAndSettle();
     expect(find.text('WhatsApp\'a geçmeden yanıt'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Aç'));
     await tester.pumpAndSettle();
@@ -181,33 +206,53 @@ void main() {
     );
   });
 
-  testWidgets(
-    'sohbette WhatsApp açılacakken "doğrudan gitsin" önerisi tek dokunuşla',
-    (tester) async {
-      final prefs = await _prefs();
-      final bridge = _FakeBridge(const AppSettings(unifiedNotifications: true));
-      await tester.pumpWidget(
-        AppScope(
-          prefs: prefs,
-          authenticator: _NoAuth(),
-          child: MaterialApp(
-            home: ChatScreen(
-              bridge: bridge,
-              conversation: Conversation(
-                key: 'com.whatsapp|Ayşe',
-                packageName: 'com.whatsapp',
-                title: 'Ayşe',
-                isGroup: false,
-                lastText: '',
-                lastTime: DateTime(2026, 10, 11),
-                unread: 0,
-                canReply: false,
-              ),
+  Future<(_FakeBridge, LocalPrefs)> pumpChat(WidgetTester tester) async {
+    final prefs = await _prefs();
+    final bridge = _FakeBridge(const AppSettings(unifiedNotifications: true));
+    await tester.pumpWidget(
+      AppScope(
+        prefs: prefs,
+        authenticator: _NoAuth(),
+        child: MaterialApp(
+          home: ChatScreen(
+            bridge: bridge,
+            conversation: Conversation(
+              key: 'com.whatsapp|Ayşe',
+              packageName: 'com.whatsapp',
+              title: 'Ayşe',
+              isGroup: false,
+              lastText: '',
+              lastTime: DateTime(2026, 10, 11),
+              unread: 0,
+              canReply: false,
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (bridge, prefs);
+  }
+
+  testWidgets('ek menüsünde hazır yanıt taslağa eklenir', (tester) async {
+    final (_, prefs) = await pumpChat(tester);
+    await tester.tap(find.byTooltip('Fotoğraf, video, dosya'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Hazır yanıtlar'));
+    await tester.tap(find.text('Hazır yanıtlar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(prefs.quickReplies.first));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      prefs.quickReplies.first,
+    );
+  });
+
+  testWidgets(
+    'sohbette WhatsApp açılacakken "doğrudan gitsin" önerisi tek dokunuşla',
+    (tester) async {
+      final (bridge, _) = await pumpChat(tester);
       expect(find.textContaining('Şu an gönderince WhatsApp'), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, 'Aç'));
       await tester.pumpAndSettle();

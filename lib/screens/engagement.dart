@@ -6,7 +6,6 @@ import '../core/bridge.dart';
 import '../core/format.dart';
 import '../core/models.dart';
 import '../ui/avatars.dart';
-import '../ui/theme.dart';
 
 /// "Sonra" seçici: 1 saat, 3 saat, bu akşam, yarın sabah ya da özel zaman.
 /// Sonra hatırlat ve planlı mesaj aynı seçiciyi kullanır.
@@ -105,91 +104,66 @@ class WaitingStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = DateTime.now();
+    final scheme = theme.colorScheme;
+    final scaler = MediaQuery.textScalerOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: Row(
-            children: [
-              Icon(
-                Icons.hourglass_top_rounded,
-                size: 16,
-                color: AppTheme.brandEnd,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  tr('Yanıt bekliyor · {count}', {'count': people.length}),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+          child: Text(
+            tr('Yanıt bekliyor · {count}', {'count': people.length}),
+            style: theme.textTheme.titleSmall!.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0,
+            ),
           ),
         ),
         SizedBox(
-          // Avatar sabit, iki metin satırı sistemin yazı boyutuna uyar.
-          height: 68 + MediaQuery.textScalerOf(context).scale(36),
+          height: 12 + scaler.scale(40),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             itemCount: people.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
               final p = people[i];
-              final waited = now.difference(p.lastTime);
-              // Uzun bekleyenler daha belirgin: 3 saati geçince turuncu halka.
-              final ring = waited.inHours >= 3
-                  ? const Color(0xFFFF8F00)
-                  : AppTheme.brand;
               return InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () => onOpen(p),
                 onLongPress: () => onLongPress(p),
                 child: SizedBox(
-                  width: 48 + MediaQuery.textScalerOf(context).scale(24),
-                  child: Column(
+                  width: 48 + scaler.scale(64),
+                  child: Row(
                     children: [
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [ring, AppTheme.brandEnd],
-                          ),
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: theme.colorScheme.surface,
-                          ),
-                          child: ConversationAvatar(
-                            title: p.title,
-                            packageName: p.packageName,
-                            avatarPath: p.avatarPath,
-                            size: 50,
-                          ),
-                        ),
+                      ConversationAvatar(
+                        title: p.title,
+                        packageName: p.packageName,
+                        avatarPath: p.avatarPath,
+                        size: 36,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        p.title.split(' ').first,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                      Text(
-                        formatWaiting(p.lastTime, now),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: ring,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.title.split(' ').first,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              semanticsLabel: p.title,
+                              style: theme.textTheme.labelLarge,
+                            ),
+                            Text(
+                              formatWaiting(p.lastTime, now),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium!.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -199,6 +173,9 @@ class WaitingStrip extends StatelessWidget {
             },
           ),
         ),
+        const SizedBox(height: 12),
+        const Divider(height: 1, thickness: 1, indent: 20, endIndent: 20),
+        const SizedBox(height: 4),
       ],
     );
   }

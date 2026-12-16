@@ -15,6 +15,10 @@ The first milestone is an auditable, buildable fork. The next engineering priori
 
 Device measurement begins in phase 0 and repeats after each change to background behavior. Phone and messaging work can be developed on separate branches after the shared identity contract is agreed. Never ask a user to switch defaults to a stub.
 
+## Interface work
+
+MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It changes no provider, permission or storage contract. Device validation remains part of MP-06. The consent flow still depends on MP-04 and MP-05.
+
 ## Work ready to claim
 
 Use these IDs in a draft PR targeting **MightyPotato22/mesa-plus:main**. Check open PRs first. A branch alone does not reserve a task. Each row is a proposed change, not a feature claim.

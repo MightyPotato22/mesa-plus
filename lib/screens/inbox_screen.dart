@@ -278,22 +278,27 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         !_unifiedEnabled && !(scope?.prefs.unifiedPromoDismissed ?? false);
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 72,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        toolbarHeight: 8 + MediaQuery.textScalerOf(context).scale(56),
+        title: Wrap(
+          spacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               tr('Mesajlar'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            Text(
-              unreadTotal == 0
-                  ? tr('Hepsi okundu')
-                  : tr('{unreadTotal} okunmamış', {'unreadTotal': unreadTotal}),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+            if (unreadTotal > 0)
+              Text(
+                tr('{unreadTotal} okunmamış', {'unreadTotal': unreadTotal}),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
           ],
         ),
         actions: [
@@ -435,12 +440,12 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         if (appNames.length > 1 || widget.web != null)
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 52,
+              height: 36 + MediaQuery.textScalerOf(context).scale(20),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+                  horizontal: 16,
+                  vertical: 4,
                 ),
                 children: [
                   _filterChip(tr('Tümü'), null, null),
@@ -563,12 +568,22 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Widget _filterChip(String label, String? value, String? packageName) =>
       Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsetsDirectional.only(end: 8),
         child: ChoiceChip(
           avatar: packageName == null
               ? null
               : AppIcon(packageName: packageName, size: 18),
-          label: Text(label),
+          label: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
+              color: _appFilter == value
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: _appFilter == value
+                  ? FontWeight.w600
+                  : FontWeight.w500,
+            ),
+          ),
           selected: _appFilter == value,
           onSelected: (_) => setState(() => _appFilter = value),
         ),
@@ -655,22 +670,30 @@ class _SearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
       child: Material(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             child: Row(
               children: [
-                Icon(Icons.search_rounded, color: scheme.onSurfaceVariant),
+                Icon(
+                  Icons.search_rounded,
+                  size: 22,
+                  color: scheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
-                Text(
-                  tr('Tüm mesajlarda ara'),
-                  style: TextStyle(color: scheme.onSurfaceVariant),
+                Expanded(
+                  child: Text(
+                    tr('Tüm mesajlarda ara'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),
@@ -728,7 +751,7 @@ class _UnifiedPromo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: AppTheme.brandGradient,
+          color: AppTheme.brand,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Padding(

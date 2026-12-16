@@ -79,32 +79,38 @@ class _HomeScreenState extends State<HomeScreen> {
           SettingsScreen(key: ValueKey(_settingsVisits), bridge: widget.bridge),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() {
-          if (i == _settingsTab && _tab != _settingsTab) _settingsVisits++;
-          _tab = i;
-        }),
-        destinations: [
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: tr('Sohbetler'),
-          ),
-          NavigationDestination(
-            icon: _webBadge(const Icon(Icons.apps_outlined)),
-            selectedIcon: _webBadge(const Icon(Icons.apps_rounded)),
-            label: tr('Servisler'),
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_mode_outlined),
-            selectedIcon: Icon(Icons.auto_mode_rounded),
-            label: tr('Kurallar'),
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: tr('Ayarlar'),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(height: 1, thickness: 1),
+          NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() {
+              if (i == _settingsTab && _tab != _settingsTab) _settingsVisits++;
+              _tab = i;
+            }),
+            destinations: [
+              NavigationDestination(
+                icon: Icon(Icons.chat_bubble_outline_rounded),
+                selectedIcon: Icon(Icons.chat_bubble_rounded),
+                label: tr('Sohbetler'),
+              ),
+              NavigationDestination(
+                icon: _webBadge(const Icon(Icons.apps_outlined)),
+                selectedIcon: _webBadge(const Icon(Icons.apps_rounded)),
+                label: tr('Servisler'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.auto_mode_outlined),
+                selectedIcon: Icon(Icons.auto_mode_rounded),
+                label: tr('Kurallar'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings_rounded),
+                label: tr('Ayarlar'),
+              ),
+            ],
           ),
         ],
       ),
@@ -112,6 +118,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _webBadge(Widget icon) => Badge(
+    backgroundColor: Theme.of(context).colorScheme.primary,
+    textColor: Theme.of(context).colorScheme.onPrimary,
     isLabelVisible: _webUnread != 0,
     label: _webUnread > 0
         ? Text(_webUnread > 99 ? '99+' : '$_webUnread')

@@ -181,7 +181,6 @@ const ar = <String, String>{
       'تُفتح رسالتك جاهزة في {name}؛ أرسلها هناك بـ ➤.',
   'Klavye': 'لوحة المفاتيح',
   'Emoji': 'الرموز التعبيرية',
-  '{appName} ile yaz': 'الكتابة في {appName}',
   'Mesaj yaz': 'اكتب رسالة',
   'Çıkartma ve GIF': 'الملصقات وصور GIF',
   'Fotoğraf, video, dosya': 'صورة، فيديو، ملف',
@@ -267,7 +266,6 @@ const ar = <String, String>{
   'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
       'الإشعارات الموحّدة مفعّلة. ستصل الرسائل الجديدة الآن كإشعارات من Mesa.',
   'Mesajlar': 'الرسائل',
-  'Hepsi okundu': 'تمت قراءة الكل',
   '{unreadTotal} okunmamış': 'غير المقروءة: {unreadTotal}',
   'Haftalık özet': 'الملخص الأسبوعي',
   'Kaydedilenler': 'المحفوظات',
@@ -559,14 +557,9 @@ const ar = <String, String>{
   'Uygulama yeniden başlasa da yanıtlar doğrudan gitsin':
       'تُرسل الردود مباشرة حتى لو أُعيد تشغيل التطبيق',
   'Kurulumu tamamla · {done}/{count}': 'إكمال الإعداد · {done}/{count}',
-  'Mesajlar eksiksiz ve gecikmeden gelsin': 'كي تصل الرسائل كاملة ودون تأخير',
   'Sonra': 'لاحقًا',
   'Telegram\'ı bağla · isteğe bağlı': 'ربط Telegram · اختياري',
   'Sessiz gruplar ve geçmiş de gelsin': 'تصل المجموعات المكتومة والسجل أيضًا',
-  'Daha az göster': 'عرض أقل',
-  '{pending} adım daha':
-      '{pending, plural, zero{لا خطوات متبقية} one{خطوة واحدة متبقية} two{خطوتان متبقيتان} few{# خطوات متبقية} many{# خطوة متبقية} other{# خطوة متبقية}}',
-  'İsteğe bağlı adımlar': 'خطوات اختيارية',
   'Henüz kaydedilen mesaj yok': 'لا توجد رسائل محفوظة بعد',
   'Bir mesaja basılı tutup "Kaydet"e dokunun. Adres, kod, tarih gibi önemli mesajlar hangi uygulamadan gelirse gelsin burada toplanır.':
       'المس مطولًا رسالة ثم المس "حفظ". تتجمع هنا الرسائل المهمة مثل العناوين والرموز والتواريخ أيًا كان التطبيق الذي جاءت منه.',

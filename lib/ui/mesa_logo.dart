@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// Mesa logosu: marka geçişi üstünde, farklı uygulamalardan gelen sohbetleri
+/// Mesa logosu: marka rengi üstünde, farklı uygulamalardan gelen sohbetleri
 /// temsil eden üç renkli çizgili tek balon. Geometri ana ekran simgesiyle
 /// aynı (tool/branding/make_icons.py; 108'lik tuvalin ortadaki 72'si).
 class MesaLogo extends StatelessWidget {
@@ -18,15 +18,8 @@ class MesaLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: AppTheme.brandGradient,
+        color: AppTheme.brand,
         borderRadius: BorderRadius.circular(size * 0.29),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.brand.withValues(alpha: 0.35),
-            blurRadius: size / 4,
-            offset: Offset(0, size / 10),
-          ),
-        ],
       ),
       child: CustomPaint(painter: _BubblePainter()),
     ),
