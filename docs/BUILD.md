@@ -70,3 +70,11 @@ Local Linux verification for the notification sources increment used Flutter 3.5
 On the local Linux branch, `flutter test --no-pub --concurrency=2 -r expanded test_screens/promo_test.dart test_screens/screens_test.dart test/` passed 255 checks, including the two screenshot runners. The compact navigation test uses a 320 logical pixel viewport and synthetic WhatsApp and OLX data. The screenshots use demo conversations and fake services. Both AMOLED screenshots had black backgrounds at the sampled blank pixel (4, 400). The standard dark inbox had RGB (21, 24, 29) at the same point.
 
 `flutter analyze --no-pub --no-fatal-infos` succeeded with 79 informational deprecation notices. No Android service or database code changed. Native unit tests were not repeated for this UI increment. On-device rendering and navigation remain unverified. See [UI review](UI_REVIEW.md) for reproduction and device checks.
+
+## OneChat 1.4.0 reaction and WhatsApp history checks (MP-07)
+
+- `flutter test --no-pub --concurrency=2 -r expanded test_screens/promo_test.dart test_screens/screens_test.dart test/` passed 263 checks. The demo renderer produces `build/promo/reactions.png` and `build/promo/history_preview.png`. Both use synthetic data.
+- `flutter analyze --no-pub --no-fatal-infos` succeeded with 81 deprecation notices. Flutter also warns that the emoji picker plugin needs a future Kotlin build migration.
+- From android, `./gradlew :app:robolectricJars --max-workers=2` prepared dependencies. `./gradlew :app:testDebugUnitTest -x :app:robolectricJars -Ptarget-platform=android-arm64 --max-workers=2` passed 206 checks, including invalid destinations, a stale cutoff and repeated messages.
+- `flutter build apk --debug --target-platform android-arm64 --no-pub` built version 1.4.0-debug (8). Verified package, label, signature, ZIP integrity, Flutter kernel, ARM64 Flutter and TDLib libraries. The local certificate matched the previous local 1.3.1 APK. CI and other installations may use different keys.
+- Pending device work includes the Android document picker, an in-place upgrade with a backup, source-specific alerts and reaction formats, and background recovery on Vivo. Test overlapping exports with fictional messages before using personal data. No hosted CI or physical phone run is claimed for this revision.

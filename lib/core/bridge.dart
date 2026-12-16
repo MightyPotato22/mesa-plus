@@ -482,10 +482,30 @@ class CoreBridge {
       }) ??
       false;
 
-  Future<List<Message>> messages(String key) async {
+  Future<Uint8List?> pickWhatsAppText() =>
+      _channel.invokeMethod<Uint8List>('pickWhatsAppText');
+
+  Future<int?> historyBoundary(String key) =>
+      _channel.invokeMethod<int>('historyBoundary', {'key': key});
+
+  Future<int> importWhatsApp(
+    Conversation chat,
+    int boundary,
+    List<Map<String, Object>> rows,
+  ) async => (await _channel.invokeMethod<int>('importWhatsApp', {
+    'key': chat.key,
+    'title': chat.title,
+    'boundary': boundary,
+    'rows': rows,
+  }))!;
+
+  Future<List<Message>> messages(String key) => recentMessages(key, 500);
+
+  Future<List<Message>> recentMessages(String key, int limit) async {
     final raw =
         await _channel.invokeListMethod<Map<Object?, Object?>>('getMessages', {
           'key': key,
+          'limit': limit,
         }) ??
         const [];
     return raw.map(Message.fromMap).toList();

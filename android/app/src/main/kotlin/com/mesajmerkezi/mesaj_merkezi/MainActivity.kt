@@ -50,6 +50,37 @@ open class MainActivity : FlutterFragmentActivity() {
         pendingBackupUri = null
     }
 
+    // Yalnızca seçilen UTF-8 metin dosyası. Kalıcı izin ya da geçici kopya yok.
+    private var pendingHistory: MethodChannel.Result? = null
+    private val openHistory = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val reply = pendingHistory
+        pendingHistory = null
+        if (reply != null) {
+            if (uri == null) reply.success(null)
+            else Thread {
+                val data = runCatching {
+                    require(uri.scheme == "content")
+                    requireNotNull(contentResolver.openInputStream(uri)).use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(16384)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            require(output.size() + n <= 2097152)
+                            output.write(buffer, 0, n)
+                        }
+                        output.toByteArray()
+                    }
+                }
+                runOnUiThread {
+                    data.fold({ reply.success(it) }, { reply.error("HISTORY_FILE", null, null) })
+                }
+            }.start()
+        }
+    }
+
     // Otomatik yedek klasörü: izin kalıcı alınır (telefon yeniden başlasa da yazılabilsin).
     private val openBackupFolder = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
@@ -633,7 +664,31 @@ open class MainActivity : FlutterFragmentActivity() {
                 val packageName = call.argument<String>("package")!!
                 result.success(Hub.openInSourceApp(this, key, packageName))
             }
-            "getMessages" -> background(result) { store.messages(call.argument<String>("key")!!) }
+            "pickWhatsAppText" -> {
+                if (pendingHistory != null) result.error("BUSY", null, null)
+                else {
+                    pendingHistory = result
+                    try {
+                        openHistory.launch(arrayOf("text/plain"))
+                    } catch (_: Exception) {
+                        pendingHistory = null
+                        result.error("HISTORY_FILE", null, null)
+                    }
+                }
+            }
+            "historyBoundary" -> background(result) { store.historyBoundary(call.argument<String>("key")!!) }
+            "importWhatsApp" -> background(result) {
+                val key = call.argument<String>("key")!!
+                val count = store.importWhatsApp(key, call.argument<String>("title")!!,
+                    call.argument<Number>("boundary")!!.toLong(),
+                    call.argument<List<Map<String, Any?>>>("rows")!!)
+                Hub.notifyChanged(key)
+                count
+            }
+            "getMessages" -> background(result) {
+                val key = call.argument<String>("key")!!
+                call.argument<Int>("limit")?.let { store.messages(key, it) } ?: store.messages(key)
+            }
             "canReply" -> result.success(Hub.canReply(call.argument<String>("key")!!))
             "markRead" -> {
                 val key = call.argument<String>("key")!!

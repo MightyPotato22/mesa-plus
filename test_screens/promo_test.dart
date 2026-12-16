@@ -6,6 +6,9 @@
 //   flutter test test_screens/promo_test.dart
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:mesaj_merkezi/screens/history_import_screen.dart';
 import 'package:mesaj_merkezi/screens/notification_sources_screen.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -268,6 +271,17 @@ class _DemoWeb implements WebBridge {
 }
 
 class _DemoBridge implements CoreBridge {
+  @override
+  Future<Uint8List?> pickWhatsAppText() async =>
+      utf8.encode("""18/10/2025, 09:00 - Emma Wilson: Want to meet at the pier?
+18/10/2025, 09:02 - Alex: Yes! What should I bring?
+18/10/2025, 09:04 - Emma Wilson: Just the picnic blanket.
+18/10/2025, 09:06 - Alex: I can bring some coffee too.
+18/10/2025, 09:08 - Emma Wilson: See you there!""");
+  @override
+  Future<int?> historyBoundary(String key) async =>
+      DateTime(2025, 10, 18, 9, 8).millisecondsSinceEpoch;
+
   _DemoBridge({this.chat = const [], this.byKey = const {}});
   final Map<String, List<Message>> byKey;
 
@@ -694,6 +708,54 @@ void main() {
         conversation: chatOf('Emma Wilson', 'com.whatsapp'),
       ),
       amoled: true,
+    );
+    await _shoot(
+      tester,
+      'reactions',
+      ChatScreen(
+        bridge: _DemoBridge(
+          chat: [
+            ...direct,
+            _m(
+              '8',
+              'Emma Wilson reacted ❤️ to:What time should we meet?',
+              _ago(minutes: 3),
+            ),
+            _m('9', 'I’ll save you a seat.', _ago(minutes: 2), out: true),
+            _m(
+              '10',
+              'Emma Wilson reacted 👍 to “I’ll save you a seat.”',
+              _ago(minutes: 1),
+            ),
+          ],
+        ),
+        conversation: chatOf('Emma Wilson', 'com.whatsapp'),
+      ),
+      amoled: true,
+    );
+    await _shoot(
+      tester,
+      'history_preview',
+      HistoryImportScreen(
+        bridge: _DemoBridge(),
+        chat: chatOf('Emma Wilson', 'com.whatsapp'),
+      ),
+      amoled: true,
+      after: () async {
+        await tester.runAsync(() async {
+          await tester.tap(find.text(tr('Dosya seç')));
+          for (var i = 0; i < 80; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 25));
+            if (tester.binding.hasScheduledFrame) {
+              await tester.pump();
+              if (find.byType(ChoiceChip).evaluate().isNotEmpty) break;
+            }
+          }
+        });
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Alex'));
+        await tester.pumpAndSettle();
+      },
     );
     for (final dark in [false, true]) {
       await _shoot(

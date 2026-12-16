@@ -1295,7 +1295,48 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         }
 
     /** Sohbetin son [MESSAGE_LIMIT] mesajı, eskiden yeniye. */
-    fun messages(key: String): List<Map<String, Any?>> {
+    /** Dışa aktarımda saniye bulunmayabilir. İlk kayıtla aynı dakikayı da atla. */
+    fun historyBoundary(key: String): Long? =
+        readableDatabase.rawQuery("SELECT MIN(time) FROM messages WHERE conv_key = ?", arrayOf(key)).use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) / 60000 * 60000 else null
+        }
+
+    /** Önizleme ile onay arasında hedef veya sınır değiştiyse hiçbir satır ekleme. */
+    fun importWhatsApp(key: String, title: String, boundary: Long, rows: List<Map<String, Any?>>): Int {
+        require(rows.size in 1..5000)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val chat = requireNotNull(conversation(key))
+            val pkg = chat["package"] as String
+            require(pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b")
+            require(chat["title"] == title && chat["isGroup"] == false && historyBoundary(key) == boundary)
+            val counts = mutableMapOf<String, Int>()
+            var previous = 0L
+            val messages = rows.map { row ->
+                val time = (row["time"] as Number).toLong()
+                val outgoing = row["outgoing"] as Boolean
+                val sender = if (outgoing) null else row["sender"] as String
+                val body = row["text"] as String
+                require(time in previous until boundary && time > 0 && time <= System.currentTimeMillis())
+                require(body.isNotBlank() && body.length <= 32768 && (outgoing || !sender.isNullOrBlank()))
+                previous = time
+                val hash = digest(key, time.toString(), sender, outgoing.toString(), body)
+                val occurrence = counts[hash] ?: 0
+                counts[hash] = occurrence + 1
+                CapturedMessage(sender, body, time, outgoing, false, id = "wa-export-$hash-$occurrence")
+            }
+            val result = ingest(CapturedConversation(key, pkg, title, false, messages, null), history = true)
+            check(result.added == messages.size)
+            db.setTransactionSuccessful()
+            return result.added
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun messages(key: String, limit: Int = MESSAGE_LIMIT): List<Map<String, Any?>> {
+        require(limit in 1..5500)
         // Telegram: kimliği okunan son mesajınkine eşit ya da küçük giden mesajlar görüldü.
         val readOutbox = readableDatabase.rawQuery(
             "SELECT read_outbox FROM conversations WHERE key = ?",
@@ -1305,8 +1346,8 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
             "SELECT id, sender, text, time, outgoing, auto, media_path, media_mime, media_kind, media_ref, " +
                 "deleted, starred, media_duration, media_size, send_state, send_error, transcript, " +
                 "translation, translation_from, translation_to FROM (" +
-                "SELECT * FROM messages WHERE conv_key = ? ORDER BY time DESC LIMIT $MESSAGE_LIMIT" +
-                ") ORDER BY time ASC",
+                "SELECT *, rowid AS seq FROM messages WHERE conv_key = ? ORDER BY time DESC, rowid DESC LIMIT $limit" +
+                ") ORDER BY time ASC, seq ASC",
             arrayOf(key),
         ).use { c ->
             buildList {

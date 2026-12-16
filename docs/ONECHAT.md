@@ -1,8 +1,31 @@
-# OneChat 1.3.1 development handoff
+# OneChat 1.4.0 development handoff
 
 The [compact inbox](UI_REVIEW.md) replaces the bottom bar. Use **⋮ → Settings → Theme → AMOLED** for a black background. **⋮ → Statistics** opens the weekly summary. Tap the search icon to open the search bar. Swipe horizontally through the app names to reach the **+** button. These are interface changes. A generic OLX alert still cannot show message text that OLX withholds.
 
-The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus and uses the existing debug package. Work on this branch covers parts of MP-01 through MP-05. See [roadmap](ROADMAP.md) for the open tasks and [build notes](BUILD.md) for reproducible checks. A GitHub run or earlier main build only reflects its own commit.
+The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus and uses the existing debug package. Work on this branch covers parts of MP-01 through MP-05 and MP-07. See [roadmap](ROADMAP.md) for the open tasks and [build notes](BUILD.md) for reproducible checks. A GitHub run or earlier main build only reflects its own commit.
+
+## Get one alert
+
+Open **⋮ → Settings → Notifications**. To keep only the original apps’ alerts, turn **Unified notifications** off. For OneChat alerts, turn it on, allow OneChat to post notifications, then open **Keep its own notification too** and uncheck the built-in apps you want OneChat to replace. This applies to newly captured messages. Dismissing an original alert can cost the quick reply action after a restart.
+
+Leave notifications enabled for the original app in Android so capture still works. If it makes a sound before OneChat can dismiss it, set its message channel to silent. Custom sources like OLX keep the original alert. If you have connected a web copy of the same account, turn off its separate notifications in Services.
+
+## Reactions in chat
+
+Tap an emoji below a bubble to see who reacted. This works on existing and new messages. OneChat recognizes some English and Romanian notices, including “Bob reacted ❤️ to:come here”. It looks for a single earlier matching text within the loaded messages of that source conversation, even in a merged timeline. A later reaction by the same displayed name replaces the earlier badge for that message.
+
+This is an experimental display rule. Names and quoted text cannot verify identity. A typed imitation can look like a reaction. Missing, ambiguous or truncated matches stay visible as text. Alerts, search and stored messages retain the original wording. Sending, removing and syncing reactions through provider APIs are outside this build.
+
+## Import older WhatsApp texts (MP-07, experimental)
+
+1. Make an encrypted OneChat backup. In WhatsApp, export **one direct chat without media**. Extract the text file first if you receive a ZIP. Keep it private. The export itself is readable without a password.
+2. Open the **same existing conversation** in OneChat. For a merged contact, select the WhatsApp or WhatsApp Business route. Tap the **paperclip → Import WhatsApp history → Choose file**.
+3. Pick the UTF-8 text file. Confirm date order if asked and choose your own name. Check the recipient, dates, preview rows and skipped count. OneChat cannot authenticate the file or tell if it belongs to that person. Back out before tapping **Import** to cancel without writing messages.
+4. Tap **Import**. Scroll up and use **Load earlier messages** to expand the latest 500 rows in batches up to 5,500 per source. Reopening the same file with the same interpretation should offer zero new rows. Remove the exported file from the device and any cloud destination when finished.
+
+Only texts strictly before the first stored minute are eligible. This deliberately skips that whole minute and any later gaps to avoid copying existing messages. The importer keeps repeated texts in the earlier range, rechecks the target and cutoff on save, and writes atomically without triggering rules, alerts or new unread counts. Imported messages follow ordinary storage, backup and sharing settings. There is no separate undo for a batch. Restore the pre-import backup to revert it, remembering that later changes will also be lost.
+
+The picker reads the selected file on demand, with no persistent storage grant. Use a local file for offline use. The parser supports common numeric Android and iOS timestamps in device local time, two distinct author names, up to 2 MiB and 5,000 text rows. It skips recognized system and attachment markers. Unfamiliar formats, time zone changes and text resembling a timestamp can produce incorrect previews or cause rejection. Groups, attachments, direct database access and ongoing synchronization are unsupported. No database migration is needed from 1.3.1.
 
 ## Try a custom app
 
@@ -20,7 +43,7 @@ The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus a
 - **Conversation identity** uses a package-scoped Android conversation shortcut if present. A second shortcut with the same title gets a separate key. Multiple stored targets make title-only lookup fail closed. Telegram TDLib keys stay separate. Two unidentifiable threads that have always shared one title can still collide. The same shortcut reused by multiple accounts is not an account identifier.
 - **Message identity** retains stable provider IDs. Other rows use a scoped SHA-256 fingerprint with time, direction, sender, content, media and available notification identity. Repeated identical rows in one snapshot get occurrence numbers. The same snapshot is idempotent. One outgoing notification can match one nearby local send. This is a heuristic. Changed timestamps, identifiers or attachment URIs can cause duplicates. Identical notifications observed separately can be indistinguishable. Optional WhatsApp screen observation still uses a time window.
 - **Web and phone** no longer suppress unrelated identical text. A new web catalog session with its recognized phone app installed and capture enabled starts with background and web notifications off. Existing web preferences remain unchanged. Keep one source per account active. There is no general cross-account or cross-bridge reconciliation yet.
-- **History** from TDLib pages and chat snapshots does not increment local unread counts or run live rules. New-message updates are the live path. Listener reconnection can recover active notifications without replaying rules or sounding a second alert. CI and this local debug build have no Telegram credentials. OneChat cannot read WhatsApp's private database or fetch arbitrary app histories. User-selected file import is future task MP-07.
+- **History** from TDLib pages and chat snapshots does not increment local unread counts or run live rules. New-message updates are the live path. Listener reconnection can recover active notifications without replaying rules or sounding a second alert. CI and this local debug build have no Telegram credentials. OneChat cannot read WhatsApp's private database or fetch arbitrary app histories. MP-07 adds the manual WhatsApp text flow above.
 - **Unverified** on real OLX and Vivo OriginOS 7 CN. Follow [device checks](DEVICE_TESTS.md). Record counts only. Also test revocation, reconnect, two phones sending identical text, an app that changes notification IDs and battery consumption with each optional integration off.
 
 ## Upgrade and rollback

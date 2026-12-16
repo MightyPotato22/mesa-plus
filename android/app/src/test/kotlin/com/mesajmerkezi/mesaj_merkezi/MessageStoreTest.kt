@@ -359,4 +359,36 @@ class MessageStoreTest {
         val notice = conv(msg("hello", t0), key = "$pkg|Ayşe", pkg = pkg)
         assertEquals(notice.key, store.notificationKey(notice))
     }
+
+    @Test
+    fun importIsAtomicKeepsRepeatsAndDoesNotSignalNewMessages() {
+        val now = System.currentTimeMillis()
+        store.ingest(conv(msg("live", now)))
+        val boundary = store.historyBoundary(ayseKey)!!
+        fun row(text: String, time: Long) = mapOf("text" to text, "sender" to "Ada",
+            "time" to time, "outgoing" to false)
+        val first = row("hi", boundary - 120000)
+        val rows = listOf(first, first, row("bye", boundary - 120000))
+        fun apply(batch: List<Map<String, Any?>>) = store.importWhatsApp(ayseKey, "Ayşe", boundary, batch)
+        assertTrue(runCatching { apply(rows + row("overlap", boundary)) }.isFailure)
+        assertTrue(runCatching { store.importWhatsApp(ayseKey, "Other", boundary, rows) }.isFailure)
+        assertEquals(listOf("live"), texts())
+        assertEquals(3, apply(rows))
+        assertEquals(listOf("hi", "hi", "bye", "live"), texts())
+        assertEquals(1, unread())
+        assertEquals(boundary - 120000, store.historyBoundary(ayseKey))
+        assertTrue(runCatching { apply(rows) }.isFailure)
+        assertEquals(4, store.messageCount())
+    }
+
+    @Test
+    fun exportCannotWriteToUnrelatedPackage() {
+        val key = "com.discord|Ayşe"
+        store.ingest(conv(msg("live", t0), key = key, pkg = "com.discord"))
+        val row = mapOf("text" to "x", "time" to 1600000000000L, "outgoing" to true)
+        assertTrue(runCatching {
+            store.importWhatsApp(key, "Ayşe", store.historyBoundary(key)!!, listOf(row))
+        }.isFailure)
+        assertEquals(listOf("live"), texts(key))
+    }
 }

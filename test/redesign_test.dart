@@ -202,6 +202,22 @@ void main() {
       expect(bridge.replies, isEmpty);
     });
 
+    testWidgets(
+      'reaction replaces the notification line and reveals the actor',
+      (tester) async {
+        await pump(tester, [
+          _msg('1', 'come here', outgoing: true),
+          _msg('2', 'Bob reacted ❤️ to:come here'),
+          _msg('3', 'Ana reacted ❤️ to:come here'),
+        ]);
+        expect(find.text('Bob reacted ❤️ to:come here'), findsNothing);
+        await tester.tap(find.text('❤️ 2'));
+        await tester.pumpAndSettle();
+        expect(find.text('Bob'), findsOneWidget);
+        expect(find.text('Ana'), findsOneWidget);
+      },
+    );
+
     testWidgets('gün ayraçları gösterilir', (tester) async {
       await pump(tester, [
         _msg('1', 'dünkü', time: _now.subtract(const Duration(days: 1))),

@@ -23,7 +23,7 @@ MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It c
 
 ## Current increment
 
-[OneChat 1.3.0](ONECHAT.md) implements the first part of MP-01–03 and an experimental package selector from MP-04–05. The scope is Android notification capture. Phase 1 remains open for account-aware routing and multiple writers. Phase 2 needs device fixtures and individual Discord selection. The app does not import arbitrary chat databases.
+[OneChat 1.4.0](ONECHAT.md) implements the first part of MP-01–03 and an experimental package selector from MP-04–05. The scope is Android notification capture. Phase 1 remains open for account-aware routing and multiple writers. Phase 2 needs device fixtures and individual Discord selection. MP-07 now previews and imports older, non-overlapping WhatsApp text exports into an existing direct chat. Reaction badges are a local presentation feature. The app does not import arbitrary chat databases.
 
 ## Work ready to claim
 
@@ -37,6 +37,6 @@ Use these IDs in a draft PR targeting **MightyPotato22/mesa-plus:main**. Check o
 | MP-04 | Baseline | Design consent and selector policy using synthetic notification snapshots. Keep independent of UI and integration code. | A pure policy test table covers profile, account, package, channel, shortcut, missing ID and denied defaults. |
 | MP-05 | MP-03, MP-04 | Wire the selector into listener, web, diagnostics and cached actions before side effects. Add Discord and OLX fixtures separately. | Phase 2 negative tests pass across reboot, reconnect and permission changes. |
 | MP-06 | Baseline | Run the [Vivo baseline](DEVICE_TESTS.md) and submit a redacted report. | Include counts and battery observations for default settings and one changed setting. Mark unavailable scenarios untested. |
-| MP-07 | Baseline | Plan a local, user-selected history import. Start with synthetic WhatsApp text exports and a preview. | Preview counts without writing. Re-import the same file with zero extra rows. Keep ambiguous overlaps for review. No rules or notifications on import. |
+| MP-07 | Baseline | Partial. Validate the text picker and preview on Android, then design review of same-minute overlaps and missing ranges with reversible batches. | Preview counts without writing. Re-import the same file with zero extra rows. Keep ambiguous overlaps for review. No rules or notifications on import. |
 
 Suggested split for two contributors is MP-04 and MP-07 in separate PRs. Document changes to shared contracts in the same PR as the code. Later work should link the PR, commit and test evidence here.

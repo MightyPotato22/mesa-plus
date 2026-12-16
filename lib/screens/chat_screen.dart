@@ -1,3 +1,5 @@
+import 'history_import_screen.dart';
+import '../core/reactions.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
 import 'dart:io';
@@ -64,6 +66,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _inputFocus = FocusNode();
   List<Message> _messages = const [];
+  int _messageLimit = 500;
+  bool _hasEarlier = false;
+  int _loadVersion = 0;
+  Map<String, Map<String, ChatReaction>> _reactions = const {};
 
   /// Yanıtın gideceği sohbet (kişi ekranında üstteki şeritten seçilir).
   late Conversation _active = widget.conversation;
@@ -487,24 +493,32 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _load() async {
-    var messages = <Message>[];
+    final version = ++_loadVersion;
+    final limit = _messageLimit;
+    Future<List<Message>> read(String key) => limit == 500
+        ? widget.bridge.messages(key)
+        : widget.bridge.recentMessages(key, limit);
+    var hasEarlier = false;
+    final timeline = ReactionTimeline();
+    final messages = timeline.messages;
     var sources = const <String, String>{};
     if (_isPerson) {
       // Kişinin tüm sohbetleri tek zaman çizgisinde.
-      final lists = await Future.wait(
-        _members.map((m) => widget.bridge.messages(m.key)),
-      );
+      final lists = await Future.wait(_members.map((m) => read(m.key)));
       final sourceOf = <String, String>{};
       for (final (i, list) in lists.indexed) {
+        if (list.length == limit) hasEarlier = true;
+        timeline.addConversation(list);
         for (final m in list) {
-          messages.add(m);
           sourceOf[m.id] = _members[i].packageName;
         }
       }
       messages.sort((a, b) => a.time.compareTo(b.time));
       sources = sourceOf;
     } else {
-      messages = await widget.bridge.messages(_key);
+      final rows = await read(_key);
+      hasEarlier = rows.length == limit;
+      timeline.addConversation(rows);
     }
     final active = _active;
     var mode = _mode;
@@ -535,9 +549,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         await widget.bridge.markRead(key);
       }
     }
-    if (!mounted) return;
+    if (!mounted || version != _loadVersion) return;
     setState(() {
+      _hasEarlier = hasEarlier && limit < 5500;
       _messages = messages;
+      _reactions = timeline.byTarget;
       _sourceOf = sources;
       // Bu sırada başka uygulama seçildiyse onun kipi ayrıca yüklenir.
       if (identical(active, _active)) _mode = mode;
@@ -829,9 +845,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() => _showEmoji = false);
     final replies =
         AppScope.maybeOf(context)?.prefs.quickReplies ?? const <String>[];
+    final destination = _active;
     final source = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => _AttachSheet(
+        history:
+            !destination.isGroup &&
+            const {
+              'com.whatsapp',
+              'com.whatsapp.w4b',
+            }.contains(destination.packageName),
         quickReplies: replies.isNotEmpty && _input.text.isEmpty,
         telegram: _telegram,
         media: _accepts('photo') || _accepts('video'),
@@ -840,6 +863,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ),
     );
     if (source == null || !mounted) return;
+    if (source == 'history') {
+      final count = await Navigator.push<int>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              HistoryImportScreen(bridge: widget.bridge, chat: destination),
+        ),
+      );
+      if (count != null && mounted) {
+        _snack(tr('{count} mesaj içe aktarıldı.', {'count': count}));
+        await _load();
+      }
+      return;
+    }
     if (source == 'quick') return _pickQuickReply(replies);
     if (source == 'telegram') return _openTelegramPicker();
     if (source == 'schedule') {
@@ -1194,11 +1231,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         return ListView.builder(
           reverse: true,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          itemCount: _messages.length + extra,
+          itemCount: _messages.length + extra + (_hasEarlier ? 1 : 0),
           itemBuilder: (context, i) {
             if (extra == 1 && i == 0) return _TypingBubble(text: typing!);
             // Liste ters: i = 0 en yeni mesaj.
             final index = _messages.length - 1 - (i - extra);
+            if (index < 0) {
+              return Center(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.history_rounded),
+                  label: Text(tr('Önceki mesajları yükle')),
+                  onPressed: () async {
+                    if (!_hasEarlier) return;
+                    setState(() {
+                      _messageLimit += 500;
+                      _hasEarlier = false;
+                    });
+                    await _load();
+                  },
+                ),
+              );
+            }
             final m = _messages[index];
             final previous = index > 0 ? _messages[index - 1] : null;
             final next = index < _messages.length - 1
@@ -1236,6 +1289,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   onOpenMedia: () => _openMedia(m),
                   onLongPress: () => _messageActions(m),
                 ),
+                if (_reactions[m.id] case final reactions?)
+                  _ReactionBar(
+                    mine: m.outgoing,
+                    reactions: reactions.values.toList(),
+                  ),
                 if (m.isVoice && !m.deleted)
                   VoiceTranscript(
                     text: m.transcript ?? _transcripts[m.id],
@@ -2080,12 +2138,14 @@ class _MicButtonState extends State<_MicButton> {
 /// Yazı alanını daraltmadan desteklenen ek ve yanıt seçeneklerini sunar.
 class _AttachSheet extends StatelessWidget {
   const _AttachSheet({
+    required this.history,
     required this.media,
     required this.camera,
     required this.files,
     required this.quickReplies,
     required this.telegram,
   });
+  final bool history;
   final bool media;
   final bool camera;
   final bool files;
@@ -2115,6 +2175,12 @@ class _AttachSheet extends StatelessWidget {
           option('schedule', Icons.schedule_send_outlined, tr('Zamanla')),
           if (quickReplies)
             option('quick', Icons.bolt_outlined, tr('Hazır yanıtlar')),
+          if (history)
+            option(
+              'history',
+              Icons.history_rounded,
+              tr('WhatsApp geçmişini içe aktar'),
+            ),
           if (telegram)
             option('telegram', Icons.gif_box_outlined, tr('Çıkartma ve GIF')),
         ],
@@ -3531,6 +3597,84 @@ class _KeepNudge extends StatelessWidget {
               icon: const Icon(Icons.close_rounded, size: 18),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReactionBar extends StatelessWidget {
+  const _ReactionBar({required this.mine, required this.reactions});
+  final bool mine;
+  final List<ChatReaction> reactions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final counts = <String, int>{};
+    for (final r in reactions) {
+      counts[r.emoji] = (counts[r.emoji] ?? 0) + 1;
+    }
+    final label = reactions.map((r) => '${r.actor} ${r.emoji}').join(', ');
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Semantics(
+          label: label,
+          button: true,
+          child: Material(
+            color: theme.colorScheme.surfaceContainerHigh,
+            shape: StadiumBorder(
+              side: BorderSide(color: theme.colorScheme.outlineVariant),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                useSafeArea: true,
+                builder: (context) => SafeArea(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: reactions.length,
+                    itemBuilder: (_, i) {
+                      final r = reactions[i];
+                      return ListTile(
+                        leading: Text(
+                          r.emoji,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        title: Text(r.actor),
+                        subtitle: Text(r.notice.text),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  child: Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final entry in counts.entries.take(4))
+                        Text(
+                          entry.value == 1
+                              ? entry.key
+                              : '${entry.key} ${entry.value}',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      if (counts.length > 4) Text('+${counts.length - 4}'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
