@@ -10,7 +10,7 @@ import '../ui/large_title.dart';
 import '../ui/text_dialog.dart';
 
 /// Şifreli DNS (bütün telefon), tam VPN (WireGuard), web servisleri için
-/// erişim kalkanı ve Telegram proxy'leri. Mesa'nın sunucusu ya da hesabı yok.
+/// erişim kalkanı ve Telegram proxy'leri. OneChat'in sunucusu ya da hesabı yok.
 class SecureConnectionScreen extends StatefulWidget {
   const SecureConnectionScreen({
     super.key,
@@ -423,7 +423,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
           title: Text(tr('Her zaman açık')),
           subtitle: Text(
             tr(
-              'Telefon açılınca kendiliğinden başlasın: sistemin VPN ayarlarında Mesa için "Her zaman açık VPN"i seçin.',
+              'Telefon açılınca kendiliğinden başlasın: sistemin VPN ayarlarında OneChat için "Her zaman açık VPN"i seçin.',
             ),
           ),
           trailing: const Icon(Icons.open_in_new_rounded),
@@ -544,7 +544,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
             title: Text(tr('Bağlantı yoksa interneti kes')),
             subtitle: Text(
               tr(
-                'Sistemin VPN ayarlarında Mesa için "Her zaman açık VPN" ve "VPN olmadan bağlantıları engelle"yi açın.',
+                'Sistemin VPN ayarlarında OneChat için "Her zaman açık VPN" ve "VPN olmadan bağlantıları engelle"yi açın.',
               ),
             ),
             trailing: const Icon(Icons.open_in_new_rounded),
@@ -683,7 +683,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       child: Text(
         tr(
-          'Şifreli DNS, operatörün DNS engellerini aşar ve hangi sitelere girdiğinizi operatörden gizler. IP adresinizi gizlemez; tam bir VPN değildir. DNS sorguları seçtiğiniz sağlayıcıya gider, Mesa\'nın sunucusu yoktur.',
+          'Şifreli DNS, operatörün DNS engellerini aşar ve hangi sitelere girdiğinizi operatörden gizler. IP adresinizi gizlemez; tam bir VPN değildir. DNS sorguları seçtiğiniz sağlayıcıya gider, OneChat\'in sunucusu yoktur.',
         ),
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.outline,

@@ -163,7 +163,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ),
                 subtitle: Text(
                   tr(
-                    'Telefonda şifreli saklanır; Mesa\'nın yedeklerine girmez.',
+                    'Telefonda şifreli saklanır; OneChat\'in yedeklerine girmez.',
                   ),
                 ),
                 trailing: _saving

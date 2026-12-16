@@ -201,7 +201,7 @@ class _BackupCardState extends State<BackupCard> {
         title: Text(tr('Yedekten geri yüklensin mi?')),
         content: Text(
           tr(
-            'Bu telefondaki Mesa mesajları, kişileri ve kuralları yedektekilerle değiştirilir. Telegram ve web servisi girişleri yedekte yoktur; gerekirse yeniden giriş yaparsınız.',
+            'Bu telefondaki OneChat mesajları, kişileri ve kuralları yedektekilerle değiştirilir. Telegram ve web servisi girişleri yedekte yoktur; gerekirse yeniden giriş yaparsınız.',
           ),
         ),
         actions: [

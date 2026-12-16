@@ -9,7 +9,7 @@ import '../core/models.dart';
 import '../l10n/l10n.dart';
 import '../ui/large_title.dart';
 
-/// Ayarlar → Bilgisayardan Mesa: aç/kapat, bilgisayarda açılacak adres,
+/// Ayarlar → Bilgisayardan OneChat: aç/kapat, bilgisayarda açılacak adres,
 /// adımlar ve eşleştirilmiş tarayıcılar.
 class DesktopScreen extends StatefulWidget {
   const DesktopScreen({super.key, required this.bridge});
@@ -72,7 +72,7 @@ class _DesktopScreenState extends State<DesktopScreen> {
     final scheme = theme.colorScheme;
     final status = _status;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Bilgisayardan Mesa'))),
+      appBar: AppBar(title: Text(tr('Bilgisayardan OneChat'))),
       body: status == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -92,7 +92,7 @@ class _DesktopScreenState extends State<DesktopScreen> {
                   children: [
                     SwitchListTile(
                       secondary: const Icon(Icons.computer_rounded),
-                      title: Text(tr('Bilgisayardan Mesa')),
+                      title: Text(tr('Bilgisayardan OneChat')),
                       subtitle: Text(
                         status.enabled
                             ? (status.running

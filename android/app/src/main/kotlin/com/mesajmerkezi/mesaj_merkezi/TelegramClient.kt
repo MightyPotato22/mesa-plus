@@ -429,7 +429,7 @@ object TelegramClient {
         send(if (open) TdApi.OpenChat().apply { this.chatId = chatId } else TdApi.CloseChat().apply { this.chatId = chatId })
     }
 
-    /** Kullanıcı Mesa'da yazıyor: karşı tarafta "yazıyor…" görünür. */
+    /** Kullanıcı OneChat'te yazıyor: karşı tarafta "yazıyor…" görünür. */
     fun sendTyping(key: String) {
         if (!isReady || !isTelegramKey(key)) return
         if (AppSettings.telegramGhostRead(appContext)) return
@@ -666,7 +666,7 @@ object TelegramClient {
         systemLanguageCode = Lang.code(appContext) ?: java.util.Locale.getDefault().language.ifEmpty { "en" }
         deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
         systemVersion = "Android ${Build.VERSION.RELEASE}"
-        applicationVersion = "Mesa"
+        applicationVersion = "OneChat"
     }
 
     private fun describeCodeType(type: TdApi.AuthenticationCodeType): String = when (type) {

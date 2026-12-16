@@ -250,7 +250,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       SnackBar(
         content: Text(
           tr(
-            'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.',
+            'Birleşik bildirimler açık. Yeni mesajlar artık OneChat bildirimiyle gelecek.',
           ),
         ),
       ),
@@ -737,7 +737,7 @@ class _EmptyInbox extends StatelessWidget {
   }
 }
 
-/// "Bildirimleri birleştir" önerisi: Mesa'nın asıl farkı.
+/// "Bildirimleri birleştir" önerisi: OneChat'in asıl farkı.
 class _UnifiedPromo extends StatelessWidget {
   const _UnifiedPromo({required this.onEnable, required this.onDismiss});
 
@@ -786,7 +786,7 @@ class _UnifiedPromo extends StatelessWidget {
               ),
               Text(
                 tr(
-                  'Her uygulamanın ayrı bildirimi yerine tek tip Mesa bildirimleri: kişi fotoğrafı, doğrudan yanıt ve kurallarınla birlikte.',
+                  'Her uygulamanın ayrı bildirimi yerine tek tip OneChat bildirimleri: kişi fotoğrafı, doğrudan yanıt ve kurallarınla birlikte.',
                 ),
                 style: TextStyle(color: Colors.white),
               ),

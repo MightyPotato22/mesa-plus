@@ -36,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   AppSettings? _settings;
   SystemHealth? _health;
 
-  /// WhatsApp'ta yazılan yanıtlar Mesa'ya ekleniyor mu (erişilebilirlik servisi).
+  /// WhatsApp'ta yazılan yanıtlar OneChat'e ekleniyor mu (erişilebilirlik servisi).
   bool _ownReplies = false;
 
   @override
@@ -100,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           title: Text(tr('Eski mesajlar silinsin mi?')),
           content: Text(
             tr(
-              '{days} öncesine ait mesajlar ve görselleri Mesa\'dan kalıcı olarak silinecek. Kaynak uygulamalardaki mesajlara dokunulmaz.',
+              '{days} öncesine ait mesajlar ve görselleri OneChat\'ten kalıcı olarak silinecek. Kaynak uygulamalardaki mesajlara dokunulmaz.',
               {'days': retentionOptions[days]},
             ),
           ),
@@ -139,7 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     ];
     return names.isEmpty
         ? tr(
-            'Seçilen uygulamalarda yanıt, Mesa yeniden başlasa da doğrudan gider',
+            'Seçilen uygulamalarda yanıt, OneChat yeniden başlasa da doğrudan gider',
           )
         : names.join(', ');
   }
@@ -166,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
                 tr(
-                  'Seçtiğiniz uygulamanın bildirimi çubuktan kaldırılmaz. Bildirim orada durdukça, Mesa yeniden başlasa da (güncelleme, telefonun yeniden açılması) o sohbete yanıt ve planlı mesaj uygulamaya geçmeden gider. Aynı mesaj için iki bildirim görürsünüz; Mesa\'nınki sessiz gelir.',
+                  'Seçtiğiniz uygulamanın bildirimi çubuktan kaldırılmaz. Bildirim orada durdukça, OneChat yeniden başlasa da (güncelleme, telefonun yeniden açılması) o sohbete yanıt ve planlı mesaj uygulamaya geçmeden gider. Aynı mesaj için iki bildirim görürsünüz; OneChat\'inki sessiz gelir.',
                 ),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -208,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         duration: Duration(seconds: 8),
         content: Text(
           tr(
-            'Ana ekranda boş bir yere basılı tutun → Bileşenler (Widget) → Mesa\'yı sürükleyip bırakın.',
+            'Ana ekranda boş bir yere basılı tutun → Bileşenler (Widget) → OneChat\'i sürükleyip bırakın.',
           ),
         ),
       ),
@@ -396,7 +396,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ),
                     ListTile(
                       leading: const Icon(Icons.computer_rounded),
-                      title: Text(tr('Bilgisayardan Mesa')),
+                      title: Text(tr('Bilgisayardan OneChat')),
                       subtitle: Text(
                         tr(
                           'Aynı Wi-Fi\'deki bilgisayarın tarayıcısından okuyun ve yanıtlayın',
@@ -432,7 +432,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       title: Text(tr('WhatsApp\'ta yazdıklarım')),
                       subtitle: Text(
                         tr(
-                          'WhatsApp\'ta yazdıklarınız ve orada açıkken gelenler de Mesa\'da görünür; Mesa\'dan yazdıklarınız WhatsApp\'ta kendiliğinden gönderilir',
+                          'WhatsApp\'ta yazdıklarınız ve orada açıkken gelenler de OneChat\'te görünür; OneChat\'ten yazdıklarınız WhatsApp\'ta kendiliğinden gönderilir',
                         ),
                       ),
                       value: _ownReplies,

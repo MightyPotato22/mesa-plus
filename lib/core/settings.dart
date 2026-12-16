@@ -47,14 +47,14 @@ class AppSettings {
   final bool importantNotifications;
 
   /// Kaynak uygulamaların mesaj bildirimleri kaldırılır, yerine tek tip
-  /// Mesa bildirimleri gösterilir.
+  /// OneChat bildirimleri gösterilir.
   final bool unifiedNotifications;
 
   /// Telegram'da gizli okuma: "görüldü" ve "yazıyor" gönderilmez.
   final bool telegramGhostRead;
 
   /// Birleşik bildirimlerde kendi bildirimi de çubukta kalan uygulamalar:
-  /// Mesa yeniden başlasa da bu sohbetlere doğrudan yanıt gider.
+  /// OneChat yeniden başlasa da bu sohbetlere doğrudan yanıt gider.
   final Set<String> keepSourcePackages;
 
   /// Birleşik bildirimler sohbet balonu olarak da açılabilsin (Android 11+).

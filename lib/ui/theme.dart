@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Mesa Plus: beyaz ve grafit yüzeyler, seçim ve eylemler için mürekkep mavisi.
+/// OneChat: beyaz ve grafit yüzeyler, seçim ve eylemler için mürekkep mavisi.
 abstract final class AppTheme {
   static const brand = Color(0xff205bc4);
   static const _darkRaised = Color(0xff24282f);

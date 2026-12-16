@@ -250,7 +250,7 @@ class ListenerStatus {
   );
 }
 
-/// Bilgisayardan Mesa'nın durumu: açık mı, adresler, bağlı tarayıcılar.
+/// Bilgisayardan OneChat'in durumu: açık mı, adresler, bağlı tarayıcılar.
 class DesktopStatus {
   const DesktopStatus({
     this.enabled = false,
@@ -406,7 +406,7 @@ class Message {
   /// Giden mesajı karşı taraf gördü (yalnızca Telegram bildirir).
   final bool read;
 
-  /// Gönderen sildi; metin Mesa'da korunur.
+  /// Gönderen sildi; metin OneChat'te korunur.
   final bool deleted;
 
   /// Kaydedilenler'de (tüm uygulamalardan yıldızlı mesajlar).

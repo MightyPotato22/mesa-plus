@@ -26,7 +26,7 @@ import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 
 /**
- * Bilgisayardan Mesa'nın TLS kimliği: telefonda üretilen, kendinden imzalı
+ * Bilgisayardan OneChat'in TLS kimliği: telefonda üretilen, kendinden imzalı
  * sertifika (EC P-256, ECDSA-SHA256).
  *
  * Bağlantı şifrelidir; sertifikayı bir yetkili imzalamadığı için tarayıcı ilk
@@ -105,7 +105,7 @@ object DesktopCert {
     private fun selfSigned(publicKey: ByteArray, privateKey: PrivateKey, now: Long): ByteArray {
         val serial = ByteArray(16).also { SecureRandom().nextBytes(it) }
         serial[0] = (serial[0].toInt() and 0x7F or 0x01).toByte()
-        val name = seq(set(seq(oid(2, 5, 4, 3), utf8("Mesa"))), set(seq(oid(2, 5, 4, 10), utf8("Mesa"))))
+        val name = seq(set(seq(oid(2, 5, 4, 3), utf8("OneChat"))), set(seq(oid(2, 5, 4, 10), utf8("OneChat"))))
         val algorithm = seq(ECDSA_SHA256)
         val tbs = seq(
             explicit(0, integer(BigInteger.valueOf(2))),

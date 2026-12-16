@@ -26,7 +26,13 @@ class WelcomeScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
         children: [
-          const Center(child: MesaLogo()),
+          const Center(child: MesaLogo(size: 76)),
+          const SizedBox(height: 12),
+          Text(
+            'OneChat',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
+          ),
           const SizedBox(height: 24),
           Text(
             tr('Tüm mesajların tek yerde'),
@@ -88,7 +94,7 @@ class WelcomeScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             tr(
-              'Mesa mesajları uygulamaların bildirimlerinden okur. Açılan listede Mesa\'yı bulup izin verin.',
+              'OneChat mesajları uygulamaların bildirimlerinden okur. Açılan listede OneChat\'i bulup izin verin.',
             ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -113,7 +119,7 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     tr(
-                      'Android, mağaza dışından kurulan uygulamalarda bu izni kısıtlar. Mesa\'nın anahtarına bir kez dokunun, sonra Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver\'i seçip tekrar deneyin.',
+                      'Android, mağaza dışından kurulan uygulamalarda bu izni kısıtlar. OneChat\'in anahtarına bir kez dokunun, sonra Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver\'i seçip tekrar deneyin.',
                     ),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

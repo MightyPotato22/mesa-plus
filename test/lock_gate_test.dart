@@ -20,7 +20,7 @@ class _FakeAuth implements Authenticator {
 }
 
 void main() {
-  const lockedText = 'Mesa kilitli';
+  const lockedText = 'OneChat kilitli';
 
   var clock = DateTime(2026, 10, 10, 12);
 

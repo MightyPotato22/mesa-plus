@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Marka geçişinin ortası (#3D5AFE → #7C4DFF): Android 12+ açılış ekranı zemini. -->
-    <color name="splash_background">#5C53FE</color>
+    <color name="splash_background">#205BC4</color>
 </resources>

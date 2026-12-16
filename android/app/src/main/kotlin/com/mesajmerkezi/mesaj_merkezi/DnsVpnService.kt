@@ -26,8 +26,8 @@ import java.util.concurrent.RejectedExecutionException
  * pil etkilenmez). Gelen her UDP 53 sorgusu DohClient ile şifreli olarak
  * sağlayıcıya sorulur, yanıt paketi uygulamaya geri yazılır.
  *
- * Mesa'nın kendisi tünelin dışında tutulur: DoH isteği tünele geri girip
- * döngü oluşturmasın. Mesa'nın web servisleri erişim kalkanından geçer.
+ * OneChat'in kendisi tünelin dışında tutulur: DoH isteği tünele geri girip
+ * döngü oluşturmasın. OneChat'in web servisleri erişim kalkanından geçer.
  */
 class DnsVpnService : VpnService() {
 
@@ -66,7 +66,7 @@ class DnsVpnService : VpnService() {
         SecureDns.client.provider = SecureDns.provider(this)
         if (tun != null) return
         val builder = Builder()
-            .setSession("Mesa DNS")
+            .setSession("OneChat DNS")
             .addAddress(TUN_ADDRESS, 24)
             .addDnsServer(DNS_ADDRESS)
             .addRoute(DNS_ADDRESS, 32)
@@ -76,7 +76,7 @@ class DnsVpnService : VpnService() {
         try {
             builder.addDisallowedApplication(packageName)
         } catch (e: PackageManager.NameNotFoundException) {
-            Log.w(TAG, "Mesa tünel dışına alınamadı", e)
+            Log.w(TAG, "OneChat tünel dışına alınamadı", e)
         }
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
         val fd = try {

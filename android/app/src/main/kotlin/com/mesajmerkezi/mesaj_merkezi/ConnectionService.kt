@@ -74,10 +74,10 @@ class ConnectionService : Service() {
         )
         val desktopName = Lang.str(this, R.string.desktop_name)
         val names = (if (telegram) listOf("Telegram") else emptyList()) + web
-        // Yalnızca Bilgisayardan Mesa açıksa kendi başlığı; değilse bağlı servislerin yanında anılır.
+        // Yalnızca Bilgisayardan OneChat açıksa kendi başlığı; değilse bağlı servislerin yanında anılır.
         val title = when {
             names.isEmpty() && desktop -> desktopName
-            names.isEmpty() -> "Mesa"
+            names.isEmpty() -> "OneChat"
             names.size == 1 -> Lang.str(this, R.string.connected_one, names[0])
             else -> Lang.plural(this, R.plurals.connected_services, names.size)
         }

@@ -92,7 +92,7 @@ class MesajMerkeziApp extends StatelessWidget {
         prefs: prefs,
         authenticator: authenticator,
         child: MaterialApp(
-          title: 'Mesa',
+          title: 'OneChat',
           locale: Locale(language),
           supportedLocales: [for (final code in languages.keys) Locale(code)],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,

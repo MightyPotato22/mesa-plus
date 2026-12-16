@@ -77,7 +77,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
         title: Text(tr('Telegram bağlantısı kapatılsın mı?')),
         content: Text(
           tr(
-            'Bu cihazın oturumu Telegram\'dan çıkarılır. Daha önce alınan mesajlar Mesa\'da kalır.',
+            'Bu cihazın oturumu Telegram\'dan çıkarılır. Daha önce alınan mesajlar OneChat\'te kalır.',
           ),
         ),
         actions: [
@@ -201,7 +201,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
         const SizedBox(height: 12),
         Text(
           tr(
-            'Mesa, Telegram\'ın resmi kütüphanesiyle hesabınıza doğrudan bağlanır. Böylece bildirim üretmeyen sessiz grupların mesajları da gelir.',
+            'OneChat, Telegram\'ın resmi kütüphanesiyle hesabınıza doğrudan bağlanır. Böylece bildirim üretmeyen sessiz grupların mesajları da gelir.',
           ),
         ),
         const SizedBox(height: 16),

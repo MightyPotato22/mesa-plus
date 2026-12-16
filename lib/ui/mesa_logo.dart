@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// Mesa logosu: marka rengi üstünde, farklı uygulamalardan gelen sohbetleri
+/// OneChat logosu: marka rengi üstünde, farklı uygulamalardan gelen sohbetleri
 /// temsil eden üç renkli çizgili tek balon. Geometri ana ekran simgesiyle
 /// aynı (tool/branding/make_icons.py; 108'lik tuvalin ortadaki 72'si).
 class MesaLogo extends StatelessWidget {
@@ -12,7 +12,7 @@ class MesaLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Mesa',
+    label: 'OneChat',
     image: true,
     child: Container(
       width: size,

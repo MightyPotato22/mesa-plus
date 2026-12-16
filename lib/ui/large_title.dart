@@ -9,23 +9,25 @@ AppBar largeTitleAppBar(
 }) {
   final theme = Theme.of(context);
   return AppBar(
-    toolbarHeight: 72,
+    toolbarHeight: 16 + MediaQuery.textScalerOf(context).scale(56),
     title: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Marka degradesiyle başlık: düz ekranlara biraz kimlik.
-        ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (bounds) => LinearGradient(
-            colors: theme.brightness == Brightness.dark
-                ? const [Color(0xFF8C9EFF), Color(0xFFB388FF)]
-                : const [Color(0xFF3D5AFE), Color(0xFF7C4DFF)],
-          ).createShader(bounds),
-          child: Text(title, style: theme.textTheme.headlineSmall),
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            color: theme.brightness == Brightness.dark
+                ? Colors.white
+                : theme.colorScheme.onSurface,
+          ),
         ),
         if (subtitle != null)
           Text(
             subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.outline,
             ),

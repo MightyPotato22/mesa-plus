@@ -102,7 +102,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     if (_authenticating) return;
     _authenticating = true;
     final ok = await widget.authenticator.authenticate(
-      tr('Mesa\'yı açmak için kimliğinizi doğrulayın'),
+      tr('OneChat\'i açmak için kimliğinizi doğrulayın'),
     );
     _authenticating = false;
     if (ok && mounted) {
@@ -144,7 +144,7 @@ class _LockScreen extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(height: 16),
-              Text(tr('Mesa kilitli'), style: theme.textTheme.titleLarge),
+              Text(tr('OneChat kilitli'), style: theme.textTheme.titleLarge),
               const SizedBox(height: 24),
               FilledButton.icon(
                 onPressed: onUnlock,

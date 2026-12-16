@@ -120,7 +120,7 @@ class InstalledApp {
   final String name;
   final Color color;
 
-  /// Mesa'daki okunmamış mesaj sayısı.
+  /// OneChat'teki okunmamış mesaj sayısı.
   final int unread;
 }
 

@@ -85,8 +85,8 @@ const en = <String, String>{
   'Yedek alınamadı: {error}': 'Backup failed: {error}',
   'bilinmeyen hata': 'unknown error',
   'Yedekten geri yüklensin mi?': 'Restore from backup?',
-  'Bu telefondaki Mesa mesajları, kişileri ve kuralları yedektekilerle değiştirilir. Telegram ve web servisi girişleri yedekte yoktur; gerekirse yeniden giriş yaparsınız.':
-      'The Mesa messages, people and rules on this phone will be replaced with those in the backup. Telegram and web service sign-ins are not in the backup; sign in again if needed.',
+  'Bu telefondaki OneChat mesajları, kişileri ve kuralları yedektekilerle değiştirilir. Telegram ve web servisi girişleri yedekte yoktur; gerekirse yeniden giriş yaparsınız.':
+      'The OneChat messages, people and rules on this phone will be replaced with those in the backup. Telegram and web service sign-ins are not in the backup; sign in again if needed.',
   'Vazgeç': 'Cancel',
   'Dosya seç': 'Choose file',
   'Geri yükleniyor…': 'Restoring…',
@@ -243,8 +243,8 @@ const en = <String, String>{
   '{target}: {name} ve {name2} sohbetleri birleşti':
       '{target}: {name} and {name2} chats merged',
   '"{title}" silinsin mi?': 'Delete "{title}"?',
-  'Sohbet ve mesajları yalnızca Mesa\'dan silinir; {name} uygulamasındaki sohbete dokunulmaz.':
-      'The chat and its messages are deleted only from Mesa; the chat in {name} is not touched.',
+  'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
+      'The chat and its messages are deleted only from OneChat; the chat in {name} is not touched.',
   '{title} ile birleştir': 'Merge with {title}',
   'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
       'Choose this person\'s chat in another app. The messages will appear in one place; you can separate them at any time.',
@@ -267,8 +267,8 @@ const en = <String, String>{
   'Yanıt gerekmez': 'No reply needed',
   'Yeni mesaj gelene kadar listeden kalkar':
       'Hidden from the list until a new message arrives',
-  'Birleşik bildirimler açık. Yeni mesajlar artık Mesa bildirimiyle gelecek.':
-      'Unified notifications are on. New messages will now arrive as Mesa notifications.',
+  'Birleşik bildirimler açık. Yeni mesajlar artık OneChat bildirimiyle gelecek.':
+      'Unified notifications are on. New messages will now arrive as OneChat notifications.',
   'Mesajlar': 'Messages',
   '{unreadTotal} okunmamış': '{unreadTotal} unread',
   'Haftalık özet': 'Weekly summary',
@@ -289,8 +289,8 @@ const en = <String, String>{
   'WhatsApp, Instagram, Discord gibi uygulamalardan yeni mesaj geldikçe burada toplanır; eski mesajlar görünmez. Telegram\'ı Ayarlar\'dan bağlarsanız geçmişi de gelir.':
       'New messages from apps like WhatsApp, Instagram and Discord collect here as they arrive; older messages don\'t appear. Connect Telegram in Settings to get its history too.',
   'Bildirimleri birleştir': 'Unify notifications',
-  'Her uygulamanın ayrı bildirimi yerine tek tip Mesa bildirimleri: kişi fotoğrafı, doğrudan yanıt ve kurallarınla birlikte.':
-      'One kind of Mesa notification instead of a separate one for each app: with contact photo, direct reply and your rules.',
+  'Her uygulamanın ayrı bildirimi yerine tek tip OneChat bildirimleri: kişi fotoğrafı, doğrudan yanıt ve kurallarınla birlikte.':
+      'One kind of OneChat notification instead of a separate one for each app: with contact photo, direct reply and your rules.',
   'Bildirim servisi çalışmıyor': 'Notification service isn\'t running',
   'Yeni mesajlar şu an yakalanmıyor. Xiaomi uygulamayı arka planda engelliyor: Otomatik başlatma iznini açın ve uygulama ayarlarında pil tasarrufunu "Kısıtlama yok" yapın. Ardından "Yeniden bağla"ya dokunun.':
       'New messages aren\'t being captured right now. Xiaomi is blocking the app in the background: turn on the Autostart permission and set battery saver to "No restrictions" in the app settings. Then tap "Reconnect".',
@@ -310,9 +310,9 @@ const en = <String, String>{
   'Telefonun dili': 'Phone language',
   'Dil': 'Language',
   'Telefonun dili ({language})': 'Phone language ({language})',
-  'Mesa\'yı açmak için kimliğinizi doğrulayın':
-      'Verify your identity to open Mesa',
-  'Mesa kilitli': 'Mesa is locked',
+  'OneChat\'i açmak için kimliğinizi doğrulayın':
+      'Verify your identity to open OneChat',
+  'OneChat kilitli': 'OneChat is locked',
   'Kilidi aç': 'Unlock',
   'Fotoğraflar': 'Photos',
   'Videolar': 'Videos',
@@ -430,8 +430,8 @@ const en = <String, String>{
   'Sonuç bulunamadı.': 'No results.',
   '{name} açılamadı.': 'Couldn\'t open {name}.',
   'Servisler nasıl çalışır?': 'How do services work?',
-  'Her servis kendi resmi web sitesiyle, uygulamanın içindeki tarayıcıda açılır. Giriş bilgileriniz yalnızca bu telefonda kalır; Mesa yalnızca o servisin sunucusuyla konuşur.\n\nArka planda bağlı servisler uygulama kapalıyken de yeni mesajları bildirir ve mesajlar Sohbetler\'e düşer. Bunun için telefonun pil ayarında Mesa\'ya "Kısıtlama yok" verilmelidir. Her açık servis pil ve bellek harcar.\n\nInstagram, X ve LinkedIn gibi bazı siteler açıkken mesaj bildirimi göndermez; onlarda okunmamış sayısı arttığında haber verilir.\n\n"Google ile giriş" bu sayfalarda çalışmaz; e-posta ve şifreyle girin.':
-      'Each service opens with its own official website in the browser inside the app. Your sign-in details stay only on this phone; Mesa only talks to that service\'s server.\n\nServices connected in the background report new messages even when the app is closed, and the messages land in Chats. For this, Mesa must be set to "No restrictions" in the phone\'s battery settings. Every open service uses battery and memory.\n\nSome sites such as Instagram, X and LinkedIn don\'t send message notifications while open; for them you\'re notified when the unread count goes up.\n\n"Sign in with Google" doesn\'t work on these pages; sign in with email and password.',
+  'Her servis kendi resmi web sitesiyle, uygulamanın içindeki tarayıcıda açılır. Giriş bilgileriniz yalnızca bu telefonda kalır; OneChat yalnızca o servisin sunucusuyla konuşur.\n\nArka planda bağlı servisler uygulama kapalıyken de yeni mesajları bildirir ve mesajlar Sohbetler\'e düşer. Bunun için telefonun pil ayarında OneChat\'e "Kısıtlama yok" verilmelidir. Her açık servis pil ve bellek harcar.\n\nInstagram, X ve LinkedIn gibi bazı siteler açıkken mesaj bildirimi göndermez; onlarda okunmamış sayısı arttığında haber verilir.\n\n"Google ile giriş" bu sayfalarda çalışmaz; e-posta ve şifreyle girin.':
+      'Each service opens with its own official website in the browser inside the app. Your sign-in details stay only on this phone; OneChat only talks to that service\'s server.\n\nServices connected in the background report new messages even when the app is closed, and the messages land in Chats. For this, OneChat must be set to "No restrictions" in the phone\'s battery settings. Every open service uses battery and memory.\n\nSome sites such as Instagram, X and LinkedIn don\'t send message notifications while open; for them you\'re notified when the unread count goes up.\n\n"Sign in with Google" doesn\'t work on these pages; sign in with email and password.',
   '{unread} okunmamış': '{unread} unread',
   'Tüm uygulamalar tek yerde': 'All apps in one place',
   'Uygulamalar': 'Apps',
@@ -473,15 +473,15 @@ const en = <String, String>{
   'Kapalıyken videolar dokununca oynar; sayfa daha akıcı olur':
       'When off, videos play when tapped; the page runs more smoothly',
   'Eski mesajlar silinsin mi?': 'Delete old messages?',
-  '{days} öncesine ait mesajlar ve görselleri Mesa\'dan kalıcı olarak silinecek. Kaynak uygulamalardaki mesajlara dokunulmaz.':
-      'Messages and images older than {days} will be permanently deleted from Mesa. Messages in the source apps are not touched.',
-  'Seçilen uygulamalarda yanıt, Mesa yeniden başlasa da doğrudan gider':
-      'In the selected apps, replies go directly even if Mesa restarts',
+  '{days} öncesine ait mesajlar ve görselleri OneChat\'ten kalıcı olarak silinecek. Kaynak uygulamalardaki mesajlara dokunulmaz.':
+      'Messages and images older than {days} will be permanently deleted from OneChat. Messages in the source apps are not touched.',
+  'Seçilen uygulamalarda yanıt, OneChat yeniden başlasa da doğrudan gider':
+      'In the selected apps, replies go directly even if OneChat restarts',
   'Kendi bildirimi de kalsın': 'Keep its own notification too',
-  'Seçtiğiniz uygulamanın bildirimi çubuktan kaldırılmaz. Bildirim orada durdukça, Mesa yeniden başlasa da (güncelleme, telefonun yeniden açılması) o sohbete yanıt ve planlı mesaj uygulamaya geçmeden gider. Aynı mesaj için iki bildirim görürsünüz; Mesa\'nınki sessiz gelir.':
-      'The selected app\'s notification isn\'t removed from the status bar. As long as it stays there, replies and scheduled messages to that chat go directly, without opening the app, even if Mesa restarts (an update, a phone restart). You\'ll see two notifications for the same message; Mesa\'s arrives silently.',
-  'Ana ekranda boş bir yere basılı tutun → Bileşenler (Widget) → Mesa\'yı sürükleyip bırakın.':
-      'Touch and hold an empty spot on the home screen → Widgets → drag and drop Mesa.',
+  'Seçtiğiniz uygulamanın bildirimi çubuktan kaldırılmaz. Bildirim orada durdukça, OneChat yeniden başlasa da (güncelleme, telefonun yeniden açılması) o sohbete yanıt ve planlı mesaj uygulamaya geçmeden gider. Aynı mesaj için iki bildirim görürsünüz; OneChat\'inki sessiz gelir.':
+      'The selected app\'s notification isn\'t removed from the status bar. As long as it stays there, replies and scheduled messages to that chat go directly, without opening the app, even if OneChat restarts (an update, a phone restart). You\'ll see two notifications for the same message; OneChat\'s arrives silently.',
+  'Ana ekranda boş bir yere basılı tutun → Bileşenler (Widget) → OneChat\'i sürükleyip bırakın.':
+      'Touch and hold an empty spot on the home screen → Widgets → drag and drop OneChat.',
   'Birleşik bildirimler': 'Unified notifications',
   'Uygulamaların ayrı bildirimleri yerine kişi fotoğraflı, yanıtlanabilen tek tip bildirim':
       'One kind of notification with the contact\'s photo that you can reply to, instead of each app\'s separate notifications',
@@ -605,8 +605,8 @@ const en = <String, String>{
       'No saved GIFs. You can search above.',
   'GIF bulunamadı.': 'No GIFs found.',
   'Telegram bağlantısı kapatılsın mı?': 'Disconnect Telegram?',
-  'Bu cihazın oturumu Telegram\'dan çıkarılır. Daha önce alınan mesajlar Mesa\'da kalır.':
-      'This device\'s session will be removed from Telegram. Messages received earlier stay in Mesa.',
+  'Bu cihazın oturumu Telegram\'dan çıkarılır. Daha önce alınan mesajlar OneChat\'te kalır.':
+      'This device\'s session will be removed from Telegram. Messages received earlier stay in OneChat.',
   'Çıkış yap': 'Log out',
   'Telegram bağlantısı': 'Telegram connection',
   'Bu derlemede Telegram uygulama kimliği yok. my.telegram.org → "API development tools" bölümünden api_id ve api_hash alınıp android/local.properties dosyasına telegram.apiId ve telegram.apiHash olarak yazılmalı, ardından uygulama yeniden derlenmeli.':
@@ -617,8 +617,8 @@ const en = <String, String>{
       'Your Telegram account is connected. New messages, including from muted groups, land in the inbox. Opening a chat also downloads its recent messages.',
   'Bu giriş adımı desteklenmiyor.': 'This sign-in step isn\'t supported.',
   'Telegram hesabınızı bağlayın': 'Connect your Telegram account',
-  'Mesa, Telegram\'ın resmi kütüphanesiyle hesabınıza doğrudan bağlanır. Böylece bildirim üretmeyen sessiz grupların mesajları da gelir.':
-      'Mesa connects directly to your account with Telegram\'s official library, so messages from muted groups that create no notifications arrive too.',
+  'OneChat, Telegram\'ın resmi kütüphanesiyle hesabınıza doğrudan bağlanır. Böylece bildirim üretmeyen sessiz grupların mesajları da gelir.':
+      'OneChat connects directly to your account with Telegram\'s official library, so messages from muted groups that create no notifications arrive too.',
   'Telegram\'a bağlan': 'Connect to Telegram',
   'Çıkış yapılıyor…': 'Logging out…',
   'Telegram\'a bağlanılıyor…': 'Connecting to Telegram…',
@@ -663,11 +663,11 @@ const en = <String, String>{
   'Mesajlar yalnızca bu telefonda saklanır; hiçbir sunucuya gönderilmez.':
       'Messages are stored only on this phone; they\'re never sent to any server.',
   'Bildirim erişimini aç': 'Turn on notification access',
-  'Mesa mesajları uygulamaların bildirimlerinden okur. Açılan listede Mesa\'yı bulup izin verin.':
-      'Mesa reads messages from apps\' notifications. Find Mesa in the list that opens and allow it.',
+  'OneChat mesajları uygulamaların bildirimlerinden okur. Açılan listede OneChat\'i bulup izin verin.':
+      'OneChat reads messages from apps\' notifications. Find OneChat in the list that opens and allow it.',
   'İzin verilemiyor mu?': 'Can\'t turn it on?',
-  'Android, mağaza dışından kurulan uygulamalarda bu izni kısıtlar. Mesa\'nın anahtarına bir kez dokunun, sonra Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver\'i seçip tekrar deneyin.':
-      'Android restricts this permission for apps installed from outside an app store. Tap Mesa\'s switch once, then open App info → ⋮ → Allow restricted settings and try again.',
+  'Android, mağaza dışından kurulan uygulamalarda bu izni kısıtlar. OneChat\'in anahtarına bir kez dokunun, sonra Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver\'i seçip tekrar deneyin.':
+      'Android restricts this permission for apps installed from outside an app store. Tap OneChat\'s switch once, then open App info → ⋮ → Allow restricted settings and try again.',
   'Uygulama bilgileri': 'App info',
   // Güvenli bağlantı (1.1)
   'Anahtar (secret)': 'Key (secret)',
@@ -724,8 +724,8 @@ const en = <String, String>{
   'Sunucu': 'Server',
   'Sunucu ve port (1–65535) gerekli.':
       'Server and port (1–65535) are required.',
-  'Telefon açılınca kendiliğinden başlasın: sistemin VPN ayarlarında Mesa için "Her zaman açık VPN"i seçin.':
-      'Start automatically when the phone turns on: choose "Always-on VPN" for Mesa in the system VPN settings.',
+  'Telefon açılınca kendiliğinden başlasın: sistemin VPN ayarlarında OneChat için "Her zaman açık VPN"i seçin.':
+      'Start automatically when the phone turns on: choose "Always-on VPN" for OneChat in the system VPN settings.',
   'Telefonun "Özel DNS" ayarı bir sunucuya sabitlenmiş; o ayar kapatılmadan şifreli DNS etkisiz kalabilir.':
       'The phone\'s "Private DNS" setting is fixed to a server; secure DNS may have no effect until that setting is turned off.',
   'Telegram proxy': 'Telegram proxy',
@@ -747,8 +747,8 @@ const en = <String, String>{
   'Ölçülüyor…': 'Measuring…',
   'Şifreli DNS': 'Secure DNS',
   'Şifreli DNS ve erişim kalkanı': 'Secure DNS and access shield',
-  'Şifreli DNS, operatörün DNS engellerini aşar ve hangi sitelere girdiğinizi operatörden gizler. IP adresinizi gizlemez; tam bir VPN değildir. DNS sorguları seçtiğiniz sağlayıcıya gider, Mesa\'nın sunucusu yoktur.':
-      'Secure DNS gets around your carrier\'s DNS blocks and hides which sites you visit from your carrier. It doesn\'t hide your IP address; it isn\'t a full VPN. DNS lookups go to the provider you choose; Mesa has no servers.',
+  'Şifreli DNS, operatörün DNS engellerini aşar ve hangi sitelere girdiğinizi operatörden gizler. IP adresinizi gizlemez; tam bir VPN değildir. DNS sorguları seçtiğiniz sağlayıcıya gider, OneChat\'in sunucusu yoktur.':
+      'Secure DNS gets around your carrier\'s DNS blocks and hides which sites you visit from your carrier. It doesn\'t hide your IP address; it isn\'t a full VPN. DNS lookups go to the provider you choose; OneChat has no servers.',
   // 2. aşama: tam VPN, odak modu, otomatik yedek, balonlar (1.2)
   '3 saat': '3 hours',
   'Acil durum': 'Emergencies',
@@ -788,8 +788,8 @@ const en = <String, String>{
       'Couldn\'t write to the folder; choose the folder again.',
   'Odak modu': 'Focus mode',
   'Odak modu açık': 'Focus mode is on',
-  'Odaktayken yalnızca VIP kişiler, "Önemli işaretle" kuralına uyan mesajlar ve acil durumlar bildirim verir. Diğer mesajlar Mesa\'da sessizce birikir; odak bitince kısa bir özet gelir.':
-      'While focusing, only VIPs, messages matching the "Mark important" rule and emergencies notify you. Other messages quietly collect in Mesa; when focus ends you get a short summary.',
+  'Odaktayken yalnızca VIP kişiler, "Önemli işaretle" kuralına uyan mesajlar ve acil durumlar bildirim verir. Diğer mesajlar OneChat\'te sessizce birikir; odak bitince kısa bir özet gelir.':
+      'While focusing, only VIPs, messages matching the "Mark important" rule and emergencies notify you. Other messages quietly collect in OneChat; when focus ends you get a short summary.',
   'Otomatik yedek': 'Automatic backup',
   'Otomatik yedek açıldı; ilk yedek şimdi alınıyor.':
       'Automatic backup is on; the first backup is being made now.',
@@ -799,8 +799,8 @@ const en = <String, String>{
       'Encrypted backups are saved regularly to the folder you choose; the newest 5 automatic backups are kept. So that it can run on its own, the password is stored on this phone, encrypted with the phone\'s secure hardware key.',
   'Seçtiğiniz klasöre düzenli, şifreli yedek':
       'Regular encrypted backups to a folder you choose',
-  'Sistemin VPN ayarlarında Mesa için "Her zaman açık VPN" ve "VPN olmadan bağlantıları engelle"yi açın.':
-      'In the system VPN settings, turn on "Always-on VPN" and "Block connections without VPN" for Mesa.',
+  'Sistemin VPN ayarlarında OneChat için "Her zaman açık VPN" ve "VPN olmadan bağlantıları engelle"yi açın.':
+      'In the system VPN settings, turn on "Always-on VPN" and "Block connections without VPN" for OneChat.',
   'Sohbet balonları': 'Chat bubbles',
   'Sohbet bulunamadı.': 'Chat not found.',
   'Sunucudan uzun süredir yanıt yok': 'No reply from the server for a while',
@@ -842,12 +842,12 @@ const en = <String, String>{
   'WhatsApp\'tan yazdığınız yanıtlar burada görünmüyor. Görünsün mü?':
       'Replies you write in WhatsApp don\'t show up here. Show them?',
   // 1.2.1: otomatik gönderim
-  'Bu servis şunları yapar:\n• WhatsApp\'ta açık sohbete gelen ve sizin yazdığınız yeni mesajlar Mesa\'daki aynı sohbete eklenir; sohbet Mesa\'da yoksa açılır.\n• WhatsApp\'ta açtığınız sohbet burada da okunmuş sayılır.\n• Mesa\'dan yazdığınız mesaj, Mesa\'dan çıkmadan WhatsApp üzerinden gönderilir.\n\nAçılan sayfada "İndirilen uygulamalar"a girip "Mesa: WhatsApp yanıtlarım"ı açın. Yalnızca WhatsApp okunur ve hiçbir şey telefondan çıkmaz.\n\nAyar soluk görünüyorsa: Uygulama bilgisi → ⋮ → Kısıtlanmış ayarlara izin ver.':
-      'This service:\n• Adds new messages in the WhatsApp chat you have open, received and written by you, to the same chat in Mesa, and starts the chat in Mesa if it isn\'t there.\n• Marks chats you open in WhatsApp as read here too.\n• Sends messages you write in Mesa through WhatsApp without leaving Mesa.\n\nOn the next page, open "Downloaded apps" and turn on "Mesa: my WhatsApp replies". Only WhatsApp is read and nothing leaves your phone.\n\nIf the setting is greyed out: App info → ⋮ → Allow restricted settings.',
-  'WhatsApp\'ta yazdıklarınız ve orada açıkken gelenler de Mesa\'da görünür; Mesa\'dan yazdıklarınız WhatsApp\'ta kendiliğinden gönderilir':
-      'What you write in WhatsApp, and what arrives while a chat is open there, shows up in Mesa too; messages you write in Mesa are sent in WhatsApp automatically',
-  'Mesajınız {name} üzerinden, Mesa\'dan çıkmadan gönderilir.':
-      'Your message is sent through {name} without leaving Mesa.',
+  'Bu servis şunları yapar:\n• WhatsApp\'ta açık sohbete gelen ve sizin yazdığınız yeni mesajlar OneChat\'teki aynı sohbete eklenir; sohbet OneChat\'te yoksa açılır.\n• WhatsApp\'ta açtığınız sohbet burada da okunmuş sayılır.\n• OneChat\'ten yazdığınız mesaj, OneChat\'ten çıkmadan WhatsApp üzerinden gönderilir.\n\nAçılan sayfada "İndirilen uygulamalar"a girip "OneChat: WhatsApp yanıtlarım"ı açın. Yalnızca WhatsApp okunur ve hiçbir şey telefondan çıkmaz.\n\nAyar soluk görünüyorsa: Uygulama bilgisi → ⋮ → Kısıtlanmış ayarlara izin ver.':
+      'This service:\n• Adds new messages in the WhatsApp chat you have open, received and written by you, to the same chat in OneChat, and starts the chat in OneChat if it isn\'t there.\n• Marks chats you open in WhatsApp as read here too.\n• Sends messages you write in OneChat through WhatsApp without leaving OneChat.\n\nOn the next page, open "Downloaded apps" and turn on "OneChat: my WhatsApp replies". Only WhatsApp is read and nothing leaves your phone.\n\nIf the setting is greyed out: App info → ⋮ → Allow restricted settings.',
+  'WhatsApp\'ta yazdıklarınız ve orada açıkken gelenler de OneChat\'te görünür; OneChat\'ten yazdıklarınız WhatsApp\'ta kendiliğinden gönderilir':
+      'What you write in WhatsApp, and what arrives while a chat is open there, shows up in OneChat too; messages you write in OneChat are sent in WhatsApp automatically',
+  'Mesajınız {name} üzerinden, OneChat\'ten çıkmadan gönderilir.':
+      'Your message is sent through {name} without leaving OneChat.',
   'Otomatik gönder': 'Auto-send',
   'WhatsApp\'ta gönderilemedi; mesajınız yazma alanında.':
       'Couldn\'t send in WhatsApp; your message is back in the box.',
@@ -882,8 +882,8 @@ const en = <String, String>{
       'No clear speech found in the voice message.',
   'WhatsApp ses klasörü seçilmedi.': 'WhatsApp\'s voice folder wasn\'t chosen.',
   'WhatsApp sesli mesajları': 'WhatsApp voice messages',
-  'WhatsApp sesli mesajları bildirime koymuyor, telefondaki kendi klasöründe saklıyor. Yazıya çevirmek için Mesa\'nın o klasörü okuması gerekiyor.\n\nAçılan sayfada "Bu klasörü kullan"a, sonra "İzin ver"e dokunun. Ses telefondan çıkmaz; yazıya çevirme telefonda yapılır.':
-      'WhatsApp doesn\'t put voice messages in its notifications; it keeps them in its own folder on the phone. To transcribe them, Mesa needs to read that folder.\n\nOn the next page, tap "Use this folder", then "Allow". The audio never leaves your phone; transcription happens on the phone.',
+  'WhatsApp sesli mesajları bildirime koymuyor, telefondaki kendi klasöründe saklıyor. Yazıya çevirmek için OneChat\'in o klasörü okuması gerekiyor.\n\nAçılan sayfada "Bu klasörü kullan"a, sonra "İzin ver"e dokunun. Ses telefondan çıkmaz; yazıya çevirme telefonda yapılır.':
+      'WhatsApp doesn\'t put voice messages in its notifications; it keeps them in its own folder on the phone. To transcribe them, OneChat needs to read that folder.\n\nOn the next page, tap "Use this folder", then "Allow". The audio never leaves your phone; transcription happens on the phone.',
   'Yazıya çevir': 'Transcribe',
   'Yazıya çevirmek için Android mikrofon izni istiyor; mikrofon kullanılmaz.':
       'Android asks for microphone permission to transcribe; the microphone isn\'t used.',
@@ -956,7 +956,7 @@ const en = <String, String>{
   'Sohbete sor': 'Ask about the chat',
   'Sohbetleri özetler, sohbete sorduğunuz soruyu yanıtlar, yanıt önerir ve yazdığınızı düzeltir. Anthropic\'in yapay zekâsı Claude ile, sizin API anahtarınızla çalışır.': 'Summarizes chats, answers your questions about a chat, suggests replies and improves what you write. It uses Anthropic\'s AI, Claude, with your own API key.',
   'Sor': 'Ask',
-  'Telefonda şifreli saklanır; Mesa\'nın yedeklerine girmez.': 'Stored encrypted on the phone; it\'s not included in Mesa\'s backups.',
+  'Telefonda şifreli saklanır; OneChat\'in yedeklerine girmez.': 'Stored encrypted on the phone; it\'s not included in OneChat\'s backups.',
   'Verileriniz ve ücret': 'Your data and cost',
   'Yalnızca siz dokununca': 'Only when you tap',
   'Yanıt öner': 'Suggest replies',
@@ -977,7 +977,7 @@ const en = <String, String>{
   'Örn. Ne zaman buluşuyorduk?': 'E.g. When were we meeting?',
   'Özet ve soruda sohbetin son mesajları, yanıt önerisinde son 30 mesaj, düzeltmede yalnızca yazdığınız metin (çeviride son 10 mesaj da) gönderen adlarıyla Anthropic\'e gider. Kendiliğinden hiçbir şey gönderilmez; asistan sizin yerinize mesaj atmaz.': 'For summaries and questions, the chat\'s recent messages; for reply suggestions, the last 30 messages; for fixes, only what you wrote (plus the last 10 messages when translating) go to Anthropic with sender names. Nothing is sent on its own, and the assistant never sends messages for you.',
   'Özetle': 'Summarize',
-  // Bilgisayardan Mesa
+  // Bilgisayardan OneChat
   '"Bağlan"a tıklayın; telefonunuzdaki bildirimde aynı kodu görüyorsanız "İzin ver"e dokunun.': 'Click "Connect"; if the notification on your phone shows the same code, tap "Allow".',
   'Aynı Wi-Fi\'deki bilgisayarın tarayıcısından okuyun ve yanıtlayın': 'Read and reply from a browser on a computer on the same Wi-Fi',
   'Açık; bilgisayar bağlanabilir': 'On; a computer can connect',
@@ -985,7 +985,7 @@ const en = <String, String>{
   'Bağlantıyı kes': 'Disconnect',
   'Bağlı bilgisayarlar': 'Connected computers',
   'Bilgisayarda açılacak adres': 'Address to open on the computer',
-  'Bilgisayardan Mesa': 'Mesa on computer',
+  'Bilgisayardan OneChat': 'OneChat on computer',
   'Bilgisayarın tarayıcısında yukarıdaki adresi açın.': 'Open the address above in the computer\'s browser.',
   'Bilgisayarınız telefonla aynı Wi-Fi\'ye bağlı olsun.': 'Make sure your computer is on the same Wi-Fi as the phone.',
   'Henüz bağlı bilgisayar yok': 'No computers connected yet',

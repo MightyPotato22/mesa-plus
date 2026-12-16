@@ -386,7 +386,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// WhatsApp sohbetinde: oradan yazılan yanıtlar Mesa'ya ekleniyor mu.
+  /// WhatsApp sohbetinde: oradan yazılan yanıtlar OneChat'e ekleniyor mu.
   Future<void> _loadOwnReplies() async {
     if (!_members.any((m) => ownReplyPackages.contains(m.packageName))) return;
     final on = await ownRepliesEnabled(widget.bridge);
@@ -408,7 +408,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Kullanıcı mesajı kaynak uygulamada gönderecek: sohbet geçmişi eksik
   /// kalmasın diye buraya da yazılır. Uygulama açılmadan önce yazılır ki
-  /// yanıt servisi hızlıca gönderip Mesa'ya döndüğünde kayıt hazır olsun.
+  /// yanıt servisi hızlıca gönderip OneChat'e döndüğünde kayıt hazır olsun.
   Future<String?> _recordHandoff(String key, String text) async {
     try {
       return await widget.bridge.recordSentViaApp(key, text);
@@ -1452,7 +1452,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         title: Text(tr('WhatsApp sesli mesajları')),
         content: Text(
           tr(
-            'WhatsApp sesli mesajları bildirime koymuyor, telefondaki kendi klasöründe saklıyor. Yazıya çevirmek için Mesa\'nın o klasörü okuması gerekiyor.\n\nAçılan sayfada "Bu klasörü kullan"a, sonra "İzin ver"e dokunun. Ses telefondan çıkmaz; yazıya çevirme telefonda yapılır.',
+            'WhatsApp sesli mesajları bildirime koymuyor, telefondaki kendi klasöründe saklıyor. Yazıya çevirmek için OneChat\'in o klasörü okuması gerekiyor.\n\nAçılan sayfada "Bu klasörü kullan"a, sonra "İzin ver"e dokunun. Ses telefondan çıkmaz; yazıya çevirme telefonda yapılır.',
           ),
         ),
         actions: [
@@ -1647,7 +1647,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       child: Text(
                         _autoSends
                             ? tr(
-                                'Mesajınız {name} üzerinden, Mesa\'dan çıkmadan gönderilir.',
+                                'Mesajınız {name} üzerinden, OneChat\'ten çıkmadan gönderilir.',
                                 {'name': app.name},
                               )
                             : tr(

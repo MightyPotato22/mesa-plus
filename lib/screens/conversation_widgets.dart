@@ -382,7 +382,7 @@ Future<bool> _confirmDelete(
       title: Text(tr('"{title}" silinsin mi?', {'title': c.title})),
       content: Text(
         tr(
-          'Sohbet ve mesajları yalnızca Mesa\'dan silinir; {name} uygulamasındaki sohbete dokunulmaz.',
+          'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.',
           {'name': MessagingApp.of(c.packageName).name},
         ),
       ),

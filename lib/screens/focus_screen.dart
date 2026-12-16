@@ -10,7 +10,7 @@ import '../ui/avatars.dart';
 import '../ui/large_title.dart';
 
 /// Odak modu: VIP kişiler, önemli mesajlar ve acil durumlar dışındaki
-/// bildirimler susar; mesajlar Mesa'da birikir, odak bitince özet gelir.
+/// bildirimler susar; mesajlar OneChat'te birikir, odak bitince özet gelir.
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key, required this.bridge});
 
@@ -240,7 +240,7 @@ class _FocusScreenState extends State<FocusScreen> {
                       leading: const Icon(Icons.info_outline_rounded),
                       subtitle: Text(
                         tr(
-                          'Odaktayken yalnızca VIP kişiler, "Önemli işaretle" kuralına uyan mesajlar ve acil durumlar bildirim verir. Diğer mesajlar Mesa\'da sessizce birikir; odak bitince kısa bir özet gelir.',
+                          'Odaktayken yalnızca VIP kişiler, "Önemli işaretle" kuralına uyan mesajlar ve acil durumlar bildirim verir. Diğer mesajlar OneChat\'te sessizce birikir; odak bitince kısa bir özet gelir.',
                         ),
                       ),
                     ),

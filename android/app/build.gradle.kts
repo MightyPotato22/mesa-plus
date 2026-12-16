@@ -53,8 +53,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Baslaticida ve bildirim erisimi listesinde gorunen ad (debug: "Mesa Plus Dev").
-        manifestPlaceholders["appLabel"] = "Mesa"
+        // Baslaticida ve bildirim erisimi listesinde gorunen ad (debug: "OneChat").
+        manifestPlaceholders["appLabel"] = "OneChat"
         buildConfigField("int", "TELEGRAM_API_ID", telegramApiId.toString())
         buildConfigField("String", "TELEGRAM_API_HASH", "\"$telegramApiHash\"")
     }
@@ -73,12 +73,12 @@ android {
     buildTypes {
         debug {
             // Gelistirme derlemesi telefondaki yayin surumunun yanina ayri bir
-            // uygulama ("Mesa Plus Dev") olarak kurulur. Imzalar farkli oldugu icin
+            // uygulama ("OneChat") olarak kurulur. Imzalar farkli oldugu icin
             // ayni paket adiyla kurmak, yayin surumunu kaldirip mesajlari
             // silmeyi gerektirirdi.
             applicationIdSuffix = ".plus.debug"
             versionNameSuffix = "-debug"
-            manifestPlaceholders["appLabel"] = "Mesa Plus Dev"
+            manifestPlaceholders["appLabel"] = "OneChat"
         }
         release {
             signingConfig = signingConfigs.getByName(if (publicSigning) "public" else "debug")
@@ -95,7 +95,7 @@ android {
         // yerel kitapligini bulamiyor (I/ı tuzagi). Turkce'ye ozgu testler
         // yerel ayari kendileri secer.
         // Robolectric'in TLS kitaplığı (Conscrypt) Java 17+ üzerinde java.net'e yansımayla erişir
-        // (Bilgisayardan Mesa'nın şifreli sunucu testleri).
+        // (Bilgisayardan OneChat'in şifreli sunucu testleri).
         unitTests.all {
             it.jvmArgs("-Duser.language=en", "-Duser.country=US", "--add-opens=java.base/java.net=ALL-UNNAMED")
         }

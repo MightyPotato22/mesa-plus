@@ -24,7 +24,7 @@ import androidx.core.graphics.drawable.IconCompat
 
 /**
  * Birleşik bildirimler: kaynak uygulamaların bildirimleri kaldırılır, yerine
- * sohbet başına tek bir Mesa bildirimi gösterilir (son mesajlar,
+ * sohbet başına tek bir OneChat bildirimi gösterilir (son mesajlar,
  * profil fotoğrafı, uygulama adı ve rengi, doğrudan yanıt, okundu).
  *
  * Kendi paketimiz desteklenenler listesinde olmadığı için bildirim
@@ -60,7 +60,7 @@ object UnifiedNotifier {
             .build()
 
     /**
-     * Kullanıcının şu an Mesa'da açık tuttuğu sohbetler (bildirim
+     * Kullanıcının şu an OneChat'te açık tuttuğu sohbetler (bildirim
      * gösterilmez). Kişi ekranında kişinin tüm sohbetleri.
      */
     @Volatile
@@ -82,7 +82,7 @@ object UnifiedNotifier {
         }
         if (key in activeConversations) return
         // Odak modu: VIP, önemli ve acil durum dışındaki yeni mesajlar bildirim vermez
-        // (Mesa'da kalır, odak bitince özet bildirimi çıkar).
+        // (OneChat'te kalır, odak bitince özet bildirimi çıkar).
         if (alert && Focus.shouldSilence(context, key, important)) return
         val store = Hub.store(context)
         val info = store.conversation(key) ?: return
@@ -203,7 +203,7 @@ object UnifiedNotifier {
      * Android 11+ "Görüşmeler" bölümü: bildirim uzun ömürlü bir konuşma
      * kısayoluna bağlanınca kişi fotoğrafı büyük, yanıt alanı öne çıkmış
      * gösterilir (WhatsApp/Telegram bildirimleri gibi). Kısayol açılınca
-     * Mesa'da o sohbet açılır. Yayınlanamazsa bildirim yine çıkar.
+     * OneChat'te o sohbet açılır. Yayınlanamazsa bildirim yine çıkar.
      */
     private fun conversationShortcut(
         context: Context,
@@ -341,7 +341,7 @@ object UnifiedNotifier {
     private fun showSummary(context: Context, manager: NotificationManagerCompat) {
         val summary = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Mesa")
+            .setContentTitle("OneChat")
             .setGroup(GROUP)
             .setGroupSummary(true)
             .setSilent(true)

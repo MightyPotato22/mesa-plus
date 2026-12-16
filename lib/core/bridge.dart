@@ -157,7 +157,7 @@ class CoreBridge {
   Future<bool> ownRepliesEnabled() async =>
       await _channel.invokeMethod<bool>('ownRepliesEnabled') ?? false;
 
-  /// Mesa'nın WhatsApp'a verdiği mesajı yanıt servisi gönderebildi mi:
+  /// OneChat'in WhatsApp'a verdiği mesajı yanıt servisi gönderebildi mi:
   /// "sent", "failed" ya da servis devrede değilse null (bir kez sorulur).
   Future<String?> autoSendResult(String key) =>
       _channel.invokeMethod<String>('autoSendResult', {'key': key});
@@ -176,7 +176,7 @@ class CoreBridge {
     return (m?['text'] as String?, m?['error'] as String?);
   }
 
-  // ---- Bilgisayardan Mesa ----
+  // ---- Bilgisayardan OneChat ----
 
   Future<DesktopStatus> desktopStatus() async => DesktopStatus.fromMap(
     await _channel.invokeMapMethod<String, Object?>('desktopStatus') ??
@@ -656,7 +656,7 @@ class CoreBridge {
   Future<void> markRead(String key) =>
       _channel.invokeMethod<void>('markRead', {'key': key});
 
-  /// Sohbeti yalnızca Mesa'dan siler; kaynak uygulamaya dokunmaz.
+  /// Sohbeti yalnızca OneChat'ten siler; kaynak uygulamaya dokunmaz.
   Future<void> deleteConversation(String key) =>
       _channel.invokeMethod<void>('deleteConversation', {'key': key});
 

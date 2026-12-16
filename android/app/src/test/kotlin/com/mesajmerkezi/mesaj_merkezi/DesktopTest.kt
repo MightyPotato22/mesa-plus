@@ -23,7 +23,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 
-/** Bilgisayardan Mesa: sertifika, şifreli bağlantı, eşleştirme ve yetki. */
+/** Bilgisayardan OneChat: sertifika, şifreli bağlantı, eşleştirme ve yetki. */
 @RunWith(RobolectricTestRunner::class)
 class DesktopTest {
 
@@ -57,7 +57,7 @@ class DesktopTest {
         cert.checkValidity()
         cert.verify(cert.publicKey)
         assertEquals("SHA256withECDSA", cert.sigAlgName)
-        assertTrue(cert.subjectX500Principal.name.contains("CN=Mesa"))
+        assertTrue(cert.subjectX500Principal.name.contains("CN=OneChat"))
         assertEquals(-1, cert.basicConstraints)
         assertTrue(cert.extendedKeyUsage.contains("1.3.6.1.5.5.7.3.1"))
         val days = (cert.notAfter.time - System.currentTimeMillis()) / 86_400_000L

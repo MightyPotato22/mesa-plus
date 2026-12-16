@@ -1,19 +1,19 @@
-// Bilgisayardan Mesa: tarayıcı tarafı. Telefondaki Mesa'nın yerel HTTPS
+// Bilgisayardan OneChat: tarayıcı tarafı. Telefondaki OneChat'in yerel HTTPS
 // sunucusuyla konuşur; oturum anahtarı yalnızca bu tarayıcıda saklanır.
 'use strict';
 
 (() => {
   const STRINGS = {
     tr: {
-      title: 'Bilgisayardan Mesa',
-      intro: "Telefonunuzdaki Mesa'ya bağlanmak için Bağlan'a tıklayın; telefonunuzda bir bildirim çıkacak.",
+      title: 'Bilgisayardan OneChat',
+      intro: "Telefonunuzdaki OneChat'e bağlanmak için Bağlan'a tıklayın; telefonunuzda bir bildirim çıkacak.",
       connect: 'Bağlan',
       note: 'Bağlantı şifrelidir ve internete çıkmaz: mesajlar yalnızca telefonla bu bilgisayar arasında gider.',
       waiting: 'Telefonunuzdaki bildirimde bu kodu görüyorsanız "İzin ver"e dokunun.',
       denied: 'Bağlantı telefondan reddedildi.',
       expired: 'Süre doldu; yeniden deneyin.',
       busy: 'Çok sık denendi; biraz bekleyip yeniden deneyin.',
-      offline: "Telefona ulaşılamıyor. Mesa'da Bilgisayardan Mesa açık mı, bilgisayar aynı Wi-Fi'de mi?",
+      offline: "Telefona ulaşılamıyor. OneChat'te Bilgisayardan OneChat açık mı, bilgisayar aynı Wi-Fi'de mi?",
       retry: 'Yeniden dene',
       search: 'Sohbet ara',
       logout: 'Çıkış yap',
@@ -32,15 +32,15 @@
       back: 'Geri',
     },
     en: {
-      title: 'Mesa on computer',
-      intro: 'Click Connect to link this browser to Mesa on your phone; a notification will appear on your phone.',
+      title: 'OneChat on computer',
+      intro: 'Click Connect to link this browser to OneChat on your phone; a notification will appear on your phone.',
       connect: 'Connect',
       note: 'The connection is encrypted and never goes to the internet: messages only travel between your phone and this computer.',
       waiting: "If your phone's notification shows this code, tap \"Allow\".",
       denied: 'The connection was denied on the phone.',
       expired: 'Time ran out; try again.',
       busy: 'Too many attempts; wait a moment and try again.',
-      offline: "Can't reach the phone. Is Mesa on computer turned on in Mesa, and is this computer on the same Wi-Fi?",
+      offline: "Can't reach the phone. Is OneChat on computer turned on in OneChat, and is this computer on the same Wi-Fi?",
       retry: 'Try again',
       search: 'Search chats',
       logout: 'Sign out',
@@ -59,15 +59,15 @@
       back: 'Back',
     },
     es: {
-      title: 'Mesa en el ordenador',
-      intro: 'Haz clic en Conectar para vincular este navegador con Mesa en tu teléfono; aparecerá una notificación en el teléfono.',
+      title: 'OneChat en el ordenador',
+      intro: 'Haz clic en Conectar para vincular este navegador con OneChat en tu teléfono; aparecerá una notificación en el teléfono.',
       connect: 'Conectar',
       note: 'La conexión está cifrada y no sale a internet: los mensajes solo viajan entre tu teléfono y este ordenador.',
       waiting: 'Si la notificación del teléfono muestra este código, toca "Permitir".',
       denied: 'La conexión se rechazó en el teléfono.',
       expired: 'Se acabó el tiempo; inténtalo de nuevo.',
       busy: 'Demasiados intentos; espera un momento e inténtalo de nuevo.',
-      offline: 'No se puede conectar con el teléfono. ¿Está activado Mesa en el ordenador en Mesa y está este ordenador en la misma Wi-Fi?',
+      offline: 'No se puede conectar con el teléfono. ¿Está activado OneChat en el ordenador en OneChat y está este ordenador en la misma Wi-Fi?',
       retry: 'Reintentar',
       search: 'Buscar chats',
       logout: 'Cerrar sesión',
@@ -86,15 +86,15 @@
       back: 'Atrás',
     },
     pt: {
-      title: 'Mesa no computador',
-      intro: 'Clique em Conectar para vincular este navegador ao Mesa no seu telefone; uma notificação aparecerá no telefone.',
+      title: 'OneChat no computador',
+      intro: 'Clique em Conectar para vincular este navegador ao OneChat no seu telefone; uma notificação aparecerá no telefone.',
       connect: 'Conectar',
       note: 'A conexão é criptografada e não passa pela internet: as mensagens só trafegam entre seu telefone e este computador.',
       waiting: 'Se a notificação do telefone mostrar este código, toque em "Permitir".',
       denied: 'A conexão foi recusada no telefone.',
       expired: 'O tempo acabou; tente de novo.',
       busy: 'Tentativas demais; aguarde um pouco e tente de novo.',
-      offline: 'Não foi possível alcançar o telefone. O Mesa no computador está ativado no Mesa e este computador está na mesma Wi-Fi?',
+      offline: 'Não foi possível alcançar o telefone. O OneChat no computador está ativado no OneChat e este computador está na mesma Wi-Fi?',
       retry: 'Tentar de novo',
       search: 'Buscar conversas',
       logout: 'Sair',
@@ -113,15 +113,15 @@
       back: 'Voltar',
     },
     de: {
-      title: 'Mesa am Computer',
-      intro: 'Klicke auf Verbinden, um diesen Browser mit Mesa auf deinem Telefon zu verbinden; auf dem Telefon erscheint eine Benachrichtigung.',
+      title: 'OneChat am Computer',
+      intro: 'Klicke auf Verbinden, um diesen Browser mit OneChat auf deinem Telefon zu verbinden; auf dem Telefon erscheint eine Benachrichtigung.',
       connect: 'Verbinden',
       note: 'Die Verbindung ist verschlüsselt und läuft nicht übers Internet: Nachrichten gehen nur zwischen deinem Telefon und diesem Computer hin und her.',
       waiting: 'Wenn die Benachrichtigung auf dem Telefon diesen Code zeigt, tippe auf „Zulassen“.',
       denied: 'Die Verbindung wurde auf dem Telefon abgelehnt.',
       expired: 'Die Zeit ist abgelaufen; versuche es erneut.',
       busy: 'Zu viele Versuche; warte kurz und versuche es erneut.',
-      offline: 'Das Telefon ist nicht erreichbar. Ist „Mesa am Computer“ in Mesa eingeschaltet und ist dieser Computer im selben WLAN?',
+      offline: 'Das Telefon ist nicht erreichbar. Ist „OneChat am Computer“ in OneChat eingeschaltet und ist dieser Computer im selben WLAN?',
       retry: 'Erneut versuchen',
       search: 'Chats durchsuchen',
       logout: 'Abmelden',
@@ -140,15 +140,15 @@
       back: 'Zurück',
     },
     fr: {
-      title: "Mesa sur l'ordinateur",
-      intro: 'Cliquez sur Connecter pour relier ce navigateur à Mesa sur votre téléphone ; une notification apparaîtra sur le téléphone.',
+      title: "OneChat sur l'ordinateur",
+      intro: 'Cliquez sur Connecter pour relier ce navigateur à OneChat sur votre téléphone ; une notification apparaîtra sur le téléphone.',
       connect: 'Connecter',
       note: "La connexion est chiffrée et ne passe pas par Internet : les messages ne circulent qu'entre votre téléphone et cet ordinateur.",
       waiting: 'Si la notification du téléphone affiche ce code, touchez « Autoriser ».',
       denied: 'La connexion a été refusée sur le téléphone.',
       expired: 'Le délai est écoulé ; réessayez.',
       busy: 'Trop de tentatives ; patientez un peu et réessayez.',
-      offline: "Impossible de joindre le téléphone. « Mesa sur l'ordinateur » est-il activé dans Mesa et cet ordinateur est-il sur le même Wi-Fi ?",
+      offline: "Impossible de joindre le téléphone. « OneChat sur l'ordinateur » est-il activé dans OneChat et cet ordinateur est-il sur le même Wi-Fi ?",
       retry: 'Réessayer',
       search: 'Rechercher des discussions',
       logout: 'Se déconnecter',
@@ -167,15 +167,15 @@
       back: 'Retour',
     },
     ar: {
-      title: 'Mesa على الكمبيوتر',
-      intro: 'انقر على اتصال لربط هذا المتصفح بتطبيق Mesa على هاتفك؛ سيظهر إشعار على الهاتف.',
+      title: 'OneChat على الكمبيوتر',
+      intro: 'انقر على اتصال لربط هذا المتصفح بتطبيق OneChat على هاتفك؛ سيظهر إشعار على الهاتف.',
       connect: 'اتصال',
       note: 'الاتصال مشفّر ولا يمر عبر الإنترنت: تنتقل الرسائل بين هاتفك وهذا الكمبيوتر فقط.',
       waiting: 'إذا ظهر هذا الرمز في إشعار الهاتف، فالمس "سماح".',
       denied: 'رُفض الاتصال على الهاتف.',
       expired: 'انتهت المهلة؛ حاول مجددًا.',
       busy: 'محاولات كثيرة جدًا؛ انتظر قليلًا ثم حاول مجددًا.',
-      offline: 'تعذّر الوصول إلى الهاتف. هل ميزة Mesa على الكمبيوتر مفعّلة في Mesa، وهل هذا الكمبيوتر على شبكة Wi-Fi نفسها؟',
+      offline: 'تعذّر الوصول إلى الهاتف. هل ميزة OneChat على الكمبيوتر مفعّلة في OneChat، وهل هذا الكمبيوتر على شبكة Wi-Fi نفسها؟',
       retry: 'أعد المحاولة',
       search: 'ابحث في المحادثات',
       logout: 'تسجيل الخروج',
@@ -194,15 +194,15 @@
       back: 'رجوع',
     },
     ru: {
-      title: 'Mesa на компьютере',
-      intro: 'Нажмите «Подключить», чтобы связать этот браузер с Mesa на телефоне; на телефоне появится уведомление.',
+      title: 'OneChat на компьютере',
+      intro: 'Нажмите «Подключить», чтобы связать этот браузер с OneChat на телефоне; на телефоне появится уведомление.',
       connect: 'Подключить',
       note: 'Соединение зашифровано и не идёт через интернет: сообщения передаются только между вашим телефоном и этим компьютером.',
       waiting: 'Если в уведомлении на телефоне этот же код, нажмите «Разрешить».',
       denied: 'Подключение отклонено на телефоне.',
       expired: 'Время вышло; попробуйте снова.',
       busy: 'Слишком много попыток; подождите немного и попробуйте снова.',
-      offline: 'Не удаётся связаться с телефоном. Включена ли функция «Mesa на компьютере» в Mesa и подключён ли компьютер к той же сети Wi-Fi?',
+      offline: 'Не удаётся связаться с телефоном. Включена ли функция «OneChat на компьютере» в OneChat и подключён ли компьютер к той же сети Wi-Fi?',
       retry: 'Повторить',
       search: 'Поиск чатов',
       logout: 'Выйти',
@@ -249,7 +249,7 @@
   function applyTexts() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = 'Mesa';
+    document.title = 'OneChat';
     document.querySelectorAll('[data-t]').forEach((node) => {
       node.textContent = t(node.dataset.t);
     });
@@ -504,7 +504,7 @@
       list.append(item);
     }
     const total = conversations.reduce((sum, c) => sum + (c.unread || 0), 0);
-    document.title = total ? '(' + total + ') Mesa' : 'Mesa';
+    document.title = total ? '(' + total + ') OneChat' : 'OneChat';
   }
 
   // ---- Sohbet ----
