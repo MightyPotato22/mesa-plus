@@ -234,21 +234,15 @@ const pt = <String, String>{
   'Sonra hatırlat': 'Lembrar mais tarde',
   'Arşivden çıkar': 'Desarquivar',
   'Arşivle': 'Arquivar',
-  'Kişiyle birleştir': 'Juntar com pessoa',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'A conversa desta pessoa em outro app, em um só lugar',
   '{name} kişisinden ayır': 'Separar de {name}',
   'Kişi': 'Pessoa',
   'Ne zaman hatırlatılsın?': 'Quando devemos lembrar você?',
   '⏰ {when} hatırlatılacak': '⏰ Você será lembrado {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target}: as conversas de {name} e {name2} foram juntadas',
   '"{title}" silinsin mi?': 'Excluir "{title}"?',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'A conversa e as mensagens são excluídas só do OneChat; a conversa no {name} não é alterada.',
-  '{title} ile birleştir': 'Juntar com {title}',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'Escolha a conversa desta pessoa em outro app. As mensagens aparecem em um só lugar; você pode separá-las quando quiser.',
   'Ara': 'Pesquisar',
   'Adını değiştir': 'Renomear',
   '{name} sohbetini ayır': 'Separar a conversa de {name}',
@@ -1071,6 +1065,11 @@ const pt = <String, String>{
   'Arama kaydı': 'Registro de chamada',
   'Sesli posta': 'Correio de voz',
   'Kişi adlarını göster': 'Mostrar nomes dos contatos',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'Você precisa de pelo menos duas conversas individuais separadas na caixa de entrada para unir.',
+  'Sohbetleri birleştir': 'Unir conversas',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'Escolha conversas da mesma pessoa. Você pode separá-las depois.',
+  'Ad veya uygulama ara': 'Buscar por nome ou app',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'Não foi possível unir. Verifique as conversas arquivadas ou adiadas e tente novamente.',
   'Sohbetleri içe aktar': 'Importar conversas',
   'Desteklenen sohbet bulunamadı.': 'Nenhuma conversa compatível.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Escolha conversas individuais para revisar antes de salvar.',

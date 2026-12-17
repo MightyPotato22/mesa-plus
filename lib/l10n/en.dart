@@ -230,21 +230,15 @@ const en = <String, String>{
   'Sonra hatırlat': 'Remind me later',
   'Arşivden çıkar': 'Unarchive',
   'Arşivle': 'Archive',
-  'Kişiyle birleştir': 'Merge with person',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'This person\'s chat in another app, in one place',
   '{name} kişisinden ayır': 'Separate from {name}',
   'Kişi': 'Person',
   'Ne zaman hatırlatılsın?': 'When should we remind you?',
   '⏰ {when} hatırlatılacak': '⏰ You\'ll be reminded {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target}: {name} and {name2} chats merged',
   '"{title}" silinsin mi?': 'Delete "{title}"?',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'The chat and its messages are deleted only from OneChat; the chat in {name} is not touched.',
-  '{title} ile birleştir': 'Merge with {title}',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'Choose this person\'s chat in another app. The messages will appear in one place; you can separate them at any time.',
   'Ara': 'Search',
   'Adını değiştir': 'Rename',
   '{name} sohbetini ayır': 'Separate the {name} chat',
@@ -1058,6 +1052,11 @@ const en = <String, String>{
   'Arama kaydı': 'Call record',
   'Sesli posta': 'Voicemail',
   'Kişi adlarını göster': 'Show contact names',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'You need at least two separate direct chats in your inbox to merge them.',
+  'Sohbetleri birleştir': 'Merge chats',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'Select chats that belong to one person. You can separate them later.',
+  'Ad veya uygulama ara': 'Search by name or app',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'Couldn’t merge chats. Check for archived or snoozed chats and try again.',
   'Sohbetleri içe aktar': 'Import chats',
   'Desteklenen sohbet bulunamadı.': 'No supported chats found.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Choose direct chats to review before saving.',

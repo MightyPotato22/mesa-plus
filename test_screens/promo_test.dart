@@ -29,6 +29,7 @@ import 'package:mesaj_merkezi/core/telegram.dart';
 import 'package:mesaj_merkezi/core/web_services.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'package:mesaj_merkezi/screens/chat_screen.dart';
+import 'package:mesaj_merkezi/screens/merge_chats_screen.dart';
 import 'package:mesaj_merkezi/screens/home_screen.dart';
 import 'package:mesaj_merkezi/screens/summary_screen.dart';
 import 'package:mesaj_merkezi/ui/theme.dart';
@@ -274,6 +275,20 @@ class _DemoWeb implements WebBridge {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _MergeDemo extends _DemoBridge {
+  final accounts = [
+    _c('Emma Wilson', 'com.whatsapp', '', _ago(minutes: 1)),
+    _c('Emma Wilson', 'com.facebook.orca', '', _ago(minutes: 2)),
+    _c('emma.wilson', 'com.instagram.android', '', _ago(minutes: 3)),
+    _c('Em Wilson', 'org.telegram.messenger', '', _ago(minutes: 4)),
+    _c('em.draws', 'com.discord', '', _ago(minutes: 5)),
+    ..._inbox.skip(3),
+  ];
+  @override
+  Future<List<Conversation>> conversations({bool archived = false}) async =>
+      archived ? const [] : accounts;
 }
 
 class _DemoBridge implements CoreBridge {
@@ -962,6 +977,25 @@ void main() {
         await tester.pumpAndSettle();
       },
     );
+    for (final review in [false, true]) {
+      final demo = _MergeDemo();
+      await _shoot(
+        tester,
+        review ? 'merge_review' : 'merge_chats',
+        MergeChatsScreen(bridge: demo, anchor: demo.accounts.first),
+        dark: true,
+        after: () async {
+          for (final c in demo.accounts.skip(1).take(4)) {
+            await tester.tap(find.byKey(ValueKey('merge-${c.key}')));
+            await tester.pumpAndSettle();
+          }
+          if (review) {
+            await tester.tap(find.text("${tr('Devam')} (5)"));
+            await tester.pumpAndSettle();
+          }
+        },
+      );
+    }
     for (final dark in [false, true]) {
       await _shoot(
         tester,

@@ -1,3 +1,4 @@
+import 'merge_chats_screen.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -221,16 +222,11 @@ enum _ConversationAction {
 }
 
 /// Uzun basınca açılan işlem menüsü. Sohbette değişiklik yapıldıysa true.
-/// [others]: "Kişiyle birleştir" için seçilebilecek diğer sohbetler.
 Future<bool> showConversationActions(
   BuildContext context,
   CoreBridge bridge,
-  Conversation c, {
-  List<Conversation> others = const [],
-}) async {
-  final mergeable = c.isGroup
-      ? const <Conversation>[]
-      : _mergeCandidates(c, others);
+  Conversation c,
+) async {
   final app = MessagingApp.of(c.packageName);
   final action = await showModalBottomSheet<_ConversationAction>(
     context: context,
@@ -269,10 +265,10 @@ Future<bool> showConversationActions(
             title: Text(c.archived ? tr('Arşivden çıkar') : tr('Arşivle')),
             onTap: () => Navigator.of(context).pop(_ConversationAction.archive),
           ),
-          if (mergeable.isNotEmpty)
+          if (!c.isGroup && !c.archived)
             ListTile(
               leading: const Icon(Icons.people_alt_outlined),
-              title: Text(tr('Kişiyle birleştir')),
+              title: Text(tr('Sohbetleri birleştir')),
               subtitle: Text(
                 tr('Aynı kişinin başka uygulamadaki sohbetiyle tek yerde'),
               ),
@@ -340,26 +336,7 @@ Future<bool> showConversationActions(
       }
       return true;
     case _ConversationAction.merge:
-      final target = await _pickMergeTarget(context, c, mergeable);
-      if (target == null) return false;
-      await bridge.mergePeople([
-        c.key,
-        target.key,
-      ], name: personNameFor(c, target));
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              tr('{target}: {name} ve {name2} sohbetleri birleşti', {
-                'target': personNameFor(c, target),
-                'name': MessagingApp.of(c.packageName).name,
-                'name2': MessagingApp.of(target.packageName).name,
-              }),
-            ),
-          ),
-        );
-      }
-      return true;
+      return await showMergeChats(context, bridge, anchor: c) != null;
     case _ConversationAction.unmerge:
       await bridge.unmergePerson(c.key);
       return true;
@@ -403,129 +380,7 @@ Future<bool> _confirmDelete(
   return true;
 }
 
-/// Birleştirilebilecek sohbetler: grup olmayan, aynı kişide olmayan;
-/// adı benzeyenler önce, sonra en yeni.
-List<Conversation> _mergeCandidates(Conversation c, List<Conversation> all) {
-  final name = nameKey(c.title);
-  final list = all
-      .where(
-        (o) =>
-            o.key != c.key &&
-            !o.isGroup &&
-            (c.personId == null || o.personId != c.personId),
-      )
-      .toList();
-  int score(Conversation o) => nameKey(o.title) == name ? 0 : 1;
-  list.sort((a, b) {
-    final s = score(a).compareTo(score(b));
-    return s != 0 ? s : b.lastTime.compareTo(a.lastTime);
-  });
-  return list;
-}
-
-/// Birleştirilecek sohbeti seçtirir (aramalı liste).
-Future<Conversation?> _pickMergeTarget(
-  BuildContext context,
-  Conversation c,
-  List<Conversation> candidates,
-) => showModalBottomSheet<Conversation>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (_) => _MergePicker(conversation: c, candidates: candidates),
-);
-
-class _MergePicker extends StatefulWidget {
-  const _MergePicker({required this.conversation, required this.candidates});
-
-  final Conversation conversation;
-  final List<Conversation> candidates;
-
-  @override
-  State<_MergePicker> createState() => _MergePickerState();
-}
-
-class _MergePickerState extends State<_MergePicker> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final query = nameKey(_query);
-    final shown = query.isEmpty
-        ? widget.candidates
-        : widget.candidates
-              .where((o) => nameKey(o.title).contains(query))
-              .toList();
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.7,
-      maxChildSize: 0.95,
-      builder: (context, controller) => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Text(
-              tr('{title} ile birleştir', {'title': widget.conversation.title}),
-              style: theme.textTheme.titleLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(
-              tr(
-                'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.',
-              ),
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              decoration: InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
-                hintText: tr('Ara'),
-                isDense: true,
-              ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              controller: controller,
-              itemCount: shown.length,
-              itemBuilder: (context, i) {
-                final o = shown[i];
-                final app = MessagingApp.of(o.packageName).name;
-                return ListTile(
-                  leading: ConversationAvatar(
-                    title: o.title,
-                    packageName: o.packageName,
-                    avatarPath: o.avatarPath,
-                    size: 40,
-                  ),
-                  title: Text(
-                    o.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    o.personName == null ? app : '$app · ${o.personName}',
-                  ),
-                  onTap: () => Navigator.of(context).pop(o),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _PersonAction { rename, pin, snooze, archive }
+enum _PersonAction { merge, rename, pin, snooze, archive }
 
 /// Kişi satırına uzun basınca: ad, sabitleme, hatırlatma, arşiv ve
 /// sohbetleri ayırma. Değişiklik yapıldıysa true.
@@ -557,6 +412,11 @@ Future<bool> showPersonActions(
             ),
           ),
           const Divider(height: 8),
+          ListTile(
+            leading: const Icon(Icons.people_alt_outlined),
+            title: Text(tr('Sohbetleri birleştir')),
+            onTap: () => Navigator.of(context).pop(_PersonAction.merge),
+          ),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: Text(tr('Adını değiştir')),
@@ -607,6 +467,9 @@ Future<bool> showPersonActions(
     case Conversation member:
       await bridge.unmergePerson(member.key);
       return true;
+    case _PersonAction.merge:
+      return await showMergeChats(context, bridge, anchor: person.latest) !=
+          null;
     case _PersonAction.rename:
       final id = person.personId;
       if (id == null) return false;

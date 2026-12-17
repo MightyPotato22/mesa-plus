@@ -193,6 +193,40 @@ class MessageStoreTest {
         assertTrue(store.personSuggestions().none { setOf(it["a"], it["b"]) == setOf(ayseKey, igKey) })
     }
 
+    @Test fun mergeFiveRoutesThenSeparatePreservesMessagesAndNewArrivals() {
+        val packages = listOf(wa, "com.facebook.orca", "com.instagram.android", "com.discord", "org.telegram.messenger")
+        val keys = packages.mapIndexed { i, pkg ->
+            val key = "$pkg|Alex$i"
+            store.ingest(conv(msg("hello", t0 + i), key = key, title = "Alex$i", pkg = pkg))
+            key
+        }
+        store.mergePeople(keys.take(2), "Alex")
+        store.mergePeople(keys.drop(2), "A")
+        val person = store.mergePeople(keys, "Alex Stone")
+        store.ingest(conv(msg("new", t0 + 100), key = keys[1], title = "Alex1", pkg = packages[1]))
+        assertEquals(5, store.conversations().size)
+        assertTrue(store.conversations().all { it["personId"] == person && it["personName"] == "Alex Stone" })
+        assertEquals(6, store.messageCount())
+        store.unmergePerson(keys[1])
+        assertEquals(listOf("hello", "new"), texts(keys[1]))
+        assertEquals(4, store.conversations().count { it["personId"] == person })
+        assertNull(store.conversations().single { it["key"] == keys[1] }["personId"])
+    }
+
+    @Test fun rejectPartialOrUnavailableMergeWithoutChangingMembership() {
+        for (key in listOf("a", "b", "c", "group", "hidden")) {
+            store.ingest(conv(msg("hi", t0), key = key, title = key).copy(isGroup = key == "group"))
+        }
+        store.setArchived("hidden", true)
+        val person = store.mergePeople(listOf("a", "b"), "Existing")
+        for (keys in listOf(listOf("a", "c"), listOf("c", "c"), listOf("c", "missing"),
+            listOf("c", "group"), listOf("c", "hidden"))) {
+            assertTrue(runCatching { store.mergePeople(keys, "Changed") }.isFailure)
+        }
+        assertEquals(2, store.conversations().count { it["personId"] == person && it["personName"] == "Existing" })
+        assertNull(store.conversations().single { it["key"] == "c" }["personId"])
+    }
+
     @Test
     fun `ayni ad farkli uygulamada onerilir, silinen sohbet kisiyi dagitir`() {
         val tgKey = "tg-7"

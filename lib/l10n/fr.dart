@@ -235,21 +235,15 @@ const fr = <String, String>{
   'Sonra hatırlat': 'Me le rappeler plus tard',
   'Arşivden çıkar': 'Désarchiver',
   'Arşivle': 'Archiver',
-  'Kişiyle birleştir': 'Fusionner avec une personne',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'La discussion de cette personne dans une autre appli, au même endroit',
   '{name} kişisinden ayır': 'Séparer de {name}',
   'Kişi': 'Personne',
   'Ne zaman hatırlatılsın?': 'Quand vous le rappeler ?',
   '⏰ {when} hatırlatılacak': '⏰ Rappel {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target} : discussions {name} et {name2} fusionnées',
   '"{title}" silinsin mi?': 'Supprimer « {title} » ?',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'La discussion et ses messages sont supprimés uniquement de OneChat ; la discussion dans {name} n\'est pas touchée.',
-  '{title} ile birleştir': 'Fusionner avec {title}',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'Choisissez la discussion de cette personne dans une autre appli. Les messages apparaîtront au même endroit ; vous pourrez les séparer à tout moment.',
   'Ara': 'Rechercher',
   'Adını değiştir': 'Renommer',
   '{name} sohbetini ayır': 'Séparer la discussion {name}',
@@ -1080,6 +1074,11 @@ const fr = <String, String>{
   'Arama kaydı': 'Fiche d’appel',
   'Sesli posta': 'Messagerie vocale',
   'Kişi adlarını göster': 'Afficher les noms des contacts',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'Il faut au moins deux discussions individuelles distinctes dans votre boîte de réception pour les fusionner.',
+  'Sohbetleri birleştir': 'Fusionner les discussions',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'Sélectionnez les discussions d’une même personne. Vous pourrez les séparer plus tard.',
+  'Ad veya uygulama ara': 'Rechercher un nom ou une appli',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'Fusion impossible. Vérifiez les discussions archivées ou reportées puis réessayez.',
   'Sohbetleri içe aktar': 'Importer des discussions',
   'Desteklenen sohbet bulunamadı.': 'Aucune discussion compatible.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Sélectionnez les discussions individuelles à vérifier avant de les enregistrer.',

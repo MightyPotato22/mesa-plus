@@ -1,3 +1,4 @@
+import 'merge_chats_screen.dart';
 import '../core/reload_queue.dart';
 import 'phone_screen.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
@@ -387,20 +388,21 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       );
     }
 
-    // "Tümü"nde aynı kişinin sohbetleri tek satır; uygulama filtresinde
-    // o uygulamanın sohbetleri tek tek.
+    // A service filter changes the initial reply route, never splits a person.
     final visible = _type == _ChatType.all
         ? _conversations
         : _conversations
               .where((c) => c.isGroup == (_type == _ChatType.groups))
               .toList();
-    final entries = _appFilter == null
-        ? groupByPerson(visible)
-        : [
-            for (final c in visible)
-              if (MessagingApp.of(c.packageName).name == _appFilter)
-                InboxEntry.single(c),
-          ];
+    final entries = groupByPerson(visible)
+        .where(
+          (entry) =>
+              _appFilter == null ||
+              entry.members.any(
+                (m) => MessagingApp.of(m.packageName).name == _appFilter,
+              ),
+        )
+        .toList();
     final byKey = {for (final c in _conversations) c.key: c};
     final suggestion = !_unfiltered
         ? null
@@ -717,6 +719,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       itemBuilder: (_) => [
         action(_InboxMenu.phone, Icons.call_outlined, tr('Telefon ve SMS')),
         action(
+          _InboxMenu.merge,
+          Icons.people_alt_outlined,
+          tr('Sohbetleri birleştir'),
+        ),
+        action(
           _InboxMenu.saved,
           Icons.bookmark_border_rounded,
           tr('Kaydedilenler'),
@@ -761,7 +768,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       ? _push(
           ChatScreen(
             bridge: widget.bridge,
-            conversation: preferredMember(entry.members),
+            conversation: _appFilter == null
+                ? preferredMember(entry.members)
+                : entry.members.firstWhere(
+                    (m) => MessagingApp.of(m.packageName).name == _appFilter,
+                  ),
             members: entry.members,
           ),
         )
@@ -770,18 +781,32 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   Future<void> _entryActions(InboxEntry entry) async {
     final changed = entry.isPerson
         ? await showPersonActions(context, widget.bridge, entry)
-        : await showConversationActions(
-            context,
-            widget.bridge,
-            entry.latest,
-            others: _conversations,
-          );
+        : await showConversationActions(context, widget.bridge, entry.latest);
     if (changed) await _load();
   }
 
   Future<void> _mergeSuggestion(Conversation a, Conversation b) async {
+    if (a.personId != null || b.personId != null) {
+      final result = await showMergeChats(
+        context,
+        widget.bridge,
+        anchor: a,
+        suggestion: b,
+      );
+      if (mounted && result != null) await _load();
+      return;
+    }
     final name = personNameFor(a, b);
-    await widget.bridge.mergePeople([a.key, b.key], name: name);
+    try {
+      await widget.bridge.mergePeople([a.key, b.key], name: name);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('Bir hata oluştu.'))));
+      await _load();
+      return;
+    }
     await _load();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -807,6 +832,14 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _onMenu(_InboxMenu item) async {
     switch (item) {
+      case _InboxMenu.merge:
+        final merged = await showMergeChats(context, widget.bridge);
+        if (!mounted || merged == null) return;
+        setState(() {
+          _type = _ChatType.all;
+          _appFilter = null;
+        });
+        await _load();
       case _InboxMenu.phone:
         await _push(PhoneScreen(bridge: widget.bridge));
       case _InboxMenu.saved:
@@ -848,6 +881,7 @@ enum _ChatType { all, groups, direct }
 
 enum _InboxMenu {
   phone,
+  merge,
   saved,
   statistics,
   services,

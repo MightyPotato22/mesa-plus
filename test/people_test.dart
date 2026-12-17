@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesaj_merkezi/core/bridge.dart';
@@ -17,12 +18,13 @@ Conversation _c(
   int? person,
   String? personName,
   bool pinned = false,
+  bool group = false,
   bool canReply = false,
 }) => Conversation(
   key: key,
   packageName: package,
   title: title,
-  isGroup: false,
+  isGroup: group,
   lastText: 'son mesaj $key',
   lastTime: DateTime(2026, 10, 11, 12, minute),
   unread: unread,
@@ -65,7 +67,7 @@ class _FakeBridge implements CoreBridge {
   final Map<String, List<Message>> messagesByKey = {};
 
   @override
-  Stream<String> get changes => const Stream.empty();
+  Stream<String> changes = const Stream.empty();
   @override
   Stream<bool> get listenerStatusChanges => const Stream.empty();
   @override
@@ -207,6 +209,153 @@ void main() {
       await tester.pumpAndSettle();
       expect(bridge.calls, contains('dismiss:${ig.key}+${wa.key}'));
       expect(find.text('Aynı kişi mi?'), findsNothing);
+    });
+  });
+
+  group('merge chats', () {
+    Future<void> tap(WidgetTester t, Finder finder) async {
+      await t.tap(finder);
+      await t.pumpAndSettle();
+    }
+
+    final wa = _c('wa', 'com.whatsapp', 'Alex Stone', canReply: true);
+    final fb = _c(
+      'fb',
+      'com.facebook.orca',
+      'Alex Stone',
+      minute: 20,
+      canReply: true,
+    );
+    final ig = _c('ig', 'com.instagram.android', 'alex.art', minute: 10);
+    final team = _c('team', 'com.discord', 'Studio group', group: true);
+
+    testWidgets(
+      'inbox selects multiple apps across searches and requires review',
+      (t) async {
+        final bridge = _FakeBridge()..inbox = [fb, ig, wa, team];
+        await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+        await t.pumpAndSettle();
+        await tap(t, find.byTooltip('Diğer'));
+        await tap(t, find.text('Sohbetleri birleştir'));
+        expect(find.text('Studio group'), findsNothing);
+        await tap(t, find.byKey(const ValueKey('merge-fb')));
+        await t.enterText(find.byType(TextField), 'instagram');
+        await t.pumpAndSettle();
+        expect(find.text('Alex Stone'), findsNothing);
+        await tap(t, find.text('alex.art'));
+        await tap(t, find.byTooltip('Temizle'));
+        await tap(t, find.byKey(const ValueKey('merge-wa')));
+        await tap(t, find.text('Devam (3)'));
+        expect(bridge.calls.where((c) => c.startsWith('merge:')), isEmpty);
+        await tap(t, find.text('Vazgeç'));
+        expect(bridge.calls.where((c) => c.startsWith('merge:')), isEmpty);
+        await tap(t, find.text('Devam (3)'));
+        await t.enterText(find.byType(TextFormField), 'Lex');
+        await t.pumpAndSettle();
+        await tap(t, find.text('Birleştir'));
+        expect(bridge.calls.where((c) => c.startsWith('merge:')), [
+          'merge:fb+ig+wa:Lex',
+        ]);
+        expect(find.text('Sohbetleri birleştir'), findsNothing);
+      },
+    );
+
+    testWidgets('in-chat merge keeps the original draft and reply target', (
+      t,
+    ) async {
+      final updates = StreamController<String>.broadcast();
+      addTearDown(updates.close);
+      final bridge = _FakeBridge()
+        ..inbox = [fb, ig, wa]
+        ..changes = updates.stream;
+      for (final c in bridge.inbox) {
+        bridge.messagesByKey[c.key] = [
+          Message(
+            id: c.key,
+            text: 'From ${c.key}',
+            time: c.lastTime,
+            outgoing: false,
+            sender: c.title,
+          ),
+        ];
+      }
+      await t.pumpWidget(
+        MaterialApp(
+          home: ChatScreen(bridge: bridge, conversation: wa),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'My draft');
+      await tap(t, find.byTooltip('Diğer'));
+      await tap(t, find.text('Sohbetleri birleştir'));
+      await tap(t, find.byKey(const ValueKey('merge-fb')));
+      await tap(t, find.byKey(const ValueKey('merge-ig')));
+      await tap(t, find.text('Devam (3)'));
+      await tap(t, find.text('Birleştir'));
+      expect(find.text('Yanıt: WhatsApp'), findsOneWidget);
+      expect(find.text('My draft'), findsOneWidget);
+      for (final c in bridge.inbox) {
+        expect(find.text('From ${c.key}'), findsOneWidget);
+      }
+      expect(bridge.calls, contains('activeAll:3'));
+      bridge.messagesByKey[fb.key]!.add(
+        Message(
+          id: 'live',
+          sender: fb.title,
+          text: 'New from Messenger',
+          time: DateTime(2026, 10, 12),
+          outgoing: false,
+        ),
+      );
+      updates.add(fb.key);
+      await t.pumpAndSettle();
+      expect(find.text('New from Messenger'), findsOneWidget);
+      expect(find.text('Yanıt: WhatsApp'), findsOneWidget);
+      await tap(t, find.byTooltip('Gönder (basılı tutun: zamanla)'));
+      expect(bridge.calls.where((c) => c.startsWith('reply:')), [
+        'reply:wa:My draft',
+      ]);
+    });
+
+    testWidgets(
+      'app filter opens a single merged history with the filtered reply route',
+      (t) async {
+        final bridge = _FakeBridge()..inbox = [_igYagiz, _waYagiz];
+        await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+        await t.pumpAndSettle();
+        await tap(t, find.text('WhatsApp').first);
+        await tap(t, find.text('Yağız Arda'));
+        expect(bridge.calls, contains('activeAll:2'));
+        await t.enterText(find.byType(TextField), 'hello');
+        await t.pumpAndSettle();
+        await tap(t, find.byTooltip('Gönder (basılı tutun: zamanla)'));
+        expect(bridge.calls, contains('reply:${_waYagiz.key}:hello'));
+      },
+    );
+
+    testWidgets('long press an existing person to add a third route', (
+      t,
+    ) async {
+      final bridge = _FakeBridge()..inbox = [_igYagiz, _waYagiz, fb];
+      await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+      await t.pumpAndSettle();
+      await t.longPress(find.text('Yağız Arda'));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Sohbetleri birleştir'));
+      await tap(t, find.byKey(const ValueKey('merge-fb')));
+      await tap(t, find.text('Devam (3)'));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(ListTile),
+        ),
+        findsNWidgets(3),
+      );
+      await tap(t, find.text('Birleştir'));
+      expect(
+        bridge.calls,
+        contains('merge:${_igYagiz.key}+${_waYagiz.key}+fb:Yağız Arda'),
+      );
     });
   });
 

@@ -1,3 +1,4 @@
+import 'merge_chats_screen.dart';
 import 'phone_screen.dart';
 import 'history_import_screen.dart';
 import '../core/reactions.dart';
@@ -142,19 +143,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   String get _key => _active.key;
 
-  bool get _isPerson => widget.members.length > 1;
-
-  List<Conversation> get _members =>
-      _isPerson ? widget.members : [widget.conversation];
-
-  late final Set<String> _memberKeys = {for (final m in _members) m.key};
+  late List<Conversation> _members = widget.members.length > 1
+      ? widget.members
+      : [widget.conversation];
+  bool get _isPerson => _members.length > 1;
+  late Set<String> _memberKeys = {for (final m in _members) m.key};
 
   /// Kişi ekranında: mesaj kimliği → geldiği uygulama (balonda gösterilir).
   Map<String, String> _sourceOf = const {};
 
-  String get _title => _isPerson
+  late String _title = _isPerson
       ? (widget.conversation.personName ?? widget.conversation.title)
       : widget.conversation.title;
+
+  Future<void> _mergeChats() async {
+    _inputFocus.unfocus();
+    if (_showEmoji) setState(() => _showEmoji = false);
+    final merged = await showMergeChats(
+      context,
+      widget.bridge,
+      anchor: _active,
+    );
+    if (!mounted || merged == null) return;
+    final oldKeys = _memberKeys;
+    // Keep both the draft and its original destination, even if a newer
+    // message arrived in a different app during selection.
+    setState(() {
+      _members = merged.members;
+      _title = merged.name;
+      _memberKeys = {for (final c in _members) c.key};
+      _active = _members.firstWhere((c) => c.key == _active.key);
+      _suggestions = null;
+    });
+    _setActive(_foreground);
+    for (final key in _memberKeys.difference(oldKeys)) {
+      if (isTelegramKey(key)) widget.bridge.telegramLoadHistory(key);
+    }
+    _loadOwnReplies();
+    await _load();
+  }
 
   static ReplyMode _initialMode(Conversation c) => c.key.startsWith('local:')
       ? ReplyMode.source
@@ -247,9 +274,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _changes = widget.bridge.changes.where(_memberKeys.contains).listen((_) {
-      _load();
-    });
+    _changes = widget.bridge.changes
+        .where((key) => _memberKeys.contains(key))
+        .listen((_) {
+          _load();
+        });
     _input.addListener(_onInputChanged);
     WidgetsBinding.instance.addObserver(this);
     _load();
@@ -497,6 +526,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<void> _readChat() async {
     if (!mounted) return;
     final limit = _messageLimit;
+    final members = _members;
+    final memberKeys = _memberKeys;
     Future<List<Message>> read(String key) => limit == 500
         ? widget.bridge.messages(key)
         : widget.bridge.recentMessages(key, limit);
@@ -506,13 +537,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     var sources = const <String, String>{};
     if (_isPerson) {
       // Kişinin tüm sohbetleri tek zaman çizgisinde.
-      final lists = await Future.wait(_members.map((m) => read(m.key)));
+      final lists = await Future.wait(members.map((m) => read(m.key)));
       final sourceOf = <String, String>{};
       for (final (i, list) in lists.indexed) {
         if (list.length == limit) hasEarlier = true;
         timeline.addConversation(list);
         for (final m in list) {
-          sourceOf[m.id] = _members[i].packageName;
+          sourceOf[m.id] = members[i].packageName;
         }
       }
       messages.sort((a, b) => a.time.compareTo(b.time));
@@ -522,6 +553,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       hasEarlier = rows.length == limit;
       timeline.addConversation(rows);
     }
+    if (!mounted || !identical(members, _members)) return;
     final active = _active;
     var mode = _mode;
     if (active.key.startsWith('local:')) {
@@ -539,18 +571,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     var scheduled = _scheduled;
     try {
       scheduled = [
-        for (final key in _memberKeys)
+        for (final key in memberKeys)
           ...await widget.bridge.scheduledMessages(key: key),
       ]..sort((a, b) => a.at.compareTo(b.at));
     } catch (_) {
       // Eski yerel taraf ya da test.
     }
     // Arka plandayken gelen mesaj okunmuş sayılmasın.
-    for (final key in _memberKeys) {
-      if (!mounted || !_foreground) break;
+    for (final key in memberKeys) {
+      if (!mounted || !_foreground || !identical(members, _members)) break;
       await widget.bridge.markRead(key);
     }
-    if (!mounted || limit != _messageLimit) return;
+    if (!mounted || limit != _messageLimit || !identical(members, _members)) {
+      return;
+    }
     setState(() {
       _hasEarlier = hasEarlier && limit < 5500;
       _messages = messages;
@@ -1054,6 +1088,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Mesajın geldiği sohbet (kişi ekranında o uygulamanınki).
   Conversation _memberOf(Message m) {
+    final exact = _members.where((c) => c.key == m.conversationKey).firstOrNull;
+    if (exact != null) return exact;
     final source = _sourceOf[m.id];
     if (source == null) return _active;
     return _members.firstWhere(
@@ -1064,7 +1100,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _openMedia(Message message) {
     if (message.mediaOnlyInSourceApp) {
-      _openInApp();
+      final member = _memberOf(message);
+      if (member.key == _key) {
+        _openInApp();
+      } else {
+        widget.bridge.openInSourceApp(member);
+      }
       return;
     }
     // Sohbetteki diğer fotoğraf ve videolara sağa-sola kaydırılır.
@@ -1215,6 +1256,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (choice) {
                 switch (choice) {
+                  case _ChatAction.merge:
+                    _mergeChats();
                   case _ChatAction.media:
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -1241,6 +1284,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 }
               },
               itemBuilder: (_) => [
+                if (!_active.isGroup && !_active.archived)
+                  PopupMenuItem(
+                    value: _ChatAction.merge,
+                    enabled:
+                        !_sending && _recordingSince == null && !_holdRecording,
+                    child: Text(tr('Sohbetleri birleştir')),
+                  ),
                 PopupMenuItem(
                   value: _ChatAction.media,
                   child: Text(tr('Medya')),
@@ -2843,7 +2893,7 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-enum _ChatAction { media, open, receipts }
+enum _ChatAction { media, open, receipts, merge }
 
 class _GroupSenderAvatar extends StatelessWidget {
   const _GroupSenderAvatar({required this.message});

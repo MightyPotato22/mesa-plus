@@ -233,21 +233,15 @@ const ru = <String, String>{
   'Sonra hatırlat': 'Напомнить позже',
   'Arşivden çıkar': 'Вернуть из архива',
   'Arşivle': 'В архив',
-  'Kişiyle birleştir': 'Объединить с человеком',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'Чат этого человека в другом приложении — в одном месте',
   '{name} kişisinden ayır': 'Отделить от {name}',
   'Kişi': 'Человек',
   'Ne zaman hatırlatılsın?': 'Когда напомнить?',
   '⏰ {when} hatırlatılacak': '⏰ Напомним {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target}: чаты {name} и {name2} объединены',
   '"{title}" silinsin mi?': 'Удалить «{title}»?',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'Чат и его сообщения удаляются только из OneChat; чат в {name} не затрагивается.',
-  '{title} ile birleştir': 'Объединить с {title}',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'Выберите чат этого человека в другом приложении. Сообщения будут в одном месте; разделить их можно в любой момент.',
   'Ara': 'Поиск',
   'Adını değiştir': 'Переименовать',
   '{name} sohbetini ayır': 'Отделить чат {name}',
@@ -1066,6 +1060,11 @@ const ru = <String, String>{
   'Arama kaydı': 'Запись о звонке',
   'Sesli posta': 'Голосовая почта',
   'Kişi adlarını göster': 'Показывать имена контактов',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'Для объединения нужны хотя бы два отдельных личных чата во входящих.',
+  'Sohbetleri birleştir': 'Объединить чаты',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'Выберите чаты одного человека. Их можно будет разделить.',
+  'Ad veya uygulama ara': 'Поиск по имени или приложению',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'Не удалось объединить чаты. Проверьте архив и отложенные чаты и повторите попытку.',
   'Sohbetleri içe aktar': 'Импорт чатов',
   'Desteklenen sohbet bulunamadı.': 'Нет подходящих чатов.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Выберите личные чаты для проверки перед сохранением.',

@@ -234,21 +234,15 @@ const de = <String, String>{
   'Sonra hatırlat': 'Später erinnern',
   'Arşivden çıkar': 'Aus Archiv holen',
   'Arşivle': 'Archivieren',
-  'Kişiyle birleştir': 'Mit Person zusammenführen',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'Den Chat dieser Person in einer anderen App an einem Ort',
   '{name} kişisinden ayır': 'Von {name} trennen',
   'Kişi': 'Person',
   'Ne zaman hatırlatılsın?': 'Wann sollen wir dich erinnern?',
   '⏰ {when} hatırlatılacak': '⏰ Erinnerung {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target}: Chats von {name} und {name2} zusammengeführt',
   '"{title}" silinsin mi?': '„{title}“ löschen?',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'Der Chat und seine Nachrichten werden nur aus OneChat gelöscht; der Chat in {name} bleibt unberührt.',
-  '{title} ile birleştir': 'Mit {title} zusammenführen',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'Wähle den Chat dieser Person in einer anderen App. Die Nachrichten erscheinen an einem Ort; du kannst sie jederzeit wieder trennen.',
   'Ara': 'Suchen',
   'Adını değiştir': 'Umbenennen',
   '{name} sohbetini ayır': 'Den Chat {name} trennen',
@@ -1073,6 +1067,11 @@ const de = <String, String>{
   'Arama kaydı': 'Anrufeintrag',
   'Sesli posta': 'Mailbox',
   'Kişi adlarını göster': 'Kontaktnamen anzeigen',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'Zum Zusammenführen brauchst du mindestens zwei separate Einzelchats im Posteingang.',
+  'Sohbetleri birleştir': 'Chats zusammenführen',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'Wähle die Chats einer Person aus. Du kannst sie später wieder trennen.',
+  'Ad veya uygulama ara': 'Name oder App suchen',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'Zusammenführen fehlgeschlagen. Prüfe archivierte und zurückgestellte Chats und versuche es erneut.',
   'Sohbetleri içe aktar': 'Chats importieren',
   'Desteklenen sohbet bulunamadı.': 'Keine unterstützten Chats gefunden.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Einzelchats vor dem Speichern auswählen und prüfen.',

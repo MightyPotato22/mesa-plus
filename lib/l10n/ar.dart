@@ -226,21 +226,15 @@ const ar = <String, String>{
   'Sonra hatırlat': 'ذكّرني لاحقًا',
   'Arşivden çıkar': 'إخراج من الأرشيف',
   'Arşivle': 'أرشفة',
-  'Kişiyle birleştir': 'دمج مع شخص',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'محادثة هذا الشخص في تطبيق آخر في مكان واحد',
   '{name} kişisinden ayır': 'فصل عن {name}',
   'Kişi': 'شخص',
   'Ne zaman hatırlatılsın?': 'متى نذكّرك؟',
   '⏰ {when} hatırlatılacak': '⏰ سنذكّرك {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target}: دُمجت محادثتا {name} و{name2}',
   '"{title}" silinsin mi?': 'هل تريد حذف "{title}"؟',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'تُحذف المحادثة ورسائلها من OneChat فقط؛ ولا تتأثر المحادثة في {name}.',
-  '{title} ile birleştir': 'دمج مع {title}',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'اختر محادثة هذا الشخص في تطبيق آخر. ستظهر الرسائل في مكان واحد، ويمكنك فصلها متى شئت.',
   'Ara': 'بحث',
   'Adını değiştir': 'إعادة التسمية',
   '{name} sohbetini ayır': 'فصل محادثة {name}',
@@ -1047,6 +1041,11 @@ const ar = <String, String>{
   'Arama kaydı': 'سجل المكالمة',
   'Sesli posta': 'البريد الصوتي',
   'Kişi adlarını göster': 'عرض أسماء جهات الاتصال',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'تحتاج إلى محادثتين فرديتين منفصلتين على الأقل في صندوق الوارد لدمجهما.',
+  'Sohbetleri birleştir': 'دمج المحادثات',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'حدد محادثات شخص واحد. يمكنك فصلها لاحقًا.',
+  'Ad veya uygulama ara': 'البحث بالاسم أو التطبيق',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'تعذر دمج المحادثات. راجع المحادثات المؤرشفة أو المؤجلة وحاول مجددًا.',
   'Sohbetleri içe aktar': 'استيراد المحادثات',
   'Desteklenen sohbet bulunamadı.': 'لم يتم العثور على محادثات مدعومة.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'اختر المحادثات الفردية لمراجعتها قبل الحفظ.',

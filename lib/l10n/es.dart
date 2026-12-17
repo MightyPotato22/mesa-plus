@@ -234,21 +234,15 @@ const es = <String, String>{
   'Sonra hatırlat': 'Recordármelo más tarde',
   'Arşivden çıkar': 'Desarchivar',
   'Arşivle': 'Archivar',
-  'Kişiyle birleştir': 'Unir con persona',
   'Aynı kişinin başka uygulamadaki sohbetiyle tek yerde':
       'El chat de esta persona en otra app, en un solo lugar',
   '{name} kişisinden ayır': 'Separar de {name}',
   'Kişi': 'Persona',
   'Ne zaman hatırlatılsın?': '¿Cuándo te lo recordamos?',
   '⏰ {when} hatırlatılacak': '⏰ Te lo recordaremos {when}',
-  '{target}: {name} ve {name2} sohbetleri birleşti':
-      '{target}: se unieron los chats de {name} y {name2}',
   '"{title}" silinsin mi?': '¿Eliminar "{title}"?',
   'Sohbet ve mesajları yalnızca OneChat\'ten silinir; {name} uygulamasındaki sohbete dokunulmaz.':
       'El chat y sus mensajes solo se eliminan de OneChat; el chat en {name} no se toca.',
-  '{title} ile birleştir': 'Unir con {title}',
-  'Aynı kişinin başka uygulamadaki sohbetini seçin. Mesajlar tek yerde görünür; istediğiniz zaman ayırabilirsiniz.':
-      'Elige el chat de esta persona en otra app. Los mensajes aparecerán en un solo lugar; puedes separarlos cuando quieras.',
   'Ara': 'Buscar',
   'Adını değiştir': 'Cambiar nombre',
   '{name} sohbetini ayır': 'Separar el chat de {name}',
@@ -1075,6 +1069,11 @@ const es = <String, String>{
   'Arama kaydı': 'Registro de llamada',
   'Sesli posta': 'Correo de voz',
   'Kişi adlarını göster': 'Mostrar nombres de contactos',
+  'Birleştirmek için gelen kutusunda en az iki ayrı bire bir sohbet olmalı.': 'Necesitas al menos dos chats individuales separados en tu bandeja de entrada para combinarlos.',
+  'Sohbetleri birleştir': 'Combinar chats',
+  'Aynı kişiye ait sohbetleri seçin. İstediğiniz zaman ayırabilirsiniz.': 'Elige los chats de una misma persona. Puedes separarlos después.',
+  'Ad veya uygulama ara': 'Buscar por nombre o aplicación',
+  'Sohbetler değişti veya gizli. Arşivi ve ertelenen sohbetleri kontrol edip tekrar deneyin.': 'No se pudieron combinar. Revisa los chats archivados o pospuestos e inténtalo de nuevo.',
   'Sohbetleri içe aktar': 'Importar chats',
   'Desteklenen sohbet bulunamadı.': 'No hay chats compatibles.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Elige chats individuales para revisarlos antes de guardar.',

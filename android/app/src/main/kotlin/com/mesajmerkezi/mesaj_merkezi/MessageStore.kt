@@ -1160,11 +1160,29 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
      * kişiye katılır; iki ayrı kişi birleşir. Kişinin kimliği.
      */
     fun mergePeople(keys: List<String>, name: String? = null): Long {
-        require(keys.size >= 2) { "En az iki sohbet gerekir" }
+        val reviewed = keys.toSet()
+        require(reviewed.size >= 2 && reviewed.size == keys.size)
+        require(name == null || name.isNotBlank())
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val existing = keys.mapNotNull { personIdOf(db, it) }.distinct().sorted()
+            // Validate inside the write transaction. Never silently pull in another
+            // person's hidden chats or a member added while the picker was open.
+            val existing = sortedSetOf<Long>()
+            for (key in keys) {
+                db.rawQuery(
+                    "SELECT person_id FROM conversations WHERE key=? AND is_group=0 AND archived=0 AND snoozed_until=0",
+                    arrayOf(key),
+                ).use { cursor ->
+                    require(cursor.moveToFirst())
+                    if (!cursor.isNull(0)) existing.add(cursor.getLong(0))
+                }
+            }
+            for (id in existing) {
+                db.rawQuery("SELECT key FROM conversations WHERE person_id=?", arrayOf(id.toString())).use { cursor ->
+                    while (cursor.moveToNext()) require(cursor.getString(0) in reviewed)
+                }
+            }
             val target = existing.firstOrNull() ?: db.insertOrThrow(
                 "people",
                 null,
