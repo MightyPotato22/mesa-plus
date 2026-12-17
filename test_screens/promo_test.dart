@@ -743,6 +743,27 @@ void main() {
     );
     await _shoot(
       tester,
+      'inbox_bottom',
+      HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
+      amoled: true,
+      extraPrefs: {'inbox_bar_bottom': true},
+      after: () async {
+        await tester.tap(find.byTooltip(tr('Sohbet türü')));
+        await tester.pumpAndSettle();
+      },
+    );
+    await _shoot(
+      tester,
+      'import_guide',
+      MigrationScreen(bridge: _DemoBridge()),
+      amoled: true,
+      after: () async {
+        await tester.tap(find.text('WhatsApp'));
+        await tester.pumpAndSettle();
+      },
+    );
+    await _shoot(
+      tester,
       'inbox_dark',
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       dark: true,

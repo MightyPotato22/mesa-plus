@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:mesaj_merkezi/core/web_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesaj_merkezi/core/bridge.dart';
@@ -162,6 +164,7 @@ void main() {
       ReplyMode mode = ReplyMode.direct,
       bool? ownReplies,
       bool custom = false,
+      String source = 'example.market',
     }) async {
       final bridge = _FakeBridge(messageList: messages, mode: mode)
         ..ownReplies = ownReplies;
@@ -170,8 +173,8 @@ void main() {
           home: ChatScreen(
             bridge: bridge,
             conversation: Conversation(
-              key: custom ? 'local:example.market|Ali' : 'com.whatsapp|Ali',
-              packageName: custom ? 'example.market' : 'com.whatsapp',
+              key: custom ? 'local:$source|Ali' : 'com.whatsapp|Ali',
+              packageName: custom ? source : 'com.whatsapp',
               title: 'Ali',
               isGroup: false,
               lastText: '',
@@ -185,6 +188,47 @@ void main() {
       await tester.pumpAndSettle();
       return bridge;
     }
+
+    testWidgets(
+      'OLX alerts open only the selected web session without sending content',
+      (t) async {
+        const channel = MethodChannel('mesaj_merkezi/web');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final calls = <MethodCall>[];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return null;
+        });
+        WebRegistry.update([
+          for (final id in ['olxro', 'olxro-2'])
+            WebService(
+              id: id,
+              catalogId: 'olxro',
+              name: id,
+              url: 'https://www.olx.ro/myaccount/answers/',
+              color: Colors.teal,
+              notify: false,
+              background: false,
+            ),
+        ]);
+        addTearDown(() {
+          messenger.setMockMethodCallHandler(channel, null);
+          WebRegistry.update([]);
+        });
+        await pump(
+          t,
+          [_msg('1', 'Generic listing notice')],
+          custom: true,
+          source: 'ro.mercador',
+        );
+        expect(calls, isEmpty);
+        await t.tap(find.text('olxro-2 · Web mesajları'));
+        await t.pumpAndSettle();
+        expect(calls.single.method, 'open');
+        expect(calls.single.arguments, {'id': 'olxro-2'});
+      },
+    );
 
     testWidgets('custom sources only offer the original app for replies', (
       tester,

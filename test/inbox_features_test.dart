@@ -1,3 +1,7 @@
+import 'package:mesaj_merkezi/core/app_scope.dart';
+import 'package:mesaj_merkezi/core/lock.dart';
+import 'package:mesaj_merkezi/core/reload_queue.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -114,6 +118,101 @@ class _Web implements WebBridge {
 }
 
 void main() {
+  test('a burst of events waits for the last refresh', () async {
+    final queue = ReloadQueue();
+    final gate = Completer<void>();
+    int running = 0, reads = 0;
+    Future<void> read() async {
+      expect(++running, 1);
+      reads++;
+      await gate.future;
+      running--;
+    }
+
+    final pending = List.generate(30, (_) => queue.run(read));
+    expect(reads, 1);
+    gate.complete();
+    await Future.wait(pending);
+    expect(reads, 2);
+    await queue.run(read);
+    expect(reads, 3);
+  });
+
+  testWidgets('group and direct filters combine with the app', (t) async {
+    final bridge = _FakeBridge();
+    for (final pkg in ['com.whatsapp', 'com.discord']) {
+      bridge.inbox.add(
+        Conversation(
+          key: pkg,
+          packageName: pkg,
+          title: 'Team $pkg',
+          isGroup: true,
+          lastText: 'hi',
+          lastTime: DateTime(2026),
+          unread: 0,
+          canReply: false,
+        ),
+      );
+    }
+    await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+    await t.pumpAndSettle();
+    Future<void> select(String name) async {
+      await t.tap(find.byTooltip('Sohbet türü'));
+      await t.pumpAndSettle();
+      await t.tapAt(t.getCenter(find.text(name)));
+      await t.pumpAndSettle();
+    }
+
+    await select('Gruplar');
+    expect(find.text('Ali'), findsNothing);
+    expect(find.textContaining('Team '), findsNWidgets(2));
+    await t.tap(find.text('WhatsApp').first);
+    await t.pumpAndSettle();
+    expect(find.text('Team com.whatsapp'), findsOneWidget);
+    expect(find.text('Team com.discord'), findsNothing);
+    await select('Bire bir');
+    expect(find.text('Ali'), findsOneWidget);
+    expect(find.textContaining('Team '), findsNothing);
+  });
+
+  testWidgets('settings moves the entire bar and contains guided import', (
+    t,
+  ) async {
+    SharedPreferences.setMockInitialValues({'tip_index': 99});
+    final prefs = await LocalPrefs.load();
+    final bridge = _FakeBridge();
+    await t.pumpWidget(
+      AppScope(
+        prefs: prefs,
+        authenticator: DeviceAuthenticator(),
+        child: MaterialApp(home: InboxScreen(bridge: bridge)),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(t.getCenter(find.byTooltip('Diğer')).dy, lessThan(100));
+    await t.tap(find.byTooltip('Diğer'));
+    await t.pumpAndSettle();
+    expect(find.text('Sohbetleri içe aktar'), findsNothing);
+    await t.tap(find.text('Ayarlar'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Sohbet çubuğunu alta taşı'));
+    await t.pumpAndSettle();
+    expect((await LocalPrefs.load()).bottomBar, isTrue);
+    await t.tap(find.text('Sohbetleri içe aktar'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('WhatsApp'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Medyasız'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.pageBack();
+    await t.pumpAndSettle();
+    for (final tooltip in ['Tüm mesajlarda ara', 'Sohbet türü', 'Diğer']) {
+      expect(t.getCenter(find.byTooltip(tooltip)).dy, greaterThan(500));
+    }
+    expect(t.getCenter(find.text('WhatsApp').first).dy, greaterThan(500));
+  });
+
   testWidgets(
     'Compact header keeps search, app filters and menu on a narrow phone',
     (tester) async {
@@ -149,6 +248,12 @@ void main() {
         tester.getCenter(search).dx,
         lessThan(tester.getCenter(find.text('Tümü')).dx),
       );
+      final tabs = find.byWidgetPredicate(
+        (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+      );
+      expect(find.text('WhatsApp'), findsOneWidget);
+      await tester.drag(tabs.first, const Offset(-165, 0));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('OLX').first);
       await tester.pumpAndSettle();
       expect(find.text('Ali'), findsNothing);
@@ -182,6 +287,8 @@ void main() {
         expect(find.text(item), findsOneWidget);
       }
       await tester.tapAt(const Offset(4, 600));
+      await tester.pumpAndSettle();
+      await tester.drag(tabs.first, const Offset(165, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tümü'));
       await tester.pumpAndSettle();

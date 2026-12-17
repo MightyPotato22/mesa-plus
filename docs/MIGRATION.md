@@ -1,11 +1,11 @@
 # Moving existing conversations into OneChat
 
-OneChat 1.6.0 adds **⋮ → Import chats**. This experimental importer reads selected files on the phone. It works before the first notification arrives. You can read saved history without granting notification access. You do not need a bridge, an account password or root.
+Open **⋮ → Settings → Import chats** in 1.7.0. Tap the source name to expand the export steps. This experimental importer reads selected files on the phone. It works before the first notification arrives. You can read saved history without granting notification access. You do not need a bridge, an account password or root.
 
 ## First import
 
 1. Make an encrypted OneChat backup and keep its password. Exports are readable files. Keep them private and remove temporary copies when finished.
-2. Export direct conversations from the original app. Choose text or JSON without media. In OneChat choose **⋮ → Import chats → Choose files**. Select one or several local files. A cloud document provider may download the selection.
+2. Export direct conversations from the original app. Choose text or JSON without media. In OneChat choose **⋮ → Settings → Import chats → Choose files**. Select one or several local files. A cloud document provider may download the selection.
 3. Tap a conversation to review it. Choose the app for ambiguous formats, confirm the date order if prompted, then select **your** name. The other name identifies the proposed contact. Check the names and dates against the original. Files cannot authenticate a person or account.
 4. Choose an existing chat from the same app, or select a new read-only chat when available. Inspect the preview and skipped count. Tap **Add to list**. No messages have been written yet.
 5. Where offered, add other new chats using the same name and app. This shortcut skips ambiguous dates, repeated contact names and matches to existing titles. A Meta export does not reliably distinguish Messenger from Instagram. Only use the shortcut for files from the same account and app. Check each selected conversation and remove unwanted ones with **×**.

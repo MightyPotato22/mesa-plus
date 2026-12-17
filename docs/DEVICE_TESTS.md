@@ -30,3 +30,14 @@ Use a spare test phone and synthetic contacts. Keep the existing messaging app a
 2. Before any role change, verify tel links only prefill the dialer and that cancel places no call. On test hardware only, grant the phone role and verify incoming controls when awake, locked, in another app and after process death. Test blocked notifications, denied full-screen access, hold, call waiting, earpiece, speaker, headset, Bluetooth, DTMF and role removal. Check missing and changed SIM. Verify system emergency handoff only in an approved simulated facility. Never make a live emergency test call.
 3. Use authorized test subscriptions. Check unread state before and after viewing. Compare incoming, outgoing, missing and group MMS, attachment previews and the stock app handoff. Test multipart Unicode, missing default SIM, permissions, rejected send, service loss and callbacks arriving out of order. Never retry an uncertain send automatically. Check records on refresh and confirm no duplicate notifications or rule effects caused by reading the provider.
 4. Restore the original phone role before removing the build. Repeat background, battery and permission checks on OriginOS 7 CN. Treat carrier MMS and default SMS takeover as unsupported until a separate implementation and test plan are complete.
+
+
+## 1.7.0 regression checks
+
+Use fictional accounts and synthetic messages. Record counts and timings only.
+
+1. Toggle the bar to the bottom. Restart, combine Groups with WhatsApp, select Direct chats, then clear both filters. Test search, Back, a display cutout, gestures, RTL and a large font. Verify touch targets above the navigation inset.
+2. Compare a burst of 30 alerts while reading a thread and scrolling the inbox. Measure frame durations in profile mode. Watch for stale messages, swapped avatars or jumping app tabs. A debug APK cannot establish smoothness.
+3. Test WhatsApp and Business separately with previews on. Send a unique text, a repeated text and a group message. While alerts remain visible, return to OneChat twice and pull to refresh. Expect one copy per event, no replayed rules and no new sound on recovery. Repeat with capture disabled, notification permission revoked, screen locked, then after Vivo battery restrictions and reboot.
+4. Sign in to OLX.ro through **+**. Check restart, sign-out and session isolation. Confirm the shortcut from a generic native alert opens the chosen account. Test one web notification source separately with another account sending a fictional message. Record whether the signed-in site emits a message body or only a counter. Never record cookies or message text.
+5. In Settings expand each import guide, cancel the picker, then try the [migration checks](MIGRATION.md).

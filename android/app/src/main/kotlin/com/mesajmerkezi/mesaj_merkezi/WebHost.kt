@@ -260,7 +260,11 @@ object WebHost {
             useWideViewPort = service.wide
             loadWithOverviewMode = service.wide
             textZoom = service.zoom
-            userAgentString = if (service.desktop) WebAgents.desktop(defaultAgent) else WebAgents.mobile(defaultAgent)
+            userAgentString = when {
+                service.catalogId == "olxro" -> defaultAgent
+                service.desktop -> WebAgents.desktop(defaultAgent)
+                else -> WebAgents.mobile(defaultAgent)
+            }
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
         // Görünüm ekranda değilken de sitenin bağlantısı kopmasın.
@@ -275,7 +279,7 @@ object WebHost {
             }
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 val script = buildString {
-                    append(WebScripts.notificationShim)
+                    if (service.catalogId != "olxro" || service.notify) append(WebScripts.notificationShim)
                     // Simgesi hazır serviste sayfa her açılışta simge aramasın.
                     if (!WebIcons.hasGoodIcon(appContext, id)) append('\n').append(WebScripts.iconFinder)
                     if (!service.autoplay) append('\n').append(WebScripts.noAutoplay)

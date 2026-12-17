@@ -1,6 +1,8 @@
 import 'phone_screen.dart';
 import 'history_import_screen.dart';
 import '../core/reactions.dart';
+import '../core/reload_queue.dart';
+import '../core/web_services.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
 import 'dart:io';
@@ -69,7 +71,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   List<Message> _messages = const [];
   int _messageLimit = 500;
   bool _hasEarlier = false;
-  int _loadVersion = 0;
+  final _reload = ReloadQueue();
   Map<String, Map<String, ChatReaction>> _reactions = const {};
 
   /// Yanıtın gideceği sohbet (kişi ekranında üstteki şeritten seçilir).
@@ -493,8 +495,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _load() async {
-    final version = ++_loadVersion;
+  Future<void> _load() => _reload.run(_readChat);
+
+  Future<void> _readChat() async {
+    if (!mounted) return;
     final limit = _messageLimit;
     Future<List<Message>> read(String key) => limit == 500
         ? widget.bridge.messages(key)
@@ -545,12 +549,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // Eski yerel taraf ya da test.
     }
     // Arka plandayken gelen mesaj okunmuş sayılmasın.
-    if (_foreground) {
-      for (final key in _memberKeys) {
-        await widget.bridge.markRead(key);
-      }
+    for (final key in _memberKeys) {
+      if (!mounted || !_foreground) break;
+      await widget.bridge.markRead(key);
     }
-    if (!mounted || version != _loadVersion) return;
+    if (!mounted || limit != _messageLimit) return;
     setState(() {
       _hasEarlier = hasEarlier && limit < 5500;
       _messages = messages;
@@ -1896,6 +1899,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 : tr('{name} telefonda kurulu değil.', {'name': app.name}),
             textAlign: TextAlign.center,
           ),
+          if (_active.packageName == 'ro.mercador' && _mode == ReplyMode.source)
+            for (final service in WebRegistry.all.where(
+              (s) => s.catalogId == 'olxro',
+            ))
+              TextButton.icon(
+                onPressed: () => WebBridge().open(service.id),
+                icon: const Icon(Icons.forum_outlined),
+                label: Text(
+                  tr('{name} · Web mesajları', {'name': service.name}),
+                ),
+              ),
           TextButton.icon(
             onPressed: _openInApp,
             icon: const Icon(Icons.open_in_new_rounded),

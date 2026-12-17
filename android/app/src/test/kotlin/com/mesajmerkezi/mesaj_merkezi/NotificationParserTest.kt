@@ -23,6 +23,28 @@ import org.robolectric.RobolectricTestRunner
 /** Mesajlaşma uygulamalarının bildirim biçimleri (Robolectric, gerçek Notification). */
 @RunWith(RobolectricTestRunner::class)
 class NotificationParserTest {
+    @Test
+    fun whatsappPlainChatChannelWithNoCategoryOrReply() {
+        val builder = NotificationCompat.Builder(context, "group_chat_whatsapp_4")
+            .setSmallIcon(android.R.drawable.sym_def_app_icon)
+            .setContentTitle("Friends").setContentText("Dinner?")
+        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+            val parsed = NotificationParser.parse(sbn(builder.build(), pkg))!!
+            assertTrue(parsed.isGroup)
+            assertEquals("Dinner?", parsed.messages.single().text)
+        }
+        assertNull(NotificationParser.parse(sbn(builder.build(), "com.instagram.android")))
+        assertNull(NotificationParser.parse(sbn(builder.setCategory(Notification.CATEGORY_CALL).build())))
+        assertNull(NotificationParser.parse(sbn(builder.setCategory(null).setContentTitle("WhatsApp").build())))
+    }
+
+    @Test
+    fun missingMessageTimeUsesStablePostTime() {
+        val n = builder().setStyle(NotificationCompat.MessagingStyle(me)
+            .addMessage("Hello", 0L, ayse)).build()
+        assertEquals(t0, NotificationParser.parse(sbn(n))!!.messages.single().time)
+    }
+
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val t0 = 1_791_700_000_000L

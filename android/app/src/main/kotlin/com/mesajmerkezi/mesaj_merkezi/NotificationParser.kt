@@ -65,6 +65,8 @@ data class CapturedConversation(
 /** Mesajlaşma uygulamalarının bildirimlerini sohbet + mesaj listesine çevirir. */
 object NotificationParser {
 
+    fun isWhatsApp(pkg: String) = pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b"
+
     fun parse(sbn: StatusBarNotification, allowPlain: Boolean = false): CapturedConversation? {
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
@@ -74,7 +76,7 @@ object NotificationParser {
         val replyAction = findReplyAction(n)
         val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
 
-        if (style != null) {
+        if (style != null && style.messages.isNotEmpty()) {
             val userName = Names.normalize(style.user.name)
             val messages = style.messages.mapNotNull { m ->
                 val mime = m.dataMimeType?.takeIf { m.dataUri != null }
@@ -86,7 +88,7 @@ object NotificationParser {
                 CapturedMessage(
                     sender = senderName,
                     text = text,
-                    time = m.timestamp,
+                    time = m.timestamp.takeIf { it > 0 } ?: sbn.postTime,
                     // Kullanıcının kendi mesajlarında gönderen boş ya da kullanıcının kendisidir.
                     outgoing = senderName == null || senderName == userName,
                     fromFallback = false,
@@ -117,9 +119,14 @@ object NotificationParser {
 
         // MessagingStyle yoksa yalnızca mesaj olduğu belli olan bildirimleri al;
         // "gönderini beğendi", "WhatsApp Web etkin" gibi bildirimler sohbet değildir.
-        if (!allowPlain && replyAction == null && n.category != Notification.CATEGORY_MESSAGE) return null
+        // Bazı WhatsApp sürümlerinde yalnızca mesaj kanalı ve düz metin var.
+        val whatsapp = isWhatsApp(sbn.packageName)
+        val channel = NotificationCompat.getChannelId(n)
+        val channelMessage = whatsapp && MessageFilter.isMessage(n.category, false, channel)
+        if (!allowPlain && !channelMessage && replyAction == null && n.category != Notification.CATEGORY_MESSAGE) return null
         val title = Names.title(extras.getCharSequence(Notification.EXTRA_TITLE)) ?: return null
-        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+        if (whatsapp && (title.equals("WhatsApp", true) || title.equals("WhatsApp Business", true))) return null
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.takeIf { it.isNotBlank() }
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))
             ?.toString()?.takeIf { it.isNotBlank() } ?: return null
         val time = if (n.`when` > 0) n.`when` else sbn.postTime
@@ -127,7 +134,8 @@ object NotificationParser {
             key = conversationKey(sbn.packageName, title),
             packageName = sbn.packageName,
             title = title,
-            isGroup = false,
+            isGroup = whatsapp && (channel?.startsWith("group_chat", ignoreCase = true) == true ||
+                NotificationCompat.getShortcutId(n)?.endsWith("@g.us") == true),
             messages = listOf(CapturedMessage(title, text, time, outgoing = false, fromFallback = true, notificationKey = sbn.key)),
             replyAction = replyAction,
             shortcutId = NotificationCompat.getShortcutId(n)?.takeUnless { it.isBlank() },

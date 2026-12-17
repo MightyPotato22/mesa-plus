@@ -23,6 +23,8 @@ MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It c
 
 ## Current increment
 
+**MP-UI-03 · OneChat 1.7.0** adds independent group filtering, bar placement and guided import in Settings. Inbox and chat reads now coalesce bursts. This increment also covers visible WhatsApp alert recovery and a foreground OLX.ro catalog pilot. See [walkthrough](ONECHAT.md). Next run the [device checks](DEVICE_TESTS.md) and profile scrolling on a physical phone. OLX.ro content sync and automatic cross-app migration remain open. No new permission, server, background timer or schema change.
+
 [OneChat 1.6.0](MIGRATION.md) expands MP-07 and starts user step 8. The local import flow covers TXT, JSON and bounded ZIP selection, previews, new history-only chats and conservative backfill. Next test the picker and replay on devices, then add a review screen for overlapping ranges. MP-02 and MP-03 remain prerequisites for automatic history reconciliation across accounts. Native Telegram credentials, an authorized WhatsApp linked-device evaluation, and per-conversation Discord consent are separate work.
 
 [OneChat 1.5.0](PHONE.md) starts phases 3, 4 and 5, corresponding to user steps 5, 6 and 7. All three are partial until the device exit checks pass. The phone role is experimental. The SMS role is unavailable. The current messaging app retains carrier delivery and MMS. Follow-ups include contact and SIM change fixtures, locked-screen and concurrent call validation, a carrier MMS transport review and role-loss testing before requesting the SMS role.

@@ -50,7 +50,9 @@ class CoreBridge {
 
   /// İzin verilmiş ama bağlı değilse yerel taraf yeniden bağlanmayı da ister.
   Future<ListenerStatus> listenerStatus() async => ListenerStatus.fromMap(
-    (await _channel.invokeMapMethod<Object?, Object?>('getListenerStatus'))!,
+    (await _channel.invokeMapMethod<Object?, Object?>('getListenerStatus', {
+      'recoverWhatsApp': true,
+    }))!,
   );
 
   /// Servis bileşenini kapatıp açarak sistemi yeniden bağlamaya zorlar.

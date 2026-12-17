@@ -1,4 +1,4 @@
-import 'migration_screen.dart';
+import '../core/reload_queue.dart';
 import 'phone_screen.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
@@ -75,6 +75,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   /// Seçili uygulama filtresi (görünen ad); null = tümü.
   String? _appFilter;
+  _ChatType _type = _ChatType.all;
+  final _reload = ReloadQueue();
+  bool _ready = false;
+  bool _fullRead = true;
+  bool get _unfiltered => _appFilter == null && _type == _ChatType.all;
   StreamSubscription<String>? _changes;
   StreamSubscription<bool>? _statusChanges;
   StreamSubscription<String>? _openRequests;
@@ -83,7 +88,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _changes = widget.bridge.changes.listen((_) => _load());
+    _changes = widget.bridge.changes.listen((_) => _reload.run(_readInbox));
     _statusChanges = widget.bridge.listenerStatusChanges.listen((connected) {
       final status = _status;
       if (status != null) _applyStatus(status.withConnected(connected));
@@ -149,10 +154,18 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     if (mounted) await _refresh();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() {
+    _fullRead = true;
+    return _reload.run(_readInbox);
+  }
+
+  Future<void> _readInbox() async {
+    if (!mounted) return;
+    final full = _fullRead || !_ready;
+    _fullRead = false;
     final conversations = await widget.bridge.conversations();
     final archivedCount = await widget.bridge.archivedCount();
-    final settings = await widget.bridge.settings();
+    final settings = full ? await widget.bridge.settings() : null;
     var waiting = _waiting;
     var snoozed = _snoozed;
     var suggestions = _suggestions;
@@ -169,11 +182,13 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     }
     var health = _health;
     var telegram = _telegram;
-    try {
-      health = await widget.bridge.health();
-      telegram = await widget.bridge.telegramStatus();
-    } catch (_) {
-      // Eski yerel taraf ya da test: kurulum listesi gösterilmez.
+    if (full) {
+      try {
+        health = await widget.bridge.health();
+        telegram = await widget.bridge.telegramStatus();
+      } catch (_) {
+        // Eski yerel taraf ya da test: kurulum listesi gösterilmez.
+      }
     }
     var focus = _focus;
     try {
@@ -183,6 +198,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     setState(() {
+      _ready = true;
       _focus = focus;
       _conversations = conversations;
       if (_appFilter != null &&
@@ -192,8 +208,10 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         _appFilter = null;
       }
       _archivedCount = archivedCount;
-      _unifiedEnabled = settings.unifiedNotifications;
-      _keepSource = settings.keepSourcePackages;
+      if (settings != null) {
+        _unifiedEnabled = settings.unifiedNotifications;
+        _keepSource = settings.keepSourcePackages;
+      }
       _waiting = waiting;
       _snoozed = snoozed;
       _suggestions = suggestions;
@@ -276,7 +294,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    if (status == null) {
+    if (status == null || !_ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     // Kaydedilmiş geçmişi okumak bildirim erişimi gerektirmez.
@@ -292,13 +310,14 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     }
     final unreadTotal = _conversations.fold<int>(0, (n, c) => n + c.unread);
     final scope = AppScope.maybeOf(context);
+    final bottom = scope?.prefs.bottomBar ?? false;
     final showPromo =
         !_unifiedEnabled && !(scope?.prefs.unifiedPromoDismissed ?? false);
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            _toolbar(unreadTotal),
+            if (!bottom) _toolbar(unreadTotal),
             if (!status.enabled)
               TextButton.icon(
                 onPressed: widget.bridge.openListenerSettings,
@@ -312,7 +331,13 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 onOpenAppSettings: widget.bridge.openAppSettings,
                 onRebind: _rebind,
               ),
-            Expanded(child: _buildInbox(context, showPromo, scope)),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: _buildInbox(context, showPromo, scope),
+              ),
+            ),
+            if (bottom) _toolbar(unreadTotal),
           ],
         ),
       ),
@@ -356,32 +381,47 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           )
         : null;
     if (_conversations.isEmpty) {
-      return ListView(children: [?promo, const _EmptyInbox()]);
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [?promo, const _EmptyInbox()],
+      );
     }
 
     // "Tümü"nde aynı kişinin sohbetleri tek satır; uygulama filtresinde
     // o uygulamanın sohbetleri tek tek.
+    final visible = _type == _ChatType.all
+        ? _conversations
+        : _conversations
+              .where((c) => c.isGroup == (_type == _ChatType.groups))
+              .toList();
     final entries = _appFilter == null
-        ? groupByPerson(_conversations)
+        ? groupByPerson(visible)
         : [
-            for (final c in _conversations)
+            for (final c in visible)
               if (MessagingApp.of(c.packageName).name == _appFilter)
                 InboxEntry.single(c),
           ];
     final byKey = {for (final c in _conversations) c.key: c};
-    final suggestion = _appFilter != null
+    final suggestion = !_unfiltered
         ? null
         : _suggestions
               .where((s) => byKey.containsKey(s.a) && byKey.containsKey(s.b))
               .firstOrNull;
 
     return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        if (entries.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Center(child: Text(tr('Henüz mesaj yok'))),
+            ),
+          ),
         if (_focus case final focus? when focus.active)
           SliverToBoxAdapter(child: _focusBanner(focus)),
-        if (_appFilter == null && promo != null)
-          SliverToBoxAdapter(child: promo),
-        if (_appFilter == null && _waiting.isNotEmpty)
+        if (_unfiltered && promo != null) SliverToBoxAdapter(child: promo),
+        if (_unfiltered && _waiting.isNotEmpty)
           SliverToBoxAdapter(
             child: WaitingStrip(
               people: _waiting,
@@ -389,7 +429,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
               onLongPress: _waitingActions,
             ),
           ),
-        if (_appFilter == null && tip != null && scope != null)
+        if (_unfiltered && tip != null && scope != null)
           SliverToBoxAdapter(
             child: TipCard(
               tip: tip,
@@ -414,15 +454,17 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           itemCount: entries.length,
           itemBuilder: (context, i) {
             final entry = entries[i];
+            final summary = entry.summary;
             return ConversationTile(
-              conversation: entry.summary,
+              key: ValueKey(summary.key),
+              conversation: summary,
               members: entry.isPerson ? entry.members : const [],
               onTap: () => _openEntry(entry),
               onLongPress: () => _entryActions(entry),
             );
           },
         ),
-        if (_appFilter == null && _snoozed.isNotEmpty)
+        if (_unfiltered && _snoozed.isNotEmpty)
           SliverToBoxAdapter(
             child: ListTile(
               leading: const Icon(Icons.alarm_rounded),
@@ -480,16 +522,22 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   }
 
   Widget _toolbar(int unreadTotal) {
-    final counts = <String, int>{};
-    for (final c in _conversations) {
-      final name = MessagingApp.of(c.packageName).name;
-      counts[name] = (counts[name] ?? 0) + 1;
-    }
-    final names = counts.keys.toList()
-      ..sort((a, b) {
-        final byCount = counts[b]!.compareTo(counts[a]!);
-        return byCount != 0 ? byCount : a.compareTo(b);
-      });
+    // Yeni mesajların sayısı değişse de sekmeler yer değiştirmesin.
+    int priority(String name) => switch (name.toLowerCase()) {
+      'whatsapp' => 0,
+      'olx.ro' || 'olx' => 1,
+      'whatsapp business' => 2,
+      _ => 3,
+    };
+    final names =
+        _conversations
+            .map((c) => MessagingApp.of(c.packageName).name)
+            .toSet()
+            .toList()
+          ..sort((a, b) {
+            final rank = priority(a).compareTo(priority(b));
+            return rank != 0 ? rank : a.compareTo(b);
+          });
     final theme = Theme.of(context);
     return Semantics(
       container: true,
@@ -534,6 +582,32 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                     ),
                 ],
               ),
+            ),
+            PopupMenuButton<_ChatType>(
+              tooltip: tr('Sohbet türü'),
+              icon: Icon(
+                switch (_type) {
+                  _ChatType.all => Icons.filter_list_rounded,
+                  _ChatType.groups => Icons.groups_rounded,
+                  _ChatType.direct => Icons.person_outline_rounded,
+                },
+                color: _type == _ChatType.all
+                    ? null
+                    : theme.colorScheme.primary,
+              ),
+              onSelected: (type) => setState(() => _type = type),
+              itemBuilder: (_) => [
+                for (final type in _ChatType.values)
+                  CheckedPopupMenuItem(
+                    value: type,
+                    checked: type == _type,
+                    child: Text(switch (type) {
+                      _ChatType.all => tr('Tümü'),
+                      _ChatType.groups => tr('Gruplar'),
+                      _ChatType.direct => tr('Bire bir'),
+                    }),
+                  ),
+              ],
             ),
             _menu(),
           ],
@@ -641,11 +715,6 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       onSelected: _onMenu,
       itemBuilder: (_) => [
-        action(
-          _InboxMenu.migration,
-          Icons.file_download_outlined,
-          tr('Sohbetleri içe aktar'),
-        ),
         action(_InboxMenu.phone, Icons.call_outlined, tr('Telefon ve SMS')),
         action(
           _InboxMenu.saved,
@@ -738,8 +807,6 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _onMenu(_InboxMenu item) async {
     switch (item) {
-      case _InboxMenu.migration:
-        await _push(MigrationScreen(bridge: widget.bridge));
       case _InboxMenu.phone:
         await _push(PhoneScreen(bridge: widget.bridge));
       case _InboxMenu.saved:
@@ -777,8 +844,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   }
 }
 
+enum _ChatType { all, groups, direct }
+
 enum _InboxMenu {
-  migration,
   phone,
   saved,
   statistics,

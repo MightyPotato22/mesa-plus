@@ -13,6 +13,14 @@ import androidx.core.app.NotificationCompat
  */
 class MessageListenerService : NotificationListenerService() {
 
+    override fun onDestroy() {
+        if (instance === this) {
+            instance = null
+            Hub.setListenerConnected(false)
+        }
+        super.onDestroy()
+    }
+
     override fun onListenerDisconnected() {
         Hub.setListenerConnected(false)
         instance = null
@@ -93,6 +101,36 @@ class MessageListenerService : NotificationListenerService() {
         active?.forEach { handle(it, replay = true) }
     }
 
+    // Ön plana dönüldüğünde yalnızca hâlâ görünen WhatsApp mesajlarını tara.
+    // Kaynak bildirimi kaldırma, yeniden uyarma veya kural çalıştırma.
+    private fun recoverWhatsApp() {
+        val active = runCatching { activeNotifications }.getOrNull() ?: return
+        val candidates = active.filter {
+            it.user == android.os.Process.myUserHandle() && NotificationParser.isWhatsApp(it.packageName)
+        }
+        if (candidates.isEmpty()) return
+        Hub.io.execute {
+            for (sbn in candidates) {
+                if (instance !== this) return@execute
+                if (!AppSettings.isCaptured(this, sbn.packageName)) continue
+                val parsed = runCatching {
+                    val n = sbn.notification
+                    val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+                    if (MessageFilter.isMessage(n.category, style != null, NotificationCompat.getChannelId(n))) {
+                        NotificationParser.parse(sbn)
+                    } else null
+                }.getOrNull() ?: continue
+                val store = Hub.store(this)
+                val key = store.notificationKey(parsed) ?: continue
+                if (store.ingest(parsed.copy(key = key)).added == 0) continue
+                parsed.replyAction?.let { Hub.rememberReply(this, key, it) }
+                parsed.markReadAction?.let { Hub.rememberMarkRead(key, it) }
+                sbn.notification.contentIntent?.let { Hub.rememberOpen(this, key, it) }
+                Hub.notifyChanged(key)
+            }
+        }
+    }
+
     private fun handle(sbn: StatusBarNotification, replay: Boolean = false) {
         if (sbn.user != android.os.Process.myUserHandle() || !AppSettings.isCaptured(this, sbn.packageName)) return
         if (sbn.packageName !in SupportedApps.packages) {
@@ -142,57 +180,61 @@ class MessageListenerService : NotificationListenerService() {
             val key = store.notificationKey(parsed) ?: return@execute
             val conversation = parsed.copy(key = key)
             val result = store.ingest(conversation)
-            conversation.replyAction?.let { Hub.rememberReply(this, key, it) }
-            conversation.markReadAction?.let { Hub.rememberMarkRead(key, it) }
-            sbn.notification.contentIntent?.let { Hub.rememberOpen(this, key, it) }
-            val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
-            for ((messageId, message) in result.pendingMedia) {
-                val path = MediaCache.copyFromNotification(
-                    this,
-                    message.mediaUri!!,
-                    message.mediaMime,
-                    messageId,
-                    source = sbn.packageName,
-                )
-                if (path != null) store.setMedia(messageId, path, message.mediaMime)
-            }
-            AvatarCache.saveFromNotification(this, conversation.key, sbn.notification, style)
-                ?.let { store.setAvatar(conversation.key, it) }
-            var fired = emptySet<RuleAction>()
-            if (!replay && result.newIncoming.isNotEmpty()) {
-                fired = try {
-                    RuleRunner.run(this, store, conversation, result.newIncoming)
-                } catch (e: RuntimeException) {
-                    Log.w(TAG, "Kurallar uygulanamadı: ${conversation.packageName}", e)
-                    emptySet()
-                }
-            }
-            // Kaynak bildirim, içindeki görseller kopyalandıktan sonra kaldırılır
-            // (bildirim kalkınca görsel URI'sine erişim de biter).
-            if (unified) {
-                // Kullanıcı istediyse kaynak bildirim kalır (yanıt yolu yeniden
-                // başlayınca geri alınsın); sessize alınan sohbette yine kalkar.
-                val keepSource = AppSettings.keepsSource(this, sbn.packageName) && RuleAction.MUTE !in fired
-                if (keepSource) {
-                    Log.i(TAG, "Birleşik: ${sbn.packageName} bildirimi korundu")
-                } else {
-                    cancelNotification(sbn.key)
-                    Log.i(TAG, "Birleşik: ${sbn.packageName} bildirimi kaldırıldı")
-                }
-                // Sessize alınan ya da zaten okunmuş sohbet bildirim göstermez.
-                val unread = (store.conversation(conversation.key)?.get("unread") as Int?) ?: 0
-                if (RuleAction.MUTE !in fired && unread > 0) {
-                    UnifiedNotifier.show(
+            try {
+                conversation.replyAction?.let { Hub.rememberReply(this, key, it) }
+                conversation.markReadAction?.let { Hub.rememberMarkRead(key, it) }
+                sbn.notification.contentIntent?.let { Hub.rememberOpen(this, key, it) }
+                val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+                for ((messageId, message) in result.pendingMedia) {
+                    val path = MediaCache.copyFromNotification(
                         this,
-                        conversation.key,
-                        // Kaynak bildirim zaten çaldı; ikinci kez çalmasın.
-                        alert = !replay && result.newIncoming.isNotEmpty() && !keepSource,
-                        important = RuleAction.IMPORTANT in fired,
+                        message.mediaUri!!,
+                        message.mediaMime,
+                        messageId,
+                        source = sbn.packageName,
                     )
+                    if (path != null) store.setMedia(messageId, path, message.mediaMime)
                 }
-            }
-            if (result.added > 0 || conversation.replyAction != null) {
-                Hub.notifyChanged(conversation.key)
+                AvatarCache.saveFromNotification(this, conversation.key, sbn.notification, style)
+                    ?.let { store.setAvatar(conversation.key, it) }
+                var fired = emptySet<RuleAction>()
+                if (!replay && result.newIncoming.isNotEmpty()) {
+                    fired = try {
+                        RuleRunner.run(this, store, conversation, result.newIncoming)
+                    } catch (e: RuntimeException) {
+                        Log.w(TAG, "Kurallar uygulanamadı: ${conversation.packageName}", e)
+                        emptySet()
+                    }
+                }
+                // Kaynak bildirim, içindeki görseller kopyalandıktan sonra kaldırılır
+                // (bildirim kalkınca görsel URI'sine erişim de biter).
+                if (unified) {
+                    // Kullanıcı istediyse kaynak bildirim kalır (yanıt yolu yeniden
+                    // başlayınca geri alınsın); sessize alınan sohbette yine kalkar.
+                    val keepSource = AppSettings.keepsSource(this, sbn.packageName) && RuleAction.MUTE !in fired
+                    if (keepSource) {
+                        Log.i(TAG, "Birleşik: ${sbn.packageName} bildirimi korundu")
+                    } else {
+                        cancelNotification(sbn.key)
+                        Log.i(TAG, "Birleşik: ${sbn.packageName} bildirimi kaldırıldı")
+                    }
+                    // Sessize alınan ya da zaten okunmuş sohbet bildirim göstermez.
+                    val unread = (store.conversation(conversation.key)?.get("unread") as Int?) ?: 0
+                    if (RuleAction.MUTE !in fired && unread > 0) {
+                        UnifiedNotifier.show(
+                            this,
+                            conversation.key,
+                            // Kaynak bildirim zaten çaldı; ikinci kez çalmasın.
+                            alert = !replay && result.newIncoming.isNotEmpty() && !keepSource,
+                            important = RuleAction.IMPORTANT in fired,
+                        )
+                    }
+                }
+            } finally {
+                // Medya veya bildirim işlemi başarısız olsa bile kayıt arayüze ulaşır.
+                if (result.added > 0 || conversation.replyAction != null) {
+                    Hub.notifyChanged(conversation.key)
+                }
             }
         }
     }
@@ -217,6 +259,10 @@ class MessageListenerService : NotificationListenerService() {
         private var instance: MessageListenerService? = null
 
         /** Servis bağlıysa çubuktaki bildirimleri yeniden işler. */
+        fun recoverVisibleWhatsApp() {
+            instance?.recoverWhatsApp()
+        }
+
         fun reprocessActiveNotifications() {
             instance?.reprocessActive()
         }

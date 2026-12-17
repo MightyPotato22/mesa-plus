@@ -4,7 +4,7 @@
 
 OneChat (formerly Mesa Plus) is an Android fork of [lemuxon/mesa](https://github.com/lemuxon/mesa). The goal is a single timeline for a person's messages and calls, with explicit control over which accounts, conversations and apps participate. The local inbox needs no root or Mesa server.
 
-**Development build only.** Version 1.6.0 adds [Import chats](docs/MIGRATION.md) under the inbox menu. See also [Phone & SMS](docs/PHONE.md). Use a spare device. Leave your everyday default apps unchanged. See the [walkthrough](docs/ONECHAT.md) for limits and how to avoid duplicate alerts. Keep your current phone, SMS and messaging apps installed.
+**Development build only.** Version 1.7.0 adds a chat type filter, a movable inbox bar, [guided imports](docs/MIGRATION.md), recovery for visible WhatsApp alerts and an experimental [OLX.ro web inbox](docs/ONECHAT.md#olx-romania). See also [Phone & SMS](docs/PHONE.md). Use a spare device. Leave your everyday default apps unchanged. See the [walkthrough](docs/ONECHAT.md) for limits and how to avoid duplicate alerts. Keep your current phone, SMS and messaging apps installed.
 
 | Status | Coverage |
 |---|---|
@@ -14,7 +14,7 @@ OneChat (formerly Mesa Plus) is an Android fork of [lemuxon/mesa](https://github
 
 ## Navigate the inbox
 
-Tap the magnifying glass to search across apps. Swipe the row of app names to reach more filters. **All** brings back the combined timeline. The **⋮** menu contains Import chats, Phone & SMS, Saved, Statistics, Archive, Services, Rules, Settings and Mark all as read. To use true black, open **⋮ → Settings → Theme → AMOLED**. The default follows your phone.
+Tap the magnifying glass to search across apps. Swipe the row of app names to reach more filters. Use the filter next to **⋮** to show groups or direct chats within any app. Set both filters to **All** for the complete inbox. Under **⋮ → Settings**, choose **Move inbox bar to bottom** or **Import chats**. The **⋮** menu contains Phone & SMS, Saved, Statistics, Archive, Services, Rules, Settings and Mark all as read. To use true black, open **⋮ → Settings → Theme → AMOLED**. The default follows your phone.
 
 ## Add an app
 

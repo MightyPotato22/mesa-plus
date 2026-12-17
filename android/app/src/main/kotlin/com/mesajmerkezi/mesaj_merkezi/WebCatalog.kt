@@ -32,6 +32,10 @@ object WebCatalog {
 
     val entries = listOf(
         WebCatalogEntry(
+            "olxro", "OLX.ro", "https://www.olx.ro/myaccount/answers/", 0xFF007D80.toInt(),
+            desktop = false, hosts = listOf("olx.ro"), appPackage = "ro.mercador", autoplay = false,
+        ),
+        WebCatalogEntry(
             "discord", "Discord", "https://discord.com/app", 0xFF5865F2.toInt(), desktop = true,
             hosts = listOf("discord.com", "discordapp.com", "discord.gg"), appPackage = "com.discord",
         ),

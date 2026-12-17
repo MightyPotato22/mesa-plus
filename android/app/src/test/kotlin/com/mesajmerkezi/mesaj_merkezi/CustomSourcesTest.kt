@@ -90,6 +90,40 @@ class CustomSourcesTest {
     }
 
     @Test
+    fun olxStartsForegroundOnlyWithoutASecondAlertSource() {
+        val web = WebServices.addFromCatalog(context, "olxro")!!
+        try {
+            assertFalse(web.notify)
+            assertFalse(web.background)
+        } finally {
+            WebServices.remove(context, web.id)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    @Test
+    fun visibleWhatsAppRecoveryIsScopedAndIdempotent() {
+        val listener = Robolectric.buildService(MessageListenerService::class.java).create()
+        try {
+            val service = listener.get()
+            service.onListenerConnected()
+            val now = System.currentTimeMillis()
+            val note = NotificationCompat.Builder(context, "message_notifications")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setContentTitle("Test").setContentText("Are you there?").setWhen(now).build()
+            for (app in listOf("com.whatsapp", "com.instagram.android")) {
+                shadowOf(service).addActiveNotification(
+                    StatusBarNotification(app, app, 7, null, 0, 0, 0, note, Process.myUserHandle(), now))
+            }
+            repeat(2) { MessageListenerService.recoverVisibleWhatsApp() }
+            assertEquals(1, Hub.io.submit(Callable { Hub.store(context).messageCount() }).get())
+            assertEquals(2, service.activeNotifications.size)
+        } finally {
+            listener.destroy()
+        }
+    }
+
+    @Test
     fun newWebSessionDoesNotDuplicateInstalledDiscord() {
         launcher("com.discord")
         val web = WebServices.addFromCatalog(context, "discord")!!

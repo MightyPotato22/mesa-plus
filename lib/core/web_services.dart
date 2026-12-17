@@ -283,6 +283,7 @@ abstract final class WebRegistry {
 
 /// Liste henüz okunmadıysa katalogdaki ad ve renk ("discord-2" → Discord).
 const webCatalogFallback = <String, (String, Color)>{
+  'olxro': ('OLX.ro', Color(0xFF007D80)),
   'discord': ('Discord', Color(0xFF5865F2)),
   'instagram': ('Instagram', Color(0xFFE1306C)),
   'messenger': ('Messenger', Color(0xFF0084FF)),

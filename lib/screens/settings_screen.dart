@@ -11,6 +11,7 @@ import '../ui/avatars.dart';
 import '../ui/large_title.dart';
 import '../ui/text_dialog.dart';
 import 'backup_card.dart';
+import 'migration_screen.dart';
 import 'focus_screen.dart';
 import 'language_tile.dart';
 import 'own_replies.dart';
@@ -237,7 +238,28 @@ class _SettingsScreenState extends State<SettingsScreen>
                     bridge: widget.bridge,
                     onChanged: _loadHealth,
                   ),
-                if (scope != null) ThemeTile(prefs: scope.prefs),
+                if (scope != null) ...[
+                  ThemeTile(prefs: scope.prefs),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.vertical_align_bottom_rounded),
+                    title: Text(tr('Sohbet çubuğunu alta taşı')),
+                    value: scope.prefs.bottomBar,
+                    onChanged: (value) async {
+                      await scope.prefs.setBottomBar(value);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ],
+                ListTile(
+                  leading: const Icon(Icons.file_download_outlined),
+                  title: Text(tr('Sohbetleri içe aktar')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MigrationScreen(bridge: widget.bridge),
+                    ),
+                  ),
+                ),
                 LanguageTile(bridge: widget.bridge, prefs: scope?.prefs),
                 SectionCard(
                   title: tr('Bildirimler'),

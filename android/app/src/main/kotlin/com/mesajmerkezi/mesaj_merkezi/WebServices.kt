@@ -112,7 +112,8 @@ object WebServices {
             AppSettings.isCaptured(context, pkg) && context.packageManager.getLaunchIntentForPackage(pkg) != null
         } == true
         val service = WebService(id, entry.id, name, entry.url, entry.desktop,
-            background = !nativeSource, notify = !nativeSource, autoplay = entry.autoplay)
+            background = !nativeSource && catalogId != "olxro",
+            notify = !nativeSource && catalogId != "olxro", autoplay = entry.autoplay)
         save(context, existing + service)
         return service
     }

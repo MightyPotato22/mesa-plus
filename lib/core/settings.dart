@@ -118,6 +118,11 @@ class LocalPrefs {
 
   final SharedPreferences _prefs;
 
+  bool get bottomBar => _prefs.getBool('inbox_bar_bottom') ?? false;
+
+  Future<void> setBottomBar(bool value) =>
+      _prefs.setBool('inbox_bar_bottom', value);
+
   static const _themeKey = 'theme_choice';
   late final themeChoice = ValueNotifier<ThemeChoice>(
     ThemeChoice.values

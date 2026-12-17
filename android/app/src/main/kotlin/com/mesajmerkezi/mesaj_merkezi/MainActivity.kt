@@ -323,6 +323,8 @@ open class MainActivity : FlutterFragmentActivity() {
                 // Güncellemeden sonra sistem servisi bazen yeniden bağlamıyor.
                 if (enabled && !Hub.listenerConnected) {
                     NotificationListenerService.requestRebind(listenerComponent)
+                } else if (enabled && call.argument<Boolean>("recoverWhatsApp") == true) {
+                    MessageListenerService.recoverVisibleWhatsApp()
                 }
                 result.success(
                     mapOf(

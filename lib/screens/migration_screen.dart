@@ -187,14 +187,43 @@ class _MigrationState extends State<MigrationScreen> {
                 ),
                 const SizedBox(height: 20),
                 for (final item in [
-                  ('WhatsApp', 'TXT'),
-                  ('Messenger · Instagram', 'JSON'),
-                  ('Telegram Desktop', 'JSON'),
+                  (
+                    'WhatsApp',
+                    'TXT',
+                    tr(
+                      'Sohbeti açın → ⋮ → Diğer → Sohbeti dışa aktar → Medyasız. Dosyayı telefona kaydedin.',
+                    ),
+                  ),
+                  (
+                    'Messenger · Instagram',
+                    'JSON',
+                    tr(
+                      'Hesaplar Merkezi → Bilgilerin ve izinlerin → Bilgilerini dışa aktar. Mesajları ve JSON biçimini seçin.',
+                    ),
+                  ),
+                  (
+                    'Telegram Desktop',
+                    'JSON',
+                    tr(
+                      'Bilgisayarda sohbeti açın → ⋮ → Sohbet geçmişini dışa aktar → JSON. result.json dosyasını telefona kopyalayın.',
+                    ),
+                  ),
                 ])
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(item.$1),
-                    trailing: Text(item.$2, style: theme.textTheme.labelLarge),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsetsDirectional.only(
+                      bottom: 16,
+                      end: 12,
+                    ),
+                    expandedAlignment: AlignmentDirectional.centerStart,
+                    title: Row(
+                      children: [
+                        Expanded(child: Text(item.$1)),
+                        const SizedBox(width: 8),
+                        Text(item.$2, style: theme.textTheme.labelLarge),
+                      ],
+                    ),
+                    children: [Text(item.$3)],
                   ),
                 const Divider(),
                 Text(

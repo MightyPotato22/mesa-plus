@@ -1,12 +1,24 @@
-# OneChat 1.6.0 development handoff
+# OneChat 1.7.0 development handoff
 
-For the new **⋮ → Import chats** flow, see [migration instructions and format limits](MIGRATION.md).
+For the guided **⋮ → Settings → Import chats** flow, see [migration instructions and format limits](MIGRATION.md).
 
 See [Phone & SMS](PHONE.md) for contacts, linking, call handling, messaging and rollback. Use a spare phone. The dialer is experimental and OneChat cannot be the default SMS handler.
 
-The [compact inbox](UI_REVIEW.md) replaces the bottom bar. Use **⋮ → Settings → Theme → AMOLED** for a black background. **⋮ → Statistics** opens the weekly summary. Tap the search icon to open the search bar. Swipe horizontally through the app names to reach the **+** button. These are interface changes. A generic OLX alert still cannot show message text that OLX withholds.
+The [compact inbox](UI_REVIEW.md) has one bar. Move it as a unit with **⋮ → Settings → Move inbox bar to bottom**. Use the filter beside **⋮** to choose **All**, **Groups** or **Direct chats** independently of the app tab. Group membership relies on the source metadata. A plain alert with no group hint can appear under direct chats. Use **⋮ → Settings → Theme → AMOLED** for a black background. **⋮ → Statistics** opens the weekly summary. Tap the search icon to open the search bar. Swipe horizontally through the app names to reach the **+** button. These are interface changes. A generic OLX alert still cannot show message text that OLX withholds.
 
 The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus and uses the existing debug package. Work on this branch covers parts of MP-01 through MP-05 and MP-07. See [roadmap](ROADMAP.md) for the open tasks and [build notes](BUILD.md) for reproducible checks. A GitHub run or earlier main build only reflects its own commit.
+
+## Missing WhatsApp messages
+
+Keep Android notifications and previews enabled for WhatsApp. Silent notifications can still be read. Grant OneChat notification access and enable the correct WhatsApp source in OneChat settings. Check the archive and snoozed conversations, then reset both filters to **All**. Return to the inbox or pull down to refresh while the alert is still present. A disconnected listener prompts a rebind request. If the warning persists, check Android notification access and OriginOS background restrictions.
+
+On a connected listener, a status refresh checks visible notifications from WhatsApp and WhatsApp Business in this profile. Recovery uses the normal identity checks. It does not fire automation, cancel originals or send new alerts. It can recover text and media labels, not missing attachments. Ordinary notification capture continues separately. Disabled previews, muted or foreground conversations without notifications, expired alerts, ambiguous keys and other profiles can leave gaps. An imported archive is separate from the live notification thread. To see both together, use manual person linking.
+
+## OLX Romania
+
+Choose **+ → OLX.ro** in the bar and sign in on the official site. Reopen it under **⋮ → Services**. If the native OLX Romania app is also enabled as a custom source, its captured alerts offer a web inbox shortcut for each configured OLX.ro web session. Select the conversation on the site to read and reply. A generic “Mesaj nou” alert cannot identify a buyer reliably.
+
+This is an experimental web view. Sign-in persistence depends on the website and Android WebView. Background activity, autoplay and web notifications start off. Keep them off to avoid a second notification source. If explicitly enabled, site notifications depend on the site supplying text. Automatic message retrieval, thread matching, backfill and native outgoing synchronization are unverified or unavailable. No credentials or private APIs are needed by OneChat. Sign out on the site before removing the service, especially on devices without isolated WebView profiles.
 
 ## Get one alert
 

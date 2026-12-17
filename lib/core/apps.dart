@@ -123,7 +123,7 @@ class MessagingApp {
       return MessagingApp(
         service.name,
         service.color,
-        iconId: service.catalogId,
+        iconId: service.catalogId == 'olxro' ? null : service.catalogId,
       );
     }
     final id = packageName.substring(webPackagePrefix.length);
@@ -137,7 +137,11 @@ class MessagingApp {
             Colors.blueGrey,
             glyph: Icons.language_rounded,
           )
-        : MessagingApp(fallback.$1, fallback.$2, iconId: catalogId);
+        : MessagingApp(
+            fallback.$1,
+            fallback.$2,
+            iconId: catalogId == 'olxro' ? null : catalogId,
+          );
   }
 
   /// [packagesByName] ve eklenmiş web servisleri ("Discord" → web:discord).

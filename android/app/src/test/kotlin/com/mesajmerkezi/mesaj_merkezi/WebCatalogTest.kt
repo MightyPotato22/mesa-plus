@@ -7,6 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebCatalogTest {
+    @Test
+    fun olxRomaniaUsesTheOfficialMessagesRoute() {
+        val entry = WebCatalog.entry("olxro")!!
+        assertEquals("https://www.olx.ro/myaccount/answers/", entry.url)
+        assertEquals("ro.mercador", entry.appPackage)
+        assertFalse(WebCatalog.isAllowedHost("olx.ro.invalid", entry.hosts))
+        assertFalse(entry.autoplay)
+    }
+
 
     @Test
     fun `basliktaki okunmamis sayisi okunur`() {

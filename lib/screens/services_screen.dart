@@ -330,7 +330,7 @@ class WebServiceIcon extends StatelessWidget {
         ),
       ),
     );
-    final id = catalogId;
+    final id = catalogId == "olxro" ? null : catalogId;
     final fallback = id == null
         ? letter
         : ClipRRect(
@@ -651,6 +651,9 @@ class _AddServiceSheet extends StatelessWidget {
   Widget? _subtitle(WebCatalogItem item) {
     final added = services.any((s) => s.catalogId == item.id);
     if (added) return Text(tr('Ekli · ikinci hesap eklenir'));
+    if (item.id == 'olxro') {
+      return Text(tr('Web gelen kutusu · Otomatik eşitleme yok'));
+    }
     if (item.appInstalled) {
       return Text(tr('Uygulaması kurulu, bildirimleri zaten geliyor'));
     }

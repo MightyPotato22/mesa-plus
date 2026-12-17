@@ -114,7 +114,9 @@ class WebChannel(private val activity: Activity) {
                         autoplay = call.argument<Boolean>("autoplay") ?: s.autoplay,
                     )
                 }
-                if (call.argument<Boolean>("autoplay") != null) WebHost.reload(activity, id)
+                if (call.argument<Boolean>("autoplay") != null ||
+                    (call.argument<Boolean>("notify") != null && WebServices.get(activity, id)?.catalogId == "olxro")
+                ) WebHost.reload(activity, id)
                 ConnectionService.refresh(activity)
                 WebHost.sync(activity)
                 WebHost.onChanged?.invoke()
