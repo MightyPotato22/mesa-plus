@@ -131,6 +131,7 @@ object Backup {
                     Hub.closeStore()
                     // Aynı klasörde yeniden adlandırma tek adımda olur (yarım dosya kalmaz).
                     replaceAtomically(staged, live)
+                    File(app.cacheDir, "group-senders").deleteRecursively()
                 } finally {
                     staged.delete()
                 }

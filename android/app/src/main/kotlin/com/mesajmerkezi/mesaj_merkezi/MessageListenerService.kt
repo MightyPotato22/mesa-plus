@@ -101,12 +101,13 @@ class MessageListenerService : NotificationListenerService() {
         active?.forEach { handle(it, replay = true) }
     }
 
-    // Ön plana dönüldüğünde yalnızca hâlâ görünen WhatsApp mesajlarını tara.
+    // Ön plana dönüldüğünde yalnızca hâlâ görünen WhatsApp ve Messenger mesajlarını tara.
     // Kaynak bildirimi kaldırma, yeniden uyarma veya kural çalıştırma.
-    private fun recoverWhatsApp() {
+    private fun recoverMessages() {
         val active = runCatching { activeNotifications }.getOrNull() ?: return
         val candidates = active.filter {
-            it.user == android.os.Process.myUserHandle() && NotificationParser.isWhatsApp(it.packageName)
+            it.user == android.os.Process.myUserHandle() &&
+                (NotificationParser.isWhatsApp(it.packageName) || NotificationParser.isMessenger(it.packageName))
         }
         if (candidates.isEmpty()) return
         Hub.io.execute {
@@ -122,7 +123,16 @@ class MessageListenerService : NotificationListenerService() {
                 }.getOrNull() ?: continue
                 val store = Hub.store(this)
                 val key = store.notificationKey(parsed) ?: continue
-                if (store.ingest(parsed.copy(key = key)).added == 0) continue
+                val result = store.ingest(parsed.copy(key = key))
+                var recoveredImage = false
+                for ((id, message) in result.pendingMedia) {
+                    if (message.mediaMime?.startsWith("image/") != true) continue
+                    val path = MediaCache.copyFromNotification(this, message.mediaUri!!,
+                        message.mediaMime, id, sbn.packageName) ?: continue
+                    store.setMedia(id, path, message.mediaMime)
+                    recoveredImage = true
+                }
+                if (result.added == 0 && !result.senderPhotosChanged && !recoveredImage) continue
                 parsed.replyAction?.let { Hub.rememberReply(this, key, it) }
                 parsed.markReadAction?.let { Hub.rememberMarkRead(key, it) }
                 sbn.notification.contentIntent?.let { Hub.rememberOpen(this, key, it) }
@@ -195,7 +205,7 @@ class MessageListenerService : NotificationListenerService() {
                     )
                     if (path != null) store.setMedia(messageId, path, message.mediaMime)
                 }
-                AvatarCache.saveFromNotification(this, conversation.key, sbn.notification, style)
+                AvatarCache.saveFromNotification(this, conversation.key, sbn.notification, style.takeUnless { conversation.isGroup })
                     ?.let { store.setAvatar(conversation.key, it) }
                 var fired = emptySet<RuleAction>()
                 if (!replay && result.newIncoming.isNotEmpty()) {
@@ -232,7 +242,7 @@ class MessageListenerService : NotificationListenerService() {
                 }
             } finally {
                 // Medya veya bildirim işlemi başarısız olsa bile kayıt arayüze ulaşır.
-                if (result.added > 0 || conversation.replyAction != null) {
+                if (result.added > 0 || result.senderPhotosChanged || conversation.replyAction != null) {
                     Hub.notifyChanged(conversation.key)
                 }
             }
@@ -259,8 +269,8 @@ class MessageListenerService : NotificationListenerService() {
         private var instance: MessageListenerService? = null
 
         /** Servis bağlıysa çubuktaki bildirimleri yeniden işler. */
-        fun recoverVisibleWhatsApp() {
-            instance?.recoverWhatsApp()
+        fun recoverVisibleMessages() {
+            instance?.recoverMessages()
         }
 
         fun reprocessActiveNotifications() {

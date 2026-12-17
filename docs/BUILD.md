@@ -1,6 +1,6 @@
 # Building and checking OneChat
 
-See [OneChat upgrade and rollback](ONECHAT.md) for schema 16 and the distinction between local and CI signing keys.
+See [OneChat upgrade and rollback](ONECHAT.md) for schemas 16 and 17 and the distinction between local and CI signing keys.
 
 ## GitHub Actions
 
@@ -104,3 +104,11 @@ For the single-ABI debug build use `ONECHAT_ARM64=1 flutter build apk --debug --
 - Focused Flutter tests covered chat type and app combinations, bar persistence, import navigation and coalescing 30 changes. After prioritizing WhatsApp and OLX, the narrow-screen test now swipes through the row to reach OLX and back to All. The OLX shortcut test records the session ID passed to the web channel using synthetic data.
 - `flutter analyze --no-pub --no-fatal-infos` succeeded with 85 deprecation notices. `flutter test --no-pub --concurrency=3 -r expanded test_screens/promo_test.dart test_screens/screens_test.dart test/` passed 274 checks on the final revision. Reviewed synthetic renders in build/promo/inbox_dark.png, inbox_bottom.png and import_guide.png.
 - `ONECHAT_ARM64=1 flutter build apk --debug --target-platform android-arm64 --no-pub` built OneChat 1.7.0-debug (11), 76,869,214 bytes. Verified ARM64 libraries, ZIP integrity, label, package, manifest and v2 signature matching 1.6.0. Checked the inbox source in the packaged kernel and OLX route in the Android bytecode. SHA-256 `b21a25a793f6026b2a0a884abd9e3e8a557fccb33244f4460aefe5e4f41e1e72`. No hosted Actions run, hardware performance measurement, Vivo validation or signed-in OLX test.
+
+## OneChat 1.7.1 • MP-UI-04
+
+- `flutter test --no-pub --concurrency=2 -r expanded test/redesign_test.dart test/handoff_test.dart test/l10n_test.dart` passed 43 focused checks. The final `flutter test --no-pub --concurrency=3 -r expanded test_screens/promo_test.dart test_screens/screens_test.dart test/` passed 280 tests. Reviewed the four synthetic [chat and reaction fixtures](UI_REVIEW.md). The first preview showed a missing heart glyph on the chip. The rerender uses the theme’s body style and shows the emoji.
+- `flutter analyze --no-pub --no-fatal-infos` reported 85 deprecation notices, no warnings or errors.
+- From android, `ONECHAT_ARM64=1 ./gradlew :app:testDebugUnitTest -x :app:robolectricJars -Ptarget-platform=android-arm64 --max-workers=2` passed 222 tests using separately prepared Robolectric jars and the same temporary storage setup as 1.7.0. Tests cover the SQLite 16 to 17 upgrade, encrypted reaction restore, wrong conversation keys, group icons, typed Messenger context and visible notification replay. No physical device, signed-in provider or hosted Actions run was used.
+- Flutter warns that the pinned emoji_picker_flutter plugin still applies the Kotlin Gradle plugin. Check built-in Kotlin compatibility before a Flutter SDK upgrade.
+- `ONECHAT_ARM64=1 flutter build apk --debug --target-platform android-arm64 --no-pub` built OneChat 1.7.1-debug (12), 76,891,834 bytes. Verified the package, label, ARM64 libraries, ZIP integrity, v2 signature, Flutter kernel and Android classes. The signer and requested permissions match the previous local APK. SHA-256 `3d37fa01207699704b458698725fc6f1c0705b960201adb4b9706b1f12981cca`.

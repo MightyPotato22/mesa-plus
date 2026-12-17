@@ -334,6 +334,35 @@ class MessageStoreTest {
     }
 
     @Test
+    fun reactionStaysOnTheSelectedMessage() {
+        store.ingest(conv(msg("hello", t0)))
+        val id = store.messages(ayseKey).single()["id"] as String
+        assertTrue(store.reactionTarget(ayseKey, id))
+        assertFalse(store.saveReaction("other", id, "👍"))
+        assertTrue(store.saveReaction(ayseKey, id, "❤️"))
+        store.ingest(conv(msg("hello", t0)))
+        assertEquals("❤️", store.messages(ayseKey).single()["ownReaction"])
+        assertTrue(store.saveReaction(ayseKey, id, "😄"))
+        assertEquals("😄", store.messages(ayseKey).single()["ownReaction"])
+        assertTrue(store.saveReaction(ayseKey, id, null))
+        assertNull(store.messages(ayseKey).single()["ownReaction"])
+    }
+
+    @Test
+    fun upgrade16KeepsMessages() {
+        android.database.sqlite.SQLiteDatabase.create(null).use { db ->
+            db.execSQL("CREATE TABLE messages(id TEXT PRIMARY KEY)")
+            db.execSQL("INSERT INTO messages VALUES('old')")
+            store.onUpgrade(db, 16, 17)
+            db.rawQuery("SELECT id,own_reaction FROM messages", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("old", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+        }
+    }
+
+    @Test
     fun v15UpgradeKeepsOldIdsAndHandlesReplayedNotifications() {
         android.database.sqlite.SQLiteDatabase.create(null).use { db ->
             db.execSQL("CREATE TABLE messages(id TEXT PRIMARY KEY, conv_key TEXT)")

@@ -1,4 +1,4 @@
-# OneChat 1.7.0 development handoff
+# OneChat 1.7.1 development handoff
 
 For the guided **⋮ → Settings → Import chats** flow, see [migration instructions and format limits](MIGRATION.md).
 
@@ -8,11 +8,26 @@ The [compact inbox](UI_REVIEW.md) has one bar. Move it as a unit with **⋮ → 
 
 The Android app is branded OneChat. The fork stays at MightyPotato22/mesa-plus and uses the existing debug package. Work on this branch covers parts of MP-01 through MP-05 and MP-07. See [roadmap](ROADMAP.md) for the open tasks and [build notes](BUILD.md) for reproducible checks. A GitHub run or earlier main build only reflects its own commit.
 
+## Group chats and emoji
+
+Messages from the same sender within five minutes share a heading. OneChat uses the group member image supplied with the message or shows an initial. A group icon belongs in the header. Photos sent as attachments remain separate. Use **⋮** for media or to open the original app. AMOLED keeps the background black.
+
+Long-press a message and pick a quick reaction or **+** for more emoji. Tap your badge to change or remove it. Failed, pending and deleted messages have no picker.
+
+- **Only in OneChat** with a lock means a private marker. WhatsApp, Messenger, notification-only Telegram, web, custom apps and imported conversations use this mode. Nobody receives a text or a reaction. For a shared reaction, open the original service.
+- **React on Telegram** requires a configured native TDLib build and a signed-in account. Confirm before sending or removing a reaction. Only one personal reaction is tracked per message. Remove it before adding another. This is experimental. The service may reject an emoji. Later changes on other clients are not reconciled. The distributed debug APK lacks Telegram API credentials.
+
+## Sending and missing Messenger replies
+
+OneChat records its own direct replies locally. The source app controls delivery. Sending a reply through Messenger’s Android action can trigger “Sending reply…” and “Reply sent.” with Messenger’s icon. Android does not let OneChat suppress those toasts. Routine successful media sends, retries and confirmed WhatsApp handoffs no longer show an extra OneChat banner. Failures and manual handoffs that need confirmation or allow undo still show guidance.
+
+For text written inside Messenger or Messenger Lite, OneChat can capture sent messages in the current notification or in the conversation context attached to a later message. If Messenger posts neither, there is no event for OneChat to read. Returning to the inbox checks still-visible alerts. For older conversations use an eligible [Meta JSON export](MIGRATION.md). This is a manual snapshot with overlap limits.
+
 ## Missing WhatsApp messages
 
 Keep Android notifications and previews enabled for WhatsApp. Silent notifications can still be read. Grant OneChat notification access and enable the correct WhatsApp source in OneChat settings. Check the archive and snoozed conversations, then reset both filters to **All**. Return to the inbox or pull down to refresh while the alert is still present. A disconnected listener prompts a rebind request. If the warning persists, check Android notification access and OriginOS background restrictions.
 
-On a connected listener, a status refresh checks visible notifications from WhatsApp and WhatsApp Business in this profile. Recovery uses the normal identity checks. It does not fire automation, cancel originals or send new alerts. It can recover text and media labels, not missing attachments. Ordinary notification capture continues separately. Disabled previews, muted or foreground conversations without notifications, expired alerts, ambiguous keys and other profiles can leave gaps. An imported archive is separate from the live notification thread. To see both together, use manual person linking.
+On a connected listener, a status refresh checks visible notifications from WhatsApp, WhatsApp Business, Messenger and Messenger Lite in this profile. Recovery uses the normal identity checks. It does not fire automation, cancel originals or send new alerts. It can recover text, media labels and images whose notification links still grant access. Ordinary notification capture continues separately. Disabled previews, muted or foreground conversations without notifications, expired alerts, ambiguous keys and other profiles can leave gaps. An imported archive is separate from the live notification thread. To see both together, use manual person linking.
 
 ## OLX Romania
 
@@ -30,7 +45,7 @@ Leave notifications enabled for the original app in Android so capture still wor
 
 Tap an emoji below a bubble to see who reacted. This works on existing and new messages. OneChat recognizes some English and Romanian notices, including “Bob reacted ❤️ to:come here”. It looks for a single earlier matching text within the loaded messages of that source conversation, even in a merged timeline. A later reaction by the same displayed name replaces the earlier badge for that message.
 
-This is an experimental display rule. Names and quoted text cannot verify identity. A typed imitation can look like a reaction. Missing, ambiguous or truncated matches stay visible as text. Alerts, search and stored messages retain the original wording. Sending, removing and syncing reactions through provider APIs are outside this build.
+This is an experimental display rule. Names and quoted text cannot verify identity. A typed imitation can look like a reaction. Missing, ambiguous or truncated matches stay visible as text. Alerts, search and stored messages retain the original wording. The badges from received notifications are separate from your own reactions.
 
 ## Import older WhatsApp texts (MP-07, experimental)
 
@@ -67,5 +82,7 @@ The picker reads the selected file on demand, with no persistent storage grant. 
 Make an encrypted backup in the old app and keep its password and APK before upgrading. Compare package and signing certificate. A debug build from another machine or CI can use a different key. Do not uninstall a working installation just to bypass a signature mismatch.
 
 SQLite migrates from version 15 to 16 by adding a nullable notification alias, a unique index on populated aliases and indexes for conversation shortcuts and titles. Existing IDs and media paths stay intact. Old matching rows can absorb notification replays. Alias data is inside encrypted database backups. Custom source selections live separately in private preferences, so a fresh install needs new selections. Restoring a database on an existing installation does not reset those choices.
+
+Version 1.7.1 upgrades SQLite 16 to 17 with a nullable own_reaction column. Old messages start without markers. Encrypted backups include markers. Group sender icons are disposable cache files, excluded from backup and cleared on restore. OneChat 1.7.0 cannot read a version 17 backup.
 
 There is no in-place downgrade. To go back, use an isolated clean installation of the prior APK and restore its pre-upgrade backup. A version 16 backup cannot be restored by a version 15 app. Changes made after the backup will be absent. Preserve the current installation until the restored data has been checked.

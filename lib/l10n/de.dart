@@ -134,7 +134,6 @@ const de = <String, String>{
   'Kaydedilenlerden çıkarıldı.': 'Aus Gespeicherten entfernt.',
   'Kaydedildi ⭐': 'Gespeichert ⭐',
   'Kopyalandı.': 'Kopiert.',
-  'Yeniden gönderiliyor…': 'Wird erneut gesendet…',
   'Gönderilemedi. Bağlantıyı kontrol edin.':
       'Senden fehlgeschlagen. Prüfe die Verbindung.',
   'Ne zaman gönderilsin?': 'Wann soll sie gesendet werden?',
@@ -151,8 +150,6 @@ const de = <String, String>{
       '{appName} bietet für diesen Chat gerade keinen direkten Sendeweg: Tippe zur geplanten Zeit auf die Benachrichtigung und sende in {appName}. {viaAppNote}',
   'Telegram bağlantısı açık değil.': 'Die Telegram-Verbindung ist nicht offen.',
   '{appName} açılamadı.': '{appName} konnte nicht geöffnet werden.',
-  'Gönderiliyor…': 'Wird gesendet…',
-  '{kind} gönderiliyor…': '{kind} wird gesendet…',
   '{appName} açıldı; göndermek için orada ➤ düğmesine dokunun.':
       '{appName} wurde geöffnet; tippe dort auf ➤, um zu senden.',
   '{appName} dışarıdan {kind} kabul etmiyor.':
@@ -1065,6 +1062,9 @@ const de = <String, String>{
   'Sohbeti açın → ⋮ → Diğer → Sohbeti dışa aktar → Medyasız. Dosyayı telefona kaydedin.': 'Chat öffnen → ⋮ → Mehr → Chat exportieren → Ohne Medien. Datei auf dem Handy speichern.',
   'Hesaplar Merkezi → Bilgilerin ve izinlerin → Bilgilerini dışa aktar. Mesajları ve JSON biçimini seçin.': 'Kontenübersicht → Deine Informationen und Berechtigungen → Informationen exportieren. Nachrichten und JSON wählen.',
   'Bilgisayarda sohbeti açın → ⋮ → Sohbet geçmişini dışa aktar → JSON. result.json dosyasını telefona kopyalayın.': 'Am Computer Chat öffnen → ⋮ → Chatverlauf exportieren → JSON. result.json aufs Handy kopieren.',
+  'Yalnızca OneChat’te': 'Nur in OneChat',
+  'Telegram’da tepki ver': 'Auf Telegram reagieren',
+  'Tepki kaydedilemedi.': 'Reaktion konnte nicht gespeichert werden.',
   'Sohbetleri içe aktar': 'Chats importieren',
   'Desteklenen sohbet bulunamadı.': 'Keine unterstützten Chats gefunden.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Einzelchats vor dem Speichern auswählen und prüfen.',

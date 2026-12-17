@@ -22,6 +22,8 @@ The table below describes the upstream baseline. For the 1.5.0 fork changes to c
 
 ## Changes since the baseline
 
+[OneChat 1.7.1](ONECHAT.md) uses schema 17. Personal emoji markers and group sender thumbnails are implemented locally. Native Telegram reactions require a configured account and remain experimental. The shipped debug build has no Telegram credentials. Messenger recovery relies on Android notification context. There is no complete sync of messages sent inside Messenger or control over its system toasts. See [integration limits](INTEGRATIONS.md).
+
 [OneChat 1.3.0](ONECHAT.md) uses schema 16. The listener checks the local profile and package before parsing, looks up shortcuts before caching actions and separates custom sources. Notification fingerprints include direction and sender. The global web text comparison was removed. TDLib history is handled separately from new messages. Account collisions without stable identifiers and parallel phone/web capture remain open risks.
 
 ## Baseline source map and findings at 6c91aac

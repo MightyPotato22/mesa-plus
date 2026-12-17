@@ -135,6 +135,8 @@ Message _m(
   bool out = false,
   String? sender = 'Emma Wilson',
   String? mediaPath,
+  String? senderPhoto,
+  String? ownReaction,
   String? kind,
 }) => Message(
   id: id,
@@ -143,6 +145,8 @@ Message _m(
   time: time,
   outgoing: out,
   mediaPath: mediaPath,
+  senderAvatarPath: senderPhoto,
+  ownReaction: ownReaction,
   mediaKind: kind,
 );
 
@@ -698,15 +702,29 @@ void main() {
       _m('7', 'Around 8, see you there', _ago(minutes: 4)),
     ];
     final group = [
-      _m('1', 'We present tomorrow at 10', _ago(hours: 2), sender: 'Liam'),
+      _m(
+        '1',
+        'We present tomorrow at 10',
+        _ago(hours: 2),
+        sender: 'Liam',
+        senderPhoto: photo,
+      ),
       _m('2', "Who's preparing the slides?", _ago(hours: 2), sender: 'Sophie'),
       _m('3', "I'll handle it", _ago(hours: 1), out: true),
       _m('4', 'Great, thanks!', _ago(minutes: 50), sender: 'Sophie'),
+      _m(
+        '4a',
+        'I’ll send the notes.',
+        _ago(minutes: 49),
+        sender: 'Sophie',
+        ownReaction: '❤️',
+      ),
       _m(
         '5',
         'Uploaded the deck, can you check?',
         _ago(minutes: 18),
         sender: 'Liam',
+        senderPhoto: photo,
       ),
     ];
     Future<void> more() async {
@@ -960,6 +978,19 @@ void main() {
         bridge: _DemoBridge(chat: direct),
         conversation: chatOf('Emma Wilson', 'com.whatsapp'),
       ),
+    );
+    await _shoot(
+      tester,
+      'react_picker',
+      ChatScreen(
+        bridge: _DemoBridge(chat: group),
+        conversation: chatOf('Project Team', 'com.whatsapp', group: true),
+      ),
+      amoled: true,
+      after: () async {
+        await tester.longPress(find.text('Great, thanks!'));
+        await tester.pumpAndSettle();
+      },
     );
     await _shoot(
       tester,

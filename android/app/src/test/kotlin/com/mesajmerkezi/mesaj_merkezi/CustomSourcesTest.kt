@@ -102,7 +102,7 @@ class CustomSourcesTest {
 
     @Suppress("DEPRECATION")
     @Test
-    fun visibleWhatsAppRecoveryIsScopedAndIdempotent() {
+    fun visibleMessageRecoveryIsScopedAndIdempotent() {
         val listener = Robolectric.buildService(MessageListenerService::class.java).create()
         try {
             val service = listener.get()
@@ -110,14 +110,15 @@ class CustomSourcesTest {
             val now = System.currentTimeMillis()
             val note = NotificationCompat.Builder(context, "message_notifications")
                 .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setCategory(Notification.CATEGORY_MESSAGE)
                 .setContentTitle("Test").setContentText("Are you there?").setWhen(now).build()
-            for (app in listOf("com.whatsapp", "com.instagram.android")) {
+            for (app in listOf("com.whatsapp", "com.instagram.android", "com.facebook.orca")) {
                 shadowOf(service).addActiveNotification(
                     StatusBarNotification(app, app, 7, null, 0, 0, 0, note, Process.myUserHandle(), now))
             }
-            repeat(2) { MessageListenerService.recoverVisibleWhatsApp() }
-            assertEquals(1, Hub.io.submit(Callable { Hub.store(context).messageCount() }).get())
-            assertEquals(2, service.activeNotifications.size)
+            repeat(2) { MessageListenerService.recoverVisibleMessages() }
+            assertEquals(2, Hub.io.submit(Callable { Hub.store(context).messageCount() }).get())
+            assertEquals(3, service.activeNotifications.size)
         } finally {
             listener.destroy()
         }

@@ -14,6 +14,7 @@ data class IngestResult(
     val newIncoming: List<CapturedMessage>,
     /** Yeni eklenen ve kopyalanacak görseli olan mesajlar: kimlik → mesaj. */
     val pendingMedia: List<Pair<String, CapturedMessage>> = emptyList(),
+    val senderPhotosChanged: Boolean = false,
 )
 
 /**
@@ -23,11 +24,12 @@ data class IngestResult(
  * kullanılmaz; yerine INSERT OR IGNORE + UPDATE yapılır.
  */
 /** Veritabanı sürümü (yedekler bundan yeni olamaz). */
-const val DB_VERSION = 16
+const val DB_VERSION = 17
 
 class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", null, DB_VERSION) {
 
     private val appContext: Context = context.applicationContext
+    private val senderPhotos = SenderPhotos(appContext)
 
     /** Uygulamanın kendi medya kopyaları (bildirimden kopyalananlar). */
     private val mediaDir = java.io.File(context.applicationContext.filesDir, "media")
@@ -47,6 +49,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         upgradeToV14(db)
         upgradeToV15(db)
         upgradeToV16(db)
+        upgradeToV17(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -66,6 +69,11 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         if (oldVersion < 14) upgradeToV14(db)
         if (oldVersion < 15) upgradeToV15(db)
         if (oldVersion < 16) upgradeToV16(db)
+        if (oldVersion < 17 && newVersion >= 17) upgradeToV17(db)
+    }
+
+    private fun upgradeToV17(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN own_reaction TEXT")
     }
 
     private fun upgradeToV16(db: SQLiteDatabase) {
@@ -368,6 +376,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         var added = 0
         val newIncoming = mutableListOf<CapturedMessage>()
         val pendingMedia = mutableListOf<Pair<String, CapturedMessage>>()
+        val photos = mutableListOf<Pair<String, CapturedMessage>>()
         db.beginTransaction()
         try {
             val seen = mutableMapOf<String, Int>()
@@ -419,6 +428,9 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
                         arrayOf<Any?>(m.mediaDuration, m.mediaSize, id),
                     )
                 }
+                if (conv.isGroup && !m.outgoing && !m.sender.isNullOrBlank() &&
+                    (m.senderIcon != null || m.senderThumbnail != null) &&
+                    !conv.key.startsWith(CustomSources.PREFIX)) photos += id to m
                 if (inserted) {
                     added++
                     if (!m.outgoing && !history) newIncoming += m
@@ -455,7 +467,11 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         } finally {
             db.endTransaction()
         }
-        return IngestResult(added, newIncoming, pendingMedia)
+        var changed = false
+        for ((id, m) in photos.takeLast(32)) {
+            if (senderPhotos.save(id, m, conv.packageName)) changed = true
+        }
+        return IngestResult(added, newIncoming, pendingMedia, changed)
     }
 
     /** Mesajın görsel dosyasını bağlar (kopyalama/indirme kayıttan sonra yapılır). */
@@ -606,6 +622,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
             db.endTransaction()
         }
         files.forEach { java.io.File(it).delete() }
+        senderPhotos.prune(db)
     }
 
     fun renameConversation(key: String, title: String) {
@@ -623,6 +640,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
             val (key, path) = db.rawQuery("SELECT conv_key, media_path FROM messages WHERE id = ?", arrayOf(id))
                 .use { c -> if (c.moveToFirst()) c.getString(0) to c.getString(1) else return }
             db.delete("messages", "id = ?", arrayOf(id))
+            senderPhotos.remove(id)
             refreshConversation(db, key, 0)
             db.setTransactionSuccessful()
             // Yalnızca uygulamanın kendi kopyası silinir (Telegram önbelleğine dokunulmaz).
@@ -748,6 +766,20 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
                 }
             }
         }
+    }
+
+    // Yalnızca seçili mesaj. Kişi ekranında etkin gönderim uygulaması farklı olabilir.
+    fun reactionTarget(key: String, id: String): Boolean = readableDatabase.rawQuery(
+        "SELECT 1 FROM messages WHERE id=? AND conv_key=? AND deleted=0 AND send_state=?",
+        arrayOf(id, key, SendState.SENT.toString()),
+    ).use { it.moveToFirst() }
+
+    fun saveReaction(key: String, id: String, emoji: String?): Boolean {
+        require(emoji == null || (emoji.isNotBlank() && emoji.length <= 64 && emoji.none { it.isISOControl() }))
+        val row = ContentValues().apply { put("own_reaction", emoji) }
+        return writableDatabase.update("messages", row,
+            "id=? AND conv_key=? AND deleted=0 AND send_state=?",
+            arrayOf(id, key, SendState.SENT.toString())) == 1
     }
 
     fun setStarred(id: String, starred: Boolean) {
@@ -1117,6 +1149,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
             db.endTransaction()
         }
         files.forEach { java.io.File(it).delete() }
+        if (deleted > 0) senderPhotos.prune(db)
         return deleted
     }
 
@@ -1380,7 +1413,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
         return readableDatabase.rawQuery(
             "SELECT id, sender, text, time, outgoing, auto, media_path, media_mime, media_kind, media_ref, " +
                 "deleted, starred, media_duration, media_size, send_state, send_error, transcript, " +
-                "translation, translation_from, translation_to FROM (" +
+                "translation, translation_from, translation_to, own_reaction FROM (" +
                 "SELECT *, rowid AS seq FROM messages WHERE conv_key = ? ORDER BY time DESC, rowid DESC LIMIT $limit" +
                 ") ORDER BY time ASC, seq ASC",
             arrayOf(key),
@@ -1395,6 +1428,10 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
                             "time" to c.getLong(3),
                             "outgoing" to (c.getInt(4) == 1),
                             "auto" to (c.getInt(5) == 1),
+                            "senderAvatarPath" to if (c.getInt(4) == 0 && c.getInt(10) == 0)
+                                senderPhotos.path(c.getString(0)) else null,
+                            "senderAvatarToken" to if (c.getInt(4) == 0 && c.getInt(10) == 0)
+                                senderPhotos.token(c.getString(0)) else null,
                             "mediaPath" to c.getString(6),
                             "mediaMime" to c.getString(7),
                             "mediaKind" to c.getString(8),
@@ -1413,6 +1450,8 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
                             "translation" to c.getString(17),
                             "translationFrom" to c.getString(18),
                             "translationTo" to c.getString(19),
+                            "ownReaction" to c.getString(20),
+                            "conversationKey" to key,
                             // Kaynak dilin adı, çevrildiği dilde ("en" → "İngilizce").
                             "translationFromName" to c.getString(18)?.let { from ->
                                 c.getString(19)?.let { to -> MessageTranslator.displayName(from, to) }

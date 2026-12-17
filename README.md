@@ -4,7 +4,7 @@
 
 OneChat (formerly Mesa Plus) is an Android fork of [lemuxon/mesa](https://github.com/lemuxon/mesa). The goal is a single timeline for a person's messages and calls, with explicit control over which accounts, conversations and apps participate. The local inbox needs no root or Mesa server.
 
-**Development build only.** Version 1.7.0 adds a chat type filter, a movable inbox bar, [guided imports](docs/MIGRATION.md), recovery for visible WhatsApp alerts and an experimental [OLX.ro web inbox](docs/ONECHAT.md#olx-romania). See also [Phone & SMS](docs/PHONE.md). Use a spare device. Leave your everyday default apps unchanged. See the [walkthrough](docs/ONECHAT.md) for limits and how to avoid duplicate alerts. Keep your current phone, SMS and messaging apps installed.
+**Development build only.** Version 1.7.1 adds [group photos and emoji reactions](docs/ONECHAT.md#group-chats-and-emoji) and improves recovery of sent text in Messenger alerts. **Keep a pre-upgrade encrypted backup** for rollback from database version 17. Version 1.7.0 added a chat type filter, a movable inbox bar, [guided imports](docs/MIGRATION.md), recovery for visible WhatsApp alerts and an experimental [OLX.ro web inbox](docs/ONECHAT.md#olx-romania). See also [Phone & SMS](docs/PHONE.md). Use a spare device. Leave your everyday default apps unchanged. See the [walkthrough](docs/ONECHAT.md) for limits and how to avoid duplicate alerts. Keep your current phone, SMS and messaging apps installed.
 
 | Status | Coverage |
 |---|---|

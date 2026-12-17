@@ -46,6 +46,82 @@ class NotificationParserTest {
     }
 
 
+    @Test
+    fun groupIconsStayWithTheirMessageAndNeverBecomeTheGroupPhoto() {
+        val bitmap = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.CYAN)
+        val icon = androidx.core.graphics.drawable.IconCompat.createWithBitmap(bitmap)
+        val sender = Person.Builder().setName("Nora").setIcon(icon).build()
+        val style = NotificationCompat.MessagingStyle(me).setGroupConversation(true)
+            .setConversationTitle("Dinner").addMessage("Hi", t0, sender)
+            .addMessage("Hi again", t0 + 1, Person.Builder().setName("Nora").build())
+        val n = builder().setStyle(style).build()
+        val group = NotificationParser.parse(sbn(n))!!
+        assertNotNull(group.messages.first().senderIcon)
+        assertNull(group.messages.last().senderIcon)
+        assertNull(AvatarCache.saveFromNotification(context, group.key, n, style))
+        val store = MessageStore(context)
+        try {
+            val result = store.ingest(group)
+            assertTrue(result.senderPhotosChanged)
+            assertEquals(2, result.added)
+            val rows = store.messages(group.key)
+            val path = java.io.File(rows.first()["senderAvatarPath"] as String)
+            assertTrue(path.isFile)
+            assertNull(rows.last()["senderAvatarPath"])
+            assertFalse(store.ingest(group).senderPhotosChanged)
+            assertEquals(2, store.messages(group.key).size)
+            store.deleteConversation(group.key)
+            assertFalse(path.exists())
+        } finally {
+            store.close()
+            context.deleteDatabase("mesajlar.db")
+        }
+    }
+
+    @Test
+    fun senderPhotoRejectsPrivateUriAndInvalidId() {
+        val cache = SenderPhotos(context)
+        val icon = androidx.core.graphics.drawable.IconCompat.createWithContentUri("file:///private")
+        val item = CapturedMessage("Ada", "Hi", t0, false, false, senderIcon = icon)
+        assertFalse(cache.save("../outside", item, "com.whatsapp"))
+        assertFalse(cache.save("safe", item, "com.whatsapp"))
+        assertNull(cache.path("safe"))
+    }
+
+    @Test
+    fun messengerRecoversOnlySentTextFromHistoryOnce() {
+        val style = NotificationCompat.MessagingStyle(me)
+            .addHistoricMessage(NotificationCompat.MessagingStyle.Message("past incoming", t0, ayse))
+            .addHistoricMessage(NotificationCompat.MessagingStyle.Message("my reply", t0 + 1, me))
+            .addHistoricMessage(NotificationCompat.MessagingStyle.Message("overlap", t0 + 2, me))
+            .addMessage("overlap", t0 + 2, me)
+            .addMessage("current", t0 + 3, ayse)
+        val note = builder().setStyle(style).build()
+        val conv = NotificationParser.parse(sbn(note, "com.facebook.orca"))!!
+        assertEquals(listOf("my reply", "overlap", "current"), conv.messages.map { it.text })
+        assertEquals(2, NotificationParser.parse(sbn(note))!!.messages.size)
+        val store = MessageStore(context)
+        try {
+            assertEquals(listOf("current"), store.ingest(conv).newIncoming.map { it.text })
+            assertEquals(0, store.ingest(conv).added)
+            assertEquals(3, store.messages(conv.key).size)
+        } finally {
+            store.close()
+            context.deleteDatabase("mesajlar.db")
+        }
+    }
+
+    @Test
+    fun messengerUsesPersonKeysBeforeDisplayNames() {
+        fun person(key: String, name: String) = Person.Builder().setKey(key).setName(name).build()
+        val style = NotificationCompat.MessagingStyle(person("1", "Sam"))
+            .addMessage("mine", t0, person("1", "You"))
+            .addMessage("theirs", t0 + 1, person("2", "Sam"))
+        val conv = NotificationParser.parse(sbn(builder().setStyle(style).build(), "com.facebook.orca"))!!
+        assertEquals(listOf(true, false), conv.messages.map { it.outgoing })
+    }
+
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val t0 = 1_791_700_000_000L
 

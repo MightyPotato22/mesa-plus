@@ -40,7 +40,7 @@ object AvatarCache {
         if (target.exists() && System.currentTimeMillis() - target.lastModified() < REFRESH_MS) return null
         val drawable = try {
             notification.getLargeIcon()?.loadDrawable(context)
-                ?: style?.messages?.lastOrNull { it.person?.icon != null }?.person?.icon?.loadDrawable(context)
+                ?: style?.takeUnless { it.isGroupConversation }?.messages?.lastOrNull { it.person?.icon != null }?.person?.icon?.loadDrawable(context)
         } catch (e: RuntimeException) {
             // Kaynak uygulamanın simge URI'si dinleyiciye açık olmayabilir.
             Log.i(TAG, "Bildirim fotoğrafı okunamadı: ${e.javaClass.simpleName}")

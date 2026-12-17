@@ -53,3 +53,9 @@ When working around low disk space, keep Flutter's output path on a regular dire
 | Other tabs | Services, rules and settings use gradient headings and an emphasis scale different from the inbox. Some spacing and positions are left/right specific. | Review shared theme, heading, spacing, focus and selected states in light, dark and right-to-left layouts. |
 
 Flutter previews do not test physical touch accuracy, the real keyboard, TalkBack or Vivo firmware. Check those on a device before wider use.
+
+## MP-UI-04 · Chat layout and reactions
+
+OneChat 1.7.1 keeps a compact header and places secondary actions under **⋮**. Direct and group chats use inline times, connected bubble runs, subtle wallpaper in light and dark themes and solid black in AMOLED. Sender images and initials reserve the same space. The long-press sheet shows the destination above the emoji, with a lock for a private reaction. Native Telegram sends require confirmation.
+
+The synthetic promo fixtures are `group_dark.png`, `react_picker.png`, `chat_amoled.png` and `chat.png`. Check the heart under Sophie’s message as well as the quick choices in the sheet. Use an Android device to validate emoji fonts, keyboard transitions, larger text, media permissions and scrolling under load.

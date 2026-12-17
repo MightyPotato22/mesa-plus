@@ -351,6 +351,18 @@ object TelegramClient {
         return ok
     }
 
+    fun react(key: String, id: String, emoji: String, remove: Boolean, done: (Boolean) -> Unit) {
+        val chatId = TelegramIds.chatId(id) ?: return done(false)
+        val messageId = TelegramIds.messageId(id) ?: return done(false)
+        if (keyOf(chatId) != key || TelegramIds.of(chatId, messageId) != id || messageId <= 0 ||
+            !isReady || !AppSettings.isCaptured(appContext, PACKAGE)) return done(false)
+        val current = client ?: return done(false)
+        val type = TdApi.ReactionTypeEmoji(emoji)
+        val request = if (remove) TdApi.RemoveMessageReaction(chatId, messageId, type)
+            else TdApi.AddMessageReaction(chatId, messageId, type, false, false)
+        current.send(request) { result -> done(current === client && result is TdApi.Ok) }
+    }
+
     /** Gönderilemeyen mesajı yeniden gönderir; TDLib yeni (gönderiliyor) mesaj döner. */
     fun resend(rowId: String, done: (Boolean) -> Unit) {
         val chatId = TelegramIds.chatId(rowId)
@@ -699,6 +711,11 @@ object TelegramClient {
             val autoId = autoKey(chatId, text)
             CapturedMessage(
                 sender = if (message.isOutgoing) null else senderName(message.senderId),
+                senderThumbnail = if (!isGroup || message.isOutgoing) null else when (val from = message.senderId) {
+                    is TdApi.MessageSenderUser -> users[from.userId]?.profilePhoto?.minithumbnail?.data
+                    is TdApi.MessageSenderChat -> chats[from.chatId]?.photo?.minithumbnail?.data
+                    else -> null
+                },
                 text = text,
                 time = message.date * 1000L,
                 outgoing = message.isOutgoing,
@@ -747,7 +764,7 @@ object TelegramClient {
                     UnifiedNotifier.show(appContext, conversation.key, alert = true, important = RuleAction.IMPORTANT in fired)
                 }
             }
-            if (result.added > 0) Hub.notifyChanged(conversation.key)
+            if (result.added > 0 || result.senderPhotosChanged) Hub.notifyChanged(conversation.key)
         }
     }
 

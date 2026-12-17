@@ -306,6 +306,10 @@ class Message {
   const Message({
     required this.id,
     required this.sender,
+    this.senderAvatarPath,
+    this.senderAvatarToken,
+    this.conversationKey,
+    this.ownReaction,
     required this.text,
     required this.time,
     required this.outgoing,
@@ -330,6 +334,10 @@ class Message {
   factory Message.fromMap(Map<Object?, Object?> m) => Message(
     id: m['id']! as String,
     sender: m['sender'] as String?,
+    senderAvatarPath: m['senderAvatarPath'] as String?,
+    senderAvatarToken: m['senderAvatarToken'] as String?,
+    conversationKey: m['conversationKey'] as String?,
+    ownReaction: m['ownReaction'] as String?,
     text: m['text']! as String,
     time: DateTime.fromMillisecondsSinceEpoch(m['time']! as int),
     outgoing: m['outgoing']! as bool,
@@ -386,6 +394,10 @@ class Message {
 
   final String id;
   final String? sender;
+  final String? senderAvatarPath;
+  final String? senderAvatarToken;
+  final String? conversationKey;
+  final String? ownReaction;
   final String text;
   final DateTime time;
   final bool outgoing;

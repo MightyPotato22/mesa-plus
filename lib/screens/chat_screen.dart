@@ -441,10 +441,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // Eski yerel taraf ya da test.
     }
     if (!mounted) return;
-    if (result == 'sent') {
-      _snack(tr('Gönderildi'));
-      return;
-    }
+    if (result == 'sent') return;
     if (result == 'failed') {
       // Gitmeyen mesaj geçmişten kalkar, yazma alanına geri konur.
       try {
@@ -565,9 +562,85 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  // In a merged conversation the active composer can point at a different service.
+  String? _reactionKey(Message m) {
+    final key = m.conversationKey ?? (_isPerson ? null : _key);
+    if (m.deleted || m.pending || m.failed || !_memberKeys.contains(key)) {
+      return null;
+    }
+    return key;
+  }
+
+  final _reacting = <String>{};
+
+  Future<void> _react(Message m, String key, String choice) async {
+    if (!_reacting.add(m.id)) return;
+    try {
+      final remote = isTelegramKey(key);
+      final emoji = choice == 'moreEmoji'
+          ? await showModalBottomSheet<String>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (context) => SafeArea(
+                child: EmojiPicker(
+                  onEmojiSelected: (_, value) =>
+                      Navigator.pop(context, value.emoji),
+                  config: const Config(height: 300),
+                ),
+              ),
+            )
+          : choice.substring('react:'.length);
+      if (!mounted || emoji == null) return;
+      final remove = emoji == m.ownReaction;
+      if (remote) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(tr('Telegram’da tepki ver')),
+            content: Text(
+              emoji,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 44),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(tr('Vazgeç')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(remove ? tr('Kaldır') : tr('Gönder')),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
+      }
+      final ok = await widget.bridge.reactToMessage(
+        key,
+        m.id,
+        emoji,
+        remove: remove,
+        telegram: remote,
+      );
+      if (!mounted) return;
+      if (!ok) {
+        _snack(tr('Tepki kaydedilemedi.'));
+        return;
+      }
+      await _load();
+    } catch (_) {
+      if (mounted) _snack(tr('Tepki kaydedilemedi.'));
+    } finally {
+      _reacting.remove(m.id);
+    }
+  }
+
   /// Mesaja basılı tutunca: kaydet / kaydedilenlerden çıkar, kopyala, çevir.
   /// Küçük ekranda ya da büyük yazıda seçenekler kaydırılır.
   Future<void> _messageActions(Message m) async {
+    final key = _reactionKey(m);
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -575,6 +648,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (key != null)
+                _ReactionChoices(
+                  telegram: isTelegramKey(key),
+                  selected: m.ownReaction,
+                ),
               if (m.failed) ...[
                 ListTile(
                   leading: const Icon(Icons.refresh_rounded),
@@ -634,6 +712,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+    if (!mounted || choice == null) return;
+    if (key != null && (choice == 'moreEmoji' || choice.startsWith('react:'))) {
+      await _react(m, key, choice);
+      return;
+    }
     switch (choice) {
       case 'translate':
         await _translate(m);
@@ -655,11 +738,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _snack(tr('Kopyalandı.'));
       case 'resend':
         final ok = await widget.bridge.telegramResend(m.id);
-        _snack(
-          ok
-              ? tr('Yeniden gönderiliyor…')
-              : tr('Gönderilemedi. Bağlantıyı kontrol edin.'),
-        );
+        if (!ok) _snack(tr('Gönderilemedi. Bağlantıyı kontrol edin.'));
         await _load();
       case 'deleteFailed':
         await widget.bridge.telegramDeleteFailed(m.id);
@@ -814,11 +893,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
     switch (result) {
       case 'sent':
-        _snack(
-          items.length > 1
-              ? tr('Gönderiliyor…')
-              : tr('{kind} gönderiliyor…', {'kind': _kindLabel(items.first)}),
-        );
+        return;
       case 'shared':
         _snack(
           tr('{appName} açıldı; göndermek için orada ➤ düğmesine dokunun.', {
@@ -1079,8 +1154,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          leadingWidth: 48,
-          toolbarHeight: 32 + MediaQuery.textScalerOf(context).scale(32),
+          leadingWidth: 42,
+          toolbarHeight: 28 + MediaQuery.textScalerOf(context).scale(32),
           shape: Border(
             bottom: BorderSide(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
@@ -1135,38 +1210,53 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-            if (_readsSilently)
-              IconButton(
-                onPressed: () => _snack(
-                  _telegram
-                      ? tr(
-                          'Gizli okuma açık: Telegram\'da "görüldü" ve "yazıyor" gitmez.',
-                        )
-                      : tr(
-                          'Burada okumak {name}\'ta "görüldü" göndermez. Yanıt verirseniz gider.',
-                          {'name': app.name},
+            PopupMenuButton<_ChatAction>(
+              tooltip: tr('Diğer'),
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (choice) {
+                switch (choice) {
+                  case _ChatAction.media:
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MediaGalleryScreen(
+                          bridge: widget.bridge,
+                          title: _title,
+                          members: _members,
                         ),
+                      ),
+                    );
+                  case _ChatAction.open:
+                    _openInApp();
+                  case _ChatAction.receipts:
+                    _snack(
+                      _telegram
+                          ? tr(
+                              'Gizli okuma açık: Telegram\'da "görüldü" ve "yazıyor" gitmez.',
+                            )
+                          : tr(
+                              'Burada okumak {name}\'ta "görüldü" göndermez. Yanıt verirseniz gider.',
+                              {'name': app.name},
+                            ),
+                    );
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: _ChatAction.media,
+                  child: Text(tr('Medya')),
                 ),
-                icon: const Icon(Icons.visibility_off_outlined),
-                tooltip: tr('Görüldü gönderilmez'),
-              ),
-            IconButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MediaGalleryScreen(
-                    bridge: widget.bridge,
-                    title: _title,
-                    members: _members,
+                PopupMenuItem(
+                  value: _ChatAction.open,
+                  child: Text(
+                    tr('{name} uygulamasında aç', {'name': app.name}),
                   ),
                 ),
-              ),
-              icon: const Icon(Icons.photo_library_outlined),
-              tooltip: tr('Medya'),
-            ),
-            IconButton(
-              onPressed: _openInApp,
-              icon: const Icon(Icons.open_in_new_rounded),
-              tooltip: tr('{name} uygulamasında aç', {'name': app.name}),
+                if (_readsSilently)
+                  PopupMenuItem(
+                    value: _ChatAction.receipts,
+                    child: Text(tr('Görüldü gönderilmez')),
+                  ),
+              ],
             ),
           ],
         ),
@@ -1185,7 +1275,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             Expanded(
               child: ColoredBox(
                 color: AppTheme.backdrop(theme.colorScheme),
-                child: SizedBox.expand(child: _messageList(app)),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (theme.colorScheme.surface != Colors.black)
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _ChatPaper(
+                            theme.colorScheme.onSurface.withValues(
+                              alpha: theme.brightness == Brightness.dark
+                                  ? .043
+                                  : .05,
+                            ),
+                          ),
+                        ),
+                      ),
+                    _messageList(app),
+                  ],
+                ),
               ),
             ),
             if (_showKeepNudge(app))
@@ -1245,7 +1352,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final extra = typing == null ? 0 : 1;
         return ListView.builder(
           reverse: true,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
           itemCount: _messages.length + extra + (_hasEarlier ? 1 : 0),
           itemBuilder: (context, i) {
             if (extra == 1 && i == 0) return _TypingBubble(text: typing!);
@@ -1277,15 +1384,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             final groupStart =
                 newDay ||
                 previous.outgoing != m.outgoing ||
-                previous.sender != m.sender;
+                previous.sender != m.sender ||
+                previous.senderAvatarToken != m.senderAvatarToken ||
+                m.time.difference(previous.time).inMinutes >= 5;
             final groupEnd =
                 next == null ||
                 !isSameDay(next.time, m.time) ||
                 next.outgoing != m.outgoing ||
-                next.sender != m.sender;
-            return Column(
+                next.sender != m.sender ||
+                next.senderAvatarToken != m.senderAvatarToken ||
+                next.time.difference(m.time).inMinutes >= 5;
+            final incomingGroup = _active.isGroup && !_isPerson && !m.outgoing;
+            final block = Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                if (newDay) _DayChip(label: formatDayLabel(m.time, now)),
                 _Bubble(
                   key: ValueKey(m.id),
                   message: m,
@@ -1304,6 +1416,35 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   onOpenMedia: () => _openMedia(m),
                   onLongPress: () => _messageActions(m),
                 ),
+                if (m.ownReaction case final emoji?
+                    when _reactionKey(m) != null)
+                  Align(
+                    alignment: m.outgoing
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: ActionChip(
+                        key: ValueKey('own-reaction-${m.id}'),
+                        visualDensity: VisualDensity.compact,
+                        avatar: Icon(
+                          isTelegramKey(_reactionKey(m)!)
+                              ? Icons.done
+                              : Icons.lock_outline,
+                          size: 14,
+                        ),
+                        tooltip: isTelegramKey(_reactionKey(m)!)
+                            ? tr('Telegram’da tepki ver')
+                            : tr('Yalnızca OneChat’te'),
+                        label: Text(
+                          emoji,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        shape: const StadiumBorder(),
+                        onPressed: () => _messageActions(m),
+                      ),
+                    ),
+                  ),
                 if (_reactions[m.id] case final reactions?)
                   _ReactionBar(
                     mine: m.outgoing,
@@ -1342,6 +1483,33 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     onTap: (action, remind) =>
                         _runSmart(m, action, remind: remind),
                   ),
+              ],
+            );
+            return Column(
+              children: [
+                if (newDay) _DayChip(label: formatDayLabel(m.time, now)),
+                if (incomingGroup)
+                  Row(
+                    textDirection: TextDirection.ltr,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 42,
+                        child: groupStart
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 7,
+                                  right: 10,
+                                ),
+                                child: _GroupSenderAvatar(message: m),
+                              )
+                            : null,
+                      ),
+                      Expanded(child: block),
+                    ],
+                  )
+                else
+                  block,
               ],
             );
           },
@@ -1669,7 +1837,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final hasText = _input.text.trim().isNotEmpty;
     final recording = _recordingSince;
     return Material(
-      color: scheme.surface,
+      color: AppTheme.backdrop(scheme),
       child: SafeArea(
         top: false,
         child: Column(
@@ -1763,7 +1931,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 onCloseSuggestions: () => setState(() => _suggestions = null),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
               // Kayıt sırasında da satır aynı kalır: basılı tutulan mikrofon
               // düğmesi yerinden çıkarsa parmağın kalktığı algılanamaz.
               child: Row(
@@ -1778,8 +1946,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           )
                         : Container(
                             decoration: BoxDecoration(
-                              color: scheme.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(16),
+                              color: theme.brightness == Brightness.light
+                                  ? Colors.white
+                                  : scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(26),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
@@ -2346,11 +2516,20 @@ class _DayChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium!.copyWith(
-          color: scheme.onSurfaceVariant,
-          fontWeight: FontWeight.w500,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
       ),
     );
@@ -2465,14 +2644,16 @@ class _Bubble extends StatelessWidget {
     final brightness = theme.brightness;
     final mine = message.outgoing;
     final textColor = mine ? Colors.white : scheme.onSurface;
-    const big = Radius.circular(18);
-    const small = Radius.circular(6);
+    const big = Radius.circular(11);
     final radius = BorderRadius.only(
-      topLeft: !mine && !groupStart ? small : big,
-      bottomLeft: !mine && !groupEnd ? small : big,
-      topRight: mine && !groupStart ? small : big,
-      bottomRight: mine && !groupEnd ? small : big,
+      topLeft: !mine && groupStart ? Radius.zero : big,
+      topRight: mine && groupStart ? Radius.zero : big,
+      bottomLeft: big,
+      bottomRight: big,
     );
+    final fill = mine
+        ? AppTheme.outgoing(brightness)
+        : AppTheme.incomingBubble(brightness);
     final sticker = message.mediaKind == 'sticker' && message.mediaPath != null;
     final voice = message.isVoice && message.downloadable;
     final showText =
@@ -2557,6 +2738,23 @@ class _Bubble extends StatelessWidget {
       ],
     );
 
+    final inline =
+        showText &&
+        message.mediaPath == null &&
+        !message.openableWithoutPreview &&
+        !message.mediaOnlyInSourceApp &&
+        !voice &&
+        !message.pending &&
+        !message.failed &&
+        !message.deleted;
+    final text = Text(
+      localizeStored(message.text),
+      textDirection: textDirectionOf(message.text),
+      style: theme.textTheme.bodyLarge?.copyWith(
+        color: textColor,
+        height: 1.28,
+      ),
+    );
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -2589,14 +2787,18 @@ class _Bubble extends StatelessWidget {
             color: textColor,
             onTap: onOpenMedia,
           )
+        else if (inline)
+          Wrap(
+            textDirection: TextDirection.ltr,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            alignment: WrapAlignment.end,
+            spacing: 9,
+            children: [text, meta],
+          )
         else if (showText && !message.openableWithoutPreview)
           Padding(
             padding: EdgeInsets.only(top: message.mediaPath != null ? 6 : 0),
-            child: Text(
-              localizeStored(message.text),
-              textDirection: textDirectionOf(message.text),
-              style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
-            ),
+            child: text,
           ),
         // Telegram'a gönderilen fotoğraf/video/ses yüklenirken yüzdesi.
         if (mine && message.pending)
@@ -2605,42 +2807,152 @@ class _Bubble extends StatelessWidget {
             messageId: message.id,
             color: textColor.withValues(alpha: 0.85),
           ),
-        const SizedBox(height: 2),
-        // Saat balonun sağ alt köşesinde (IntrinsicWidth sayesinde balon
-        // metin kadar geniş kalır, saat sağa yaslanır).
-        Align(alignment: Alignment.centerRight, child: meta),
+        if (!inline) Align(alignment: Alignment.centerRight, child: meta),
       ],
     );
-
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+          maxWidth: MediaQuery.sizeOf(context).width * .80,
         ),
         child: GestureDetector(
-          // Gönderilemeyen mesaja dokununca "Tekrar gönder".
           onTap: message.failed ? onLongPress : null,
           onLongPress: onLongPress,
-          child: Container(
-            margin: EdgeInsets.only(top: groupStart ? 10 : 2, bottom: 2),
-            padding: sticker
-                ? EdgeInsets.zero
-                : const EdgeInsets.fromLTRB(14, 10, 14, 8),
-            decoration: sticker
-                ? null
-                : BoxDecoration(
-                    color: mine
-                        ? AppTheme.outgoing(brightness)
-                        : AppTheme.incomingBubble(brightness),
-                    borderRadius: radius,
-                  ),
-            child: IntrinsicWidth(child: content),
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: groupStart ? 7 : 2,
+              bottom: groupEnd ? 1 : 0,
+            ),
+            child: CustomPaint(
+              painter: groupStart && !sticker ? _BubbleTail(fill, mine) : null,
+              child: Container(
+                decoration: sticker
+                    ? null
+                    : BoxDecoration(color: fill, borderRadius: radius),
+                padding: sticker
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.fromLTRB(10, 7, 9, 6),
+                child: inline ? content : IntrinsicWidth(child: content),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+enum _ChatAction { media, open, receipts }
+
+class _GroupSenderAvatar extends StatelessWidget {
+  const _GroupSenderAvatar({required this.message});
+  final Message message;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = InitialsAvatar(title: message.sender ?? '', size: 32);
+    final path = message.senderAvatarPath;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 32,
+        child: path == null || message.deleted
+            ? fallback
+            : ClipOval(
+                child: Image.file(
+                  File(path),
+                  fit: BoxFit.cover,
+                  cacheWidth: 96,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _BubbleTail extends CustomPainter {
+  const _BubbleTail(this.color, this.mine);
+  final Color color;
+  final bool mine;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (mine) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(1, 0)
+        ..lineTo(-5, 0)
+        ..quadraticBezierTo(-9, 0, -6, 4)
+        ..lineTo(1, 12)
+        ..close(),
+      Paint()..color = color,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BubbleTail old) => color != old.color || mine != old.mine;
+}
+
+class _ChatPaper extends CustomPainter {
+  const _ChatPaper(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const icons = [
+      Icons.chat_bubble_outline_rounded,
+      Icons.star_border_rounded,
+      Icons.headphones_rounded,
+      Icons.sentiment_satisfied_alt_outlined,
+      Icons.alternate_email_rounded,
+      Icons.camera_alt_outlined,
+      Icons.favorite_border_rounded,
+      Icons.send_outlined,
+      Icons.music_note_outlined,
+    ];
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    for (final (i, icon) in icons.indexed) {
+      final painter = TextPainter(
+        textDirection: TextDirection.ltr,
+        text: TextSpan(
+          text: String.fromCharCode(icon.codePoint),
+          style: TextStyle(
+            fontFamily: icon.fontFamily,
+            fontSize: i.isEven ? 24 : 19,
+            color: color,
+          ),
+        ),
+      )..layout();
+      for (double y = 22 + (i ~/ 3) * 62.0; y < size.height + 16; y += 186) {
+        for (
+          double x = 20 + i % 3 * 70.0 + (i ~/ 3) * 23;
+          x < size.width + 16;
+          x += 210
+        ) {
+          canvas.save();
+          canvas.translate(x, y);
+          canvas.rotate(i.isEven ? -.27 : .28);
+          painter.paint(
+            canvas,
+            Offset(-painter.width / 2, -painter.height / 2),
+          );
+          canvas.restore();
+        }
+      }
+      painter.dispose();
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ChatPaper old) => color != old.color;
 }
 
 /// Sohbetin üstünde bir kez: burada okumak "görüldü" göndermez.
@@ -3624,6 +3936,71 @@ class _KeepNudge extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReactionChoices extends StatelessWidget {
+  const _ReactionChoices({required this.telegram, required this.selected});
+  final bool telegram;
+  final String? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const SizedBox(width: 6),
+              Icon(
+                telegram ? Icons.send_outlined : Icons.lock_outline,
+                size: 16,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  telegram
+                      ? tr('Telegram’da tepki ver')
+                      : tr('Yalnızca OneChat’te'),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+              if (selected != null)
+                TextButton(
+                  onPressed: () => Navigator.pop(context, 'react:$selected'),
+                  child: Text('$selected  ${tr('Kaldır')}'),
+                ),
+            ],
+          ),
+          if (!telegram || selected == null) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                for (final emoji in const ['👍', '❤️', '😂', '😮', '😢', '🙏'])
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      backgroundColor: selected == emoji
+                          ? colors.secondaryContainer
+                          : null,
+                    ),
+                    onPressed: () => Navigator.pop(context, 'react:$emoji'),
+                    icon: Text(emoji, style: const TextStyle(fontSize: 24)),
+                  ),
+                IconButton(
+                  tooltip: tr('Emoji'),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  onPressed: () => Navigator.pop(context, 'moreEmoji'),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

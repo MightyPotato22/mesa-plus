@@ -134,7 +134,6 @@ const fr = <String, String>{
   'Kaydedilenlerden çıkarıldı.': 'Retiré des enregistrés.',
   'Kaydedildi ⭐': 'Enregistré ⭐',
   'Kopyalandı.': 'Copié.',
-  'Yeniden gönderiliyor…': 'Nouvel envoi…',
   'Gönderilemedi. Bağlantıyı kontrol edin.':
       'Envoi impossible. Vérifiez la connexion.',
   'Ne zaman gönderilsin?': 'Quand l\'envoyer ?',
@@ -152,8 +151,6 @@ const fr = <String, String>{
   'Telegram bağlantısı açık değil.':
       'La connexion à Telegram n\'est pas ouverte.',
   '{appName} açılamadı.': 'Impossible d\'ouvrir {appName}.',
-  'Gönderiliyor…': 'Envoi…',
-  '{kind} gönderiliyor…': 'Envoi : {kind}…',
   '{appName} açıldı; göndermek için orada ➤ düğmesine dokunun.':
       '{appName} est ouvert ; touchez-y le bouton ➤ pour envoyer.',
   '{appName} dışarıdan {kind} kabul etmiyor.':
@@ -1072,6 +1069,9 @@ const fr = <String, String>{
   'Sohbeti açın → ⋮ → Diğer → Sohbeti dışa aktar → Medyasız. Dosyayı telefona kaydedin.': 'Ouvrez la discussion → ⋮ → Plus → Exporter → Sans médias. Enregistrez le fichier sur le téléphone.',
   'Hesaplar Merkezi → Bilgilerin ve izinlerin → Bilgilerini dışa aktar. Mesajları ve JSON biçimini seçin.': 'Espace Comptes → Vos informations et autorisations → Exporter vos informations. Choisissez Messages et JSON.',
   'Bilgisayarda sohbeti açın → ⋮ → Sohbet geçmişini dışa aktar → JSON. result.json dosyasını telefona kopyalayın.': 'Sur ordinateur, ouvrez la discussion → ⋮ → Exporter l’historique → JSON. Copiez result.json sur le téléphone.',
+  'Yalnızca OneChat’te': 'Dans OneChat uniquement',
+  'Telegram’da tepki ver': 'Réagir sur Telegram',
+  'Tepki kaydedilemedi.': 'Impossible d’enregistrer la réaction.',
   'Sohbetleri içe aktar': 'Importer des discussions',
   'Desteklenen sohbet bulunamadı.': 'Aucune discussion compatible.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Sélectionnez les discussions individuelles à vérifier avant de les enregistrer.',

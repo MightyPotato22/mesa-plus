@@ -49,6 +49,21 @@ class _FakeBridge implements CoreBridge {
   final opened = <String>[];
   final sentViaApp = <String>[];
   final replies = <String>[];
+  final reactions = <(String, String, String, bool, bool)>[];
+  @override
+  Future<bool> reactToMessage(
+    String key,
+    String id,
+    String emoji, {
+    required bool remove,
+    required bool telegram,
+  }) async {
+    reactions.add((key, id, emoji, remove, telegram));
+    return true;
+  }
+
+  @override
+  Future<void> telegramLoadHistory(String key) async {}
   final updates = <AppSettings>[];
   int permissionRequests = 0;
 
@@ -164,7 +179,9 @@ void main() {
       ReplyMode mode = ReplyMode.direct,
       bool? ownReplies,
       bool custom = false,
+      bool group = false,
       String source = 'example.market',
+      bool telegram = false,
     }) async {
       final bridge = _FakeBridge(messageList: messages, mode: mode)
         ..ownReplies = ownReplies;
@@ -173,10 +190,18 @@ void main() {
           home: ChatScreen(
             bridge: bridge,
             conversation: Conversation(
-              key: custom ? 'local:$source|Ali' : 'com.whatsapp|Ali',
-              packageName: custom ? source : 'com.whatsapp',
+              key: telegram
+                  ? 'tg|123'
+                  : custom
+                  ? 'local:$source|Ali'
+                  : 'com.whatsapp|Ali',
+              packageName: telegram
+                  ? 'org.telegram.messenger'
+                  : custom
+                  ? source
+                  : 'com.whatsapp',
               title: 'Ali',
-              isGroup: false,
+              isGroup: group,
               lastText: '',
               lastTime: _now,
               unread: 0,
@@ -188,6 +213,108 @@ void main() {
       await tester.pumpAndSettle();
       return bridge;
     }
+
+    testWidgets('private reactions do not send a text reply', (t) async {
+      final bridge = await pump(t, [_msg('r1', 'Hello')]);
+      await t.longPress(find.text('Hello'));
+      await t.pumpAndSettle();
+      expect(find.text('Yalnızca OneChat’te'), findsOneWidget);
+      await t.tap(find.text('👍'));
+      await t.pumpAndSettle();
+      expect(bridge.reactions, [
+        ('com.whatsapp|Ali', 'r1', '👍', false, false),
+      ]);
+      expect(bridge.replies, isEmpty);
+      expect(bridge.sentViaApp, isEmpty);
+    });
+
+    testWidgets('badges remove the reaction on the selected row', (t) async {
+      final bridge = await pump(t, [
+        Message.fromMap({
+          'id': 'r2',
+          'text': 'Hello',
+          'outgoing': false,
+          'time': 123,
+          'ownReaction': '👍',
+          'conversationKey': 'com.whatsapp|Ali',
+        }),
+      ]);
+      await t.tap(find.byKey(const ValueKey('own-reaction-r2')));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Kaldır'));
+      await t.pumpAndSettle();
+      expect(bridge.reactions, [('com.whatsapp|Ali', 'r2', '👍', true, false)]);
+    });
+
+    testWidgets('native Telegram requests confirmation before reacting', (
+      t,
+    ) async {
+      final bridge = await pump(t, [
+        _msg('tg-123-45', 'Hello'),
+      ], telegram: true);
+      await t.longPress(find.text('Hello'));
+      await t.pumpAndSettle();
+      expect(find.text('Telegram’da tepki ver'), findsOneWidget);
+      await t.tap(find.text('👍'));
+      await t.pumpAndSettle();
+      expect(bridge.reactions, isEmpty);
+      await t.tap(find.widgetWithText(FilledButton, 'Gönder'));
+      await t.pumpAndSettle();
+      expect(bridge.reactions, [('tg|123', 'tg-123-45', '👍', false, true)]);
+      expect(bridge.replies, isEmpty);
+    });
+
+    testWidgets('one group avatar per sender run and no avatar for me', (
+      t,
+    ) async {
+      final rows = [
+        _msg('g1', 'Hello', sender: 'Nora'),
+        _msg('g2', 'How are you?', sender: 'Nora'),
+        _msg('g3', 'Fine', sender: 'Dana'),
+        _msg('g4', 'Welcome', outgoing: true),
+      ];
+      await pump(t, rows, group: true);
+      expect(find.text('N'), findsOneWidget);
+      expect(find.text('D'), findsOneWidget);
+      expect(find.text('Nora'), findsOneWidget);
+      expect(find.text('Dana'), findsOneWidget);
+      await t.tap(find.byTooltip('Diğer'));
+      await t.pumpAndSettle();
+      expect(find.text('Medya'), findsOneWidget);
+      expect(find.text('WhatsApp uygulamasında aç'), findsOneWidget);
+    });
+
+    testWidgets(
+      'same-name senders with different thumbnails start separate runs',
+      (t) async {
+        await pump(t, [
+          for (final id in ['a', 'b'])
+            Message.fromMap({
+              'id': id,
+              'sender': 'Nora',
+              'text': 'Hi',
+              'time': 123,
+              'outgoing': false,
+              'senderAvatarToken': id,
+            }),
+        ], group: true);
+        expect(find.text('Nora'), findsNWidgets(2));
+      },
+    );
+
+    test('sender avatar path is independent of photo attachments', () {
+      final row = Message.fromMap({
+        'id': 'g',
+        'sender': 'Nora',
+        'text': 'Hi',
+        'time': 123,
+        'outgoing': false,
+        'senderAvatarPath': '/cache/avatar.png',
+        'mediaPath': '/media/photo.jpg',
+      });
+      expect(row.senderAvatarPath, '/cache/avatar.png');
+      expect(row.mediaPath, '/media/photo.jpg');
+    });
 
     testWidgets(
       'OLX alerts open only the selected web session without sending content',

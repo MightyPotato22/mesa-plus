@@ -134,7 +134,6 @@ const ru = <String, String>{
   'Kaydedilenlerden çıkarıldı.': 'Убрано из сохранённых.',
   'Kaydedildi ⭐': 'Сохранено ⭐',
   'Kopyalandı.': 'Скопировано.',
-  'Yeniden gönderiliyor…': 'Повторная отправка…',
   'Gönderilemedi. Bağlantıyı kontrol edin.':
       'Не удалось отправить. Проверьте подключение.',
   'Ne zaman gönderilsin?': 'Когда отправить?',
@@ -152,8 +151,6 @@ const ru = <String, String>{
       '{appName} сейчас не позволяет отправлять в этот чат напрямую: в нужное время нажмите на уведомление и отправьте в {appName}. {viaAppNote}',
   'Telegram bağlantısı açık değil.': 'Подключение к Telegram не открыто.',
   '{appName} açılamadı.': 'Не удалось открыть {appName}.',
-  'Gönderiliyor…': 'Отправка…',
-  '{kind} gönderiliyor…': 'Отправка: {kind}…',
   '{appName} açıldı; göndermek için orada ➤ düğmesine dokunun.':
       '{appName} открыт; нажмите там ➤, чтобы отправить.',
   '{appName} dışarıdan {kind} kabul etmiyor.':
@@ -1058,6 +1055,9 @@ const ru = <String, String>{
   'Sohbeti açın → ⋮ → Diğer → Sohbeti dışa aktar → Medyasız. Dosyayı telefona kaydedin.': 'Откройте чат → ⋮ → Ещё → Экспорт чата → Без файлов. Сохраните файл на телефоне.',
   'Hesaplar Merkezi → Bilgilerin ve izinlerin → Bilgilerini dışa aktar. Mesajları ve JSON biçimini seçin.': 'Центр аккаунтов → Ваша информация и разрешения → Экспорт информации. Выберите сообщения и JSON.',
   'Bilgisayarda sohbeti açın → ⋮ → Sohbet geçmişini dışa aktar → JSON. result.json dosyasını telefona kopyalayın.': 'На компьютере откройте чат → ⋮ → Экспорт истории → JSON. Скопируйте result.json на телефон.',
+  'Yalnızca OneChat’te': 'Только в OneChat',
+  'Telegram’da tepki ver': 'Отреагировать в Telegram',
+  'Tepki kaydedilemedi.': 'Не удалось сохранить реакцию.',
   'Sohbetleri içe aktar': 'Импорт чатов',
   'Desteklenen sohbet bulunamadı.': 'Нет подходящих чатов.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'Выберите личные чаты для проверки перед сохранением.',

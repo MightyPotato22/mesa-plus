@@ -56,6 +56,7 @@ class BackupTest {
             writeText("fotoğraf baytları")
         }
         Hub.store(context).setMedia(id, photo.path, "image/jpeg")
+        assertTrue(Hub.store(context).saveReaction(key, id, "👍"))
 
         val file = ByteArrayOutputStream()
         val summary = Backup.export(context, file, "parola123".toCharArray())
@@ -70,6 +71,7 @@ class BackupTest {
         val restored = Backup.restore(context, ByteArrayInputStream(file.toByteArray()), "parola123".toCharArray())
         assertEquals(2, restored.messages)
         val rows = Hub.store(context).messages(key)
+        assertEquals("👍", rows.last()["ownReaction"])
         assertEquals(listOf("Selam", "📷 Fotoğraf"), rows.map { it["text"] })
         assertEquals("fotoğraf baytları", File(rows.last()["mediaPath"] as String).readText())
     }

@@ -323,8 +323,8 @@ open class MainActivity : FlutterFragmentActivity() {
                 // Güncellemeden sonra sistem servisi bazen yeniden bağlamıyor.
                 if (enabled && !Hub.listenerConnected) {
                     NotificationListenerService.requestRebind(listenerComponent)
-                } else if (enabled && call.argument<Boolean>("recoverWhatsApp") == true) {
-                    MessageListenerService.recoverVisibleWhatsApp()
+                } else if (enabled && call.argument<Boolean>("recoverMessages") == true) {
+                    MessageListenerService.recoverVisibleMessages()
                 }
                 result.success(
                     mapOf(
@@ -602,6 +602,33 @@ open class MainActivity : FlutterFragmentActivity() {
             "stopRecording" -> result.success(media.stopRecording(call.argument<Boolean>("cancel") ?: false))
             "sendMedia" -> sendMedia(call, result)
             // ---- Kaydedilenler, yanıt bekleyenler, hatırlatma, planlı mesaj, özet ----
+            "reactToMessage" -> {
+                val key = call.argument<String>("key")!!
+                val id = call.argument<String>("id")!!
+                val emoji = call.argument<String>("emoji")!!
+                val remote = call.argument<Boolean>("telegram") == true
+                val remove = call.argument<Boolean>("remove") == true
+                fun finish(ok: Boolean) = runOnUiThread { result.success(ok) }
+                fun save() {
+                    val ok = runCatching { store.saveReaction(key, id, if (remove) null else emoji) }.getOrDefault(false)
+                    if (ok) Hub.notifyChanged(key)
+                    finish(ok)
+                }
+                Hub.io.execute {
+                    try {
+                        if (emoji.isBlank() || emoji.length > 64 || emoji.any { it.isISOControl() } ||
+                            !store.reactionTarget(key, id) || remote != TelegramClient.isTelegramKey(key)) {
+                            finish(false)
+                        } else if (remote) {
+                            TelegramClient.react(key, id, emoji, remove) { ok ->
+                                if (ok) Hub.io.execute { save() } else finish(false)
+                            }
+                        } else save()
+                    } catch (_: Exception) {
+                        finish(false)
+                    }
+                }
+            }
             "starMessage" -> background(result) {
                 store.setStarred(call.argument<String>("id")!!, call.argument<Boolean>("value")!!)
             }

@@ -23,6 +23,8 @@ MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It c
 
 ## Current increment
 
+**MP-UI-04 · OneChat 1.7.1** adds compact group and direct chat bubbles, cached sender thumbnails, private emoji markers and an experimental TDLib reaction path. Messenger recovery uses visible notifications and outgoing text included in later replies. No new permission or polling. Database 17 requires a [backup before upgrade](ONECHAT.md#upgrade-and-rollback) for rollback. Next check real Messenger events, group images and the signed-in Telegram path using the [device matrix](DEVICE_TESTS.md). Real-time personal Messenger sync and cross-client reaction reconciliation remain open.
+
 **MP-UI-03 · OneChat 1.7.0** adds independent group filtering, bar placement and guided import in Settings. Inbox and chat reads now coalesce bursts. This increment also covers visible WhatsApp alert recovery and a foreground OLX.ro catalog pilot. See [walkthrough](ONECHAT.md). Next run the [device checks](DEVICE_TESTS.md) and profile scrolling on a physical phone. OLX.ro content sync and automatic cross-app migration remain open. No new permission, server, background timer or schema change.
 
 [OneChat 1.6.0](MIGRATION.md) expands MP-07 and starts user step 8. The local import flow covers TXT, JSON and bounded ZIP selection, previews, new history-only chats and conservative backfill. Next test the picker and replay on devices, then add a review screen for overlapping ranges. MP-02 and MP-03 remain prerequisites for automatic history reconciliation across accounts. Native Telegram credentials, an authorized WhatsApp linked-device evaluation, and per-conversation Discord consent are separate work.

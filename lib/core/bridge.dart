@@ -51,7 +51,7 @@ class CoreBridge {
   /// İzin verilmiş ama bağlı değilse yerel taraf yeniden bağlanmayı da ister.
   Future<ListenerStatus> listenerStatus() async => ListenerStatus.fromMap(
     (await _channel.invokeMapMethod<Object?, Object?>('getListenerStatus', {
-      'recoverWhatsApp': true,
+      'recoverMessages': true,
     }))!,
   );
 
@@ -617,6 +617,22 @@ class CoreBridge {
           .asBroadcastStream();
 
   // ---- Kaydedilenler, yanıt bekleyenler, hatırlatma, planlı mesaj, özet ----
+
+  Future<bool> reactToMessage(
+    String key,
+    String id,
+    String emoji, {
+    required bool remove,
+    required bool telegram,
+  }) async =>
+      await _channel.invokeMethod<bool>('reactToMessage', {
+        'key': key,
+        'id': id,
+        'emoji': emoji,
+        'remove': remove,
+        'telegram': telegram,
+      }) ??
+      false;
 
   Future<void> starMessage(String id, bool value) =>
       _channel.invokeMethod<void>('starMessage', {'id': id, 'value': value});

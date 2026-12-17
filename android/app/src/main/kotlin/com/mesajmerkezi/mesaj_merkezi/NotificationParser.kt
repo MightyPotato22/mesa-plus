@@ -36,6 +36,8 @@ data class CapturedMessage(
     val sendError: String? = null,
     // Düz bildirimlerde farklı bildirim kimliklerini birbirinden ayır.
     val notificationKey: String? = null,
+    val senderIcon: androidx.core.graphics.drawable.IconCompat? = null,
+    val senderThumbnail: ByteArray? = null,
 )
 
 /** Uygulamadan gönderilen mesajın durumu (yalnızca Telegram bildirir). */
@@ -67,6 +69,8 @@ object NotificationParser {
 
     fun isWhatsApp(pkg: String) = pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b"
 
+    fun isMessenger(pkg: String) = pkg == "com.facebook.orca" || pkg == "com.facebook.mlite"
+
     fun parse(sbn: StatusBarNotification, allowPlain: Boolean = false): CapturedConversation? {
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
@@ -77,8 +81,19 @@ object NotificationParser {
         val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
 
         if (style != null && style.messages.isNotEmpty()) {
+            val group = style.isGroupConversation || (isWhatsApp(sbn.packageName) &&
+                NotificationCompat.getShortcutId(n)?.endsWith("@g.us") == true)
             val userName = Names.normalize(style.user.name)
-            val messages = style.messages.mapNotNull { m ->
+            val messenger = isMessenger(sbn.packageName)
+            val selfKey = style.user.key?.takeIf { it.isNotBlank() }
+            fun isOwn(m: NotificationCompat.MessagingStyle.Message): Boolean {
+                val person = m.person ?: return true
+                val key = person.key?.takeIf { it.isNotBlank() }
+                if (messenger && key != null && selfKey != null) return key == selfKey
+                val name = Names.normalize(person.name)
+                return name == userName || (!messenger && name == null)
+            }
+            val current = style.messages.mapNotNull { m ->
                 val mime = m.dataMimeType?.takeIf { m.dataUri != null }
                 // Çıkartma ve fotoğraflarda metin boş gelebilir; içerik türünden etiket üretilir.
                 val text = m.text?.toString()?.takeIf { it.isNotBlank() }
@@ -87,21 +102,32 @@ object NotificationParser {
                 val senderName = Names.normalize(m.person?.name)
                 CapturedMessage(
                     sender = senderName,
+                    senderIcon = if (group && senderName != null && !isOwn(m) &&
+                        sbn.packageName in SupportedApps.packages) m.person?.icon else null,
                     text = text,
                     time = m.timestamp.takeIf { it > 0 } ?: sbn.postTime,
                     // Kullanıcının kendi mesajlarında gönderen boş ya da kullanıcının kendisidir.
-                    outgoing = senderName == null || senderName == userName,
+                    outgoing = isOwn(m),
                     fromFallback = false,
                     mediaMime = mime,
                     mediaUri = mime?.let { m.dataUri?.toString() },
                     mediaKind = mime?.let(::mediaKind),
                 )
             }
-            if (messages.isEmpty()) return null
+            if (current.isEmpty()) return null
+            // Messenger may include our sent text only in the context of a later alert.
+            // Never replay incoming history as unread messages or rule triggers.
+            val history = if (messenger) style.historicMessages.takeLast(25).mapNotNull { m ->
+                if (!isOwn(m) || m.timestamp <= 0 || m.dataUri != null) return@mapNotNull null
+                val text = m.text?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                if (current.any { it.outgoing && it.time == m.timestamp && it.text == text }) return@mapNotNull null
+                CapturedMessage(Names.normalize(m.person?.name), text, m.timestamp, true, false)
+            } else emptyList()
+            val messages = history + current
             val title = Names.conversationTitle(
                 conversationTitle = style.conversationTitle,
                 notificationTitle = extras.getCharSequence(Notification.EXTRA_TITLE),
-                isGroup = style.isGroupConversation,
+                isGroup = group,
                 lastIncomingSender = messages.lastOrNull { !it.outgoing }?.sender,
                 userName = userName,
             ) ?: return null
@@ -109,7 +135,7 @@ object NotificationParser {
                 key = conversationKey(sbn.packageName, title),
                 packageName = sbn.packageName,
                 title = title,
-                isGroup = style.isGroupConversation,
+                isGroup = group,
                 messages = messages,
                 replyAction = replyAction,
                 shortcutId = NotificationCompat.getShortcutId(n)?.takeUnless { it.isBlank() },

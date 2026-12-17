@@ -131,7 +131,6 @@ const ar = <String, String>{
   'Kaydedilenlerden çıkarıldı.': 'أُزيلت من المحفوظات.',
   'Kaydedildi ⭐': 'تم الحفظ ⭐',
   'Kopyalandı.': 'تم النسخ.',
-  'Yeniden gönderiliyor…': 'جارٍ إعادة الإرسال…',
   'Gönderilemedi. Bağlantıyı kontrol edin.': 'تعذّر الإرسال. تحقّق من الاتصال.',
   'Ne zaman gönderilsin?': 'متى تُرسل؟',
   '⏰ {when} Telegram\'dan gönderilecek.': '⏰ سترسَل عبر Telegram {when}.',
@@ -146,8 +145,6 @@ const ar = <String, String>{
       'لا يتيح {appName} حاليًا طريقة للإرسال مباشرة إلى هذه المحادثة: عند حلول الموعد المس الإشعار وأرسلها داخل {appName}. {viaAppNote}',
   'Telegram bağlantısı açık değil.': 'الاتصال بـ Telegram غير مفتوح.',
   '{appName} açılamadı.': 'تعذّر فتح {appName}.',
-  'Gönderiliyor…': 'جارٍ الإرسال…',
-  '{kind} gönderiliyor…': 'جارٍ إرسال {kind}…',
   '{appName} açıldı; göndermek için orada ➤ düğmesine dokunun.':
       'فُتح {appName}؛ المس زر ➤ هناك للإرسال.',
   '{appName} dışarıdan {kind} kabul etmiyor.':
@@ -1039,6 +1036,9 @@ const ar = <String, String>{
   'Sohbeti açın → ⋮ → Diğer → Sohbeti dışa aktar → Medyasız. Dosyayı telefona kaydedin.': 'افتح محادثة ← ⋮ ← المزيد ← تصدير الدردشة ← بلا وسائط. احفظ الملف على هاتفك.',
   'Hesaplar Merkezi → Bilgilerin ve izinlerin → Bilgilerini dışa aktar. Mesajları ve JSON biçimini seçin.': 'مركز الحسابات ← معلوماتك وأذوناتك ← تصدير معلوماتك. اختر الرسائل وصيغة JSON.',
   'Bilgisayarda sohbeti açın → ⋮ → Sohbet geçmişini dışa aktar → JSON. result.json dosyasını telefona kopyalayın.': 'على الكمبيوتر افتح المحادثة ← ⋮ ← تصدير سجل المحادثة ← JSON. انسخ result.json إلى الهاتف.',
+  'Yalnızca OneChat’te': 'في OneChat فقط',
+  'Telegram’da tepki ver': 'تفاعل على تيليجرام',
+  'Tepki kaydedilemedi.': 'تعذر حفظ التفاعل.',
   'Sohbetleri içe aktar': 'استيراد المحادثات',
   'Desteklenen sohbet bulunamadı.': 'لم يتم العثور على محادثات مدعومة.',
   'Bire bir sohbetleri seçin. Kaydetmeden önce her sohbeti inceleyin.': 'اختر المحادثات الفردية لمراجعتها قبل الحفظ.',
