@@ -64,6 +64,24 @@ class MessageStoreTest {
         store.conversations().first { it["key"] == key }["unread"] as Int
 
     @Test
+    fun `waiting follows a merged person across replies and dismissals`() {
+        val other = "com.facebook.orca|A"
+        fun incoming(time: Long) = store.ingest(conv(msg("hello $time", time), key = other, pkg = "com.facebook.orca"))
+        store.ingest(conv(msg("hi", t0)))
+        incoming(t0 + 1)
+        store.mergePeople(listOf(ayseKey, other), "Alex")
+        fun waiting() = store.waiting(t0 + 100)
+        assertEquals(other, waiting().single()["key"])
+        assertEquals("Alex", waiting().single()["title"])
+        store.dismissWaiting(other)
+        assertTrue(waiting().isEmpty())
+        incoming(t0 + 2)
+        assertEquals(other, waiting().single()["key"])
+        store.ingest(conv(msg("done", t0 + 3, outgoing = true)))
+        assertTrue(waiting().isEmpty())
+    }
+
+    @Test
     fun `ayni bildirim yeniden gelince mesaj ikinci kez yazilmaz`() {
         val first = store.ingest(conv(msg("Selam", t0)))
         val again = store.ingest(conv(msg("Selam", t0)))

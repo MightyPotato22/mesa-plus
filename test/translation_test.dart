@@ -7,12 +7,6 @@ import 'package:mesaj_merkezi/l10n/stored_labels.dart';
 import 'package:mesaj_merkezi/screens/chat_screen.dart';
 
 class _FakeBridge implements CoreBridge {
-  _FakeBridge({this.needsPack = true});
-
-  final bool needsPack;
-  final calls = <String>[];
-  final cleared = <String>[];
-
   final _messages = [
     Message(
       id: 'm1',
@@ -49,34 +43,6 @@ class _FakeBridge implements CoreBridge {
   Future<Set<String>> shareKinds(String packageName) async => {'photo'};
 
   @override
-  Future<TranslateResult> translate(
-    String messageId,
-    String target, {
-    bool download = false,
-    String? hint,
-  }) async {
-    calls.add('$messageId:$target:$download:$hint');
-    if (needsPack && !download) {
-      return (
-        text: null,
-        fromName: 'İngilizce',
-        error: 'NEED_DOWNLOAD',
-        missing: ['Türkçe'],
-      );
-    }
-    return (
-      text: 'Bu akşam geliyor musun?',
-      fromName: 'İngilizce',
-      error: null,
-      missing: const <String>[],
-    );
-  }
-
-  @override
-  Future<void> clearTranslation(String messageId) async =>
-      cleared.add(messageId);
-
-  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -102,101 +68,16 @@ Future<void> _openChat(WidgetTester tester, _FakeBridge bridge) async {
 }
 
 void main() {
-  testWidgets(
-    'yabancı mesajda "Çevir": dil paketi sorulur, çeviri altında görünür',
-    (tester) async {
-      final bridge = _FakeBridge();
-      await _openChat(tester, bridge);
-
-      // Yalnızca İngilizce mesajın altında.
-      expect(find.text('Çevir'), findsOneWidget);
-
-      await tester.tap(find.text('Çevir'));
-      await tester.pumpAndSettle();
-      expect(find.text('Türkçe dil paketi indirilsin mi?'), findsOneWidget);
-
-      await tester.tap(find.text('İndir ve çevir'));
-      await tester.pumpAndSettle();
-      expect(bridge.calls, ['m1:tr:false:en', 'm1:tr:true:en']);
-      expect(find.text('Bu akşam geliyor musun?'), findsOneWidget);
-      expect(find.text('Çeviri · aslı İngilizce'), findsOneWidget);
-      expect(find.text('Çevir'), findsNothing);
-    },
-  );
-
-  testWidgets('dil paketi istenmezse çevrilmez', (tester) async {
-    final bridge = _FakeBridge();
-    await _openChat(tester, bridge);
-
-    await tester.tap(find.text('Çevir'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Vazgeç'));
-    await tester.pumpAndSettle();
-    expect(bridge.calls, ['m1:tr:false:en']);
-    expect(find.text('Çevir'), findsOneWidget);
-  });
-
-  testWidgets('basılı tutunca çeviri gizlenir', (tester) async {
-    final bridge = _FakeBridge(needsPack: false);
-    await _openChat(tester, bridge);
-
-    await tester.tap(find.text('Çevir'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bu akşam geliyor musun?'), findsOneWidget);
-
+  testWidgets('No translate controls under messages or in their action menu', (
+    tester,
+  ) async {
+    await _openChat(tester, _FakeBridge());
+    expect(find.text('Çevir'), findsNothing);
     await tester.longPress(find.text('Are you coming tonight?'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Çeviriyi gizle'));
-    await tester.pumpAndSettle();
-    expect(bridge.cleared, ['m1']);
-    expect(find.text('Bu akşam geliyor musun?'), findsNothing);
-    // Gizlenen mesaja yeniden "Çevir" önerilmez (menüde hâlâ var).
+    expect(find.text('Kopyala'), findsOneWidget);
     expect(find.text('Çevir'), findsNothing);
-  });
-
-  testWidgets('çeviri kartı ve bekleme halleri', (tester) async {
-    Future<void> pump(Widget child) =>
-        tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
-
-    var taps = 0;
-    await pump(
-      MessageTranslation(
-        text: null,
-        fromName: null,
-        busy: true,
-        downloading: true,
-        mine: false,
-        onTranslate: () => taps++,
-      ),
-    );
-    expect(find.text('Dil paketi indiriliyor…'), findsOneWidget);
-    await tester.tap(find.text('Dil paketi indiriliyor…'));
-    expect(taps, 0);
-
-    await pump(
-      MessageTranslation(
-        text: null,
-        fromName: null,
-        busy: true,
-        downloading: false,
-        mine: false,
-        onTranslate: () => taps++,
-      ),
-    );
-    expect(find.text('Çevriliyor…'), findsOneWidget);
-
-    await pump(
-      MessageTranslation(
-        text: 'Merhaba',
-        fromName: null,
-        busy: false,
-        downloading: false,
-        mine: false,
-        onTranslate: () => taps++,
-      ),
-    );
-    expect(find.text('Çeviri'), findsOneWidget);
-    expect(find.text('Merhaba'), findsOneWidget);
+    expect(find.byIcon(Icons.translate_rounded), findsNothing);
   });
 
   test('mesaj haritasından çeviri okunur', () {

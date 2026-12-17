@@ -525,11 +525,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ListTile(
                       leading: const Icon(Icons.translate_rounded),
                       title: Text(tr('Çeviri dil paketleri')),
-                      subtitle: Text(
-                        tr(
-                          'Başka dildeki mesajlar telefonda çevrilir; indirilen paketler burada',
-                        ),
-                      ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => showTranslationPacks(context, widget.bridge),
                     ),

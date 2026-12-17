@@ -299,12 +299,14 @@ open class MainActivity : FlutterFragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        phone.watch(true)
         AppLock.applyRecentsPrivacy(this)
     }
 
     // Okunanlar ana ekran bileşenine de yansısın.
     override fun onPause() {
         MessagesWidget.refresh(this)
+        phone.watch(false)
         super.onPause()
     }
 

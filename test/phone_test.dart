@@ -26,6 +26,10 @@ class Phones extends CoreBridge {
   final first = {'id': 1, 'token': 'A', 'number': '5550100', 'name': 'Alex'};
   final second = {'id': 2, 'token': 'B', 'number': '5550101', 'name': 'Alex'};
   @override
+  Future<List<Conversation>> conversations({bool archived = false}) async => [
+    chat,
+  ];
+  @override
   Future<List<Message>> messages(String key) async => [
     Message(
       id: 'a',
@@ -64,7 +68,7 @@ class Phones extends CoreBridge {
             'seconds': 65,
             'time': 2,
           },
-        ];
+        ].where((r) => args == null || r['number'] == args['number']).toList();
       case 'texts':
         return [
           {
@@ -81,7 +85,7 @@ class Phones extends CoreBridge {
             'body': 'See you',
             'time': 3,
           },
-        ];
+        ].where((r) => args == null || r['number'] == args['number']).toList();
       case 'linked':
         return saved;
       case 'validate':
@@ -105,16 +109,35 @@ class Phones extends CoreBridge {
 void main() {
   setUp(() => debugSetLanguage('en'));
   tearDown(() => debugSetLanguage('tr'));
-  Future<void> start(WidgetTester t, Phones api, {bool link = false}) async {
+  Future<void> start(
+    WidgetTester t,
+    Phones api, {
+    bool link = false,
+    bool sms = false,
+  }) async {
     await t.pumpWidget(
       MaterialApp(
-        home: PhoneScreen(bridge: api, chat: link ? chat : null),
+        home: PhoneScreen(
+          bridge: api,
+          chat: link ? chat : null,
+          initial: sms ? {'number': '5550101', 'source': 'SMS'} : null,
+        ),
       ),
     );
     await t.pumpAndSettle();
   }
 
   Future<void> tap(WidgetTester t, String label) async {
+    if ([
+      'Calls',
+      'Messages',
+      'Refresh',
+      'Phone',
+      'Unlink contact',
+    ].contains(label)) {
+      await t.tap(find.byIcon(Icons.more_vert_rounded));
+      await t.pumpAndSettle();
+    }
     await t.tap(find.text(label).first);
     await t.pumpAndSettle();
   }
@@ -158,24 +181,19 @@ void main() {
     'SMS opens a named message thread and refresh rechecks contacts',
     (t) async {
       final api = Phones();
-      await start(t, api);
-      await tap(t, 'SMS / MMS');
-      expect(find.text('Alex'), findsOneWidget);
-      expect(find.text('5550100'), findsOneWidget);
-      await tap(t, 'Alex');
+      await start(t, api, sms: true);
+      expect(find.text('SMS / MMS'), findsNothing);
       expect(find.text('Alex'), findsOneWidget);
       expect(find.text('5550101'), findsOneWidget);
       expect(find.text('See you'), findsOneWidget);
       expect(find.textContaining('Private'), findsNothing);
       expect(api.calls, isNot(contains('recent')));
       api.displayName = 'New name';
-      await t.tap(find.byIcon(Icons.refresh));
-      await t.pumpAndSettle();
+      await tap(t, 'Refresh');
       expect(find.text('New name'), findsOneWidget);
       api.contacts = false;
       api.calls.clear();
-      await t.tap(find.byIcon(Icons.refresh));
-      await t.pumpAndSettle();
+      await tap(t, 'Refresh');
       expect(find.text('New name'), findsNothing);
       expect(find.text('5550101'), findsOneWidget);
       expect(find.text('Show contact names'), findsOneWidget);
@@ -212,9 +230,7 @@ void main() {
     t,
   ) async {
     final api = Phones()..lookupFails = true;
-    await start(t, api);
-    await tap(t, 'SMS / MMS');
-    await tap(t, '5550101');
+    await start(t, api, sms: true);
     expect(find.text('5550101'), findsOneWidget);
     expect(find.text('See you'), findsOneWidget);
     expect(find.text('Alex'), findsNothing);
@@ -238,10 +254,44 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('Messages'), findsOneWidget);
+      expect(find.text('SMS/MMS'), findsOneWidget);
       await tap(t, 'Calls');
       expect(find.text('Missed call'), findsOneWidget);
       expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'An address book link is confirmed, then revalidated on later opens',
+    (t) async {
+      final api = Phones();
+      final opened = <String>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: PhoneScreen(
+            bridge: api,
+            openChat: (key) async {
+              opened.add(key);
+            },
+            knownLinks: () => {if (api.saved != null) chat.key: api.saved!},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, '5550101');
+      await t.tap(find.byIcon(Icons.more_vert_rounded));
+      await t.pumpAndSettle();
+      await tap(t, 'Link contact');
+      await tap(t, 'WhatsApp');
+      expect(api.saved, isNull);
+      await tap(t, 'Connect');
+      expect(opened, [chat.key]);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      await tap(t, '5550101');
+      expect(opened, [chat.key, chat.key]);
+      expect(api.calls, isNot(contains('dial')));
+      expect(api.calls, isNot(contains('send')));
     },
   );
 
@@ -255,9 +305,10 @@ void main() {
     expect(api.calls, isNot(contains('dial')));
     await tap(t, 'Open dialer');
     expect(api.calls.where((k) => k == 'dial'), hasLength(1));
-    await tap(t, 'SMS');
+    expect(find.text('SMS'), findsNothing);
     await t.enterText(find.byType(TextField), 'example');
-    await tap(t, 'Send SMS');
+    await t.pumpAndSettle();
+    await tap(t, 'Send');
     await tap(t, 'Cancel');
     expect(api.calls, isNot(contains('send')));
     expect(api.calls, isNot(contains('access')));

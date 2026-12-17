@@ -824,12 +824,21 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
      */
     fun waiting(now: Long): List<Map<String, Any?>> =
         readableDatabase.rawQuery(
-            "SELECT c.key, c.title, c.package, c.avatar_path, c.last_time, c.last_text FROM conversations c " +
-                "WHERE c.is_group = 0 AND c.archived = 0 AND c.snoozed_until <= ? AND c.last_time > ? " +
-                "AND c.last_time > c.waiting_dismissed " +
-                "AND (SELECT outgoing FROM messages m WHERE m.conv_key = c.key ORDER BY time DESC LIMIT 1) = 0 " +
-                "ORDER BY c.last_time ASC LIMIT 15",
-            arrayOf(now.toString(), (now - WAITING_WINDOW_MS).toString()),
+            // Select the person's newest visible thread BEFORE testing its direction.
+            // A reply in another service resolves the entire outstanding request.
+            """SELECT c.key, COALESCE(p.name,c.title), c.package, c.avatar_path, c.last_time, c.last_text
+               FROM conversations c LEFT JOIN people p ON p.id = c.person_id
+               WHERE c.is_group = 0 AND c.archived = 0 AND c.snoozed_until <= ? AND c.last_time > ?
+               AND c.last_time > c.waiting_dismissed
+               AND (c.person_id IS NULL OR NOT EXISTS (
+                   SELECT 1 FROM conversations o WHERE o.person_id = c.person_id
+                   AND o.archived = 0 AND o.snoozed_until <= ?
+                   AND (o.last_time > c.last_time OR (o.last_time = c.last_time AND o.rowid > c.rowid))
+               ))
+               AND (SELECT outgoing FROM messages m WHERE m.conv_key = c.key
+                    ORDER BY time DESC, m.rowid DESC LIMIT 1) = 0
+               ORDER BY c.last_time ASC LIMIT 15""",
+            arrayOf(now.toString(), (now - WAITING_WINDOW_MS).toString(), now.toString()),
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {

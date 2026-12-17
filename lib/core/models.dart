@@ -22,6 +22,24 @@ class Conversation {
     this.personName,
   });
 
+  Conversation withPerson(int id, String name) => Conversation(
+    key: key,
+    packageName: packageName,
+    title: title,
+    isGroup: isGroup,
+    lastText: lastText,
+    lastTime: lastTime,
+    unread: unread,
+    important: important,
+    pinned: pinned,
+    archived: archived,
+    avatarPath: avatarPath,
+    canReply: canReply,
+    reminded: reminded,
+    personId: id,
+    personName: name,
+  );
+
   factory Conversation.fromMap(Map<Object?, Object?> m) => Conversation(
     key: m['key']! as String,
     packageName: m['package']! as String,

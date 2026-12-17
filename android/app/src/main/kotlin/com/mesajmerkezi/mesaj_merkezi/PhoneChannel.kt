@@ -5,6 +5,11 @@ import android.Manifest.permission.*
 import android.app.*
 import android.app.role.RoleManager
 import android.content.*
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.CallLog
+import android.provider.ContactsContract
 import android.net.Uri
 import android.os.Build
 import android.provider.Telephony
@@ -20,6 +25,12 @@ import java.util.UUID
 
 /** Her işlem için izin ve kişi kimliği yeniden denetlenir. */
 internal class PhoneChannel(private val host: MainActivity) {
+    // Slow vendor MMS and contact providers must never block notification
+    // ingestion, direct replies, or MessageStore writes on Hub.io.
+    private companion object {
+        val providerIo = SafeExecutor("Phone")
+    }
+
     private val permissions = mapOf("people" to READ_CONTACTS, "recent" to READ_CALL_LOG,
         "texts" to READ_SMS, "send" to SEND_SMS, "accounts" to READ_PHONE_STATE, "call" to CALL_PHONE,
         "alerts" to POST_NOTIFICATIONS)
@@ -34,6 +45,86 @@ internal class PhoneChannel(private val host: MainActivity) {
         permissions.mapValues { allowed(it.value) } + mapOf(
             "dialer" to isDialer,
             "alerts" to getSystemService(NotificationManager::class.java)!!.areNotificationsEnabled())
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val changed = Runnable { Hub.onChanged?.invoke("device-records") }
+    private val observer = object : ContentObserver(main) {
+        override fun onChange(selfChange: Boolean) {
+            main.removeCallbacks(changed)
+            main.postDelayed(changed, 350)
+        }
+    }
+
+    fun watch(active: Boolean) {
+        main.removeCallbacks(changed)
+        runCatching { host.contentResolver.unregisterContentObserver(observer) }
+        if (!active) return
+        for ((permission, uri) in listOf(
+            READ_CONTACTS to ContactsContract.Contacts.CONTENT_URI,
+            READ_CALL_LOG to CallLog.Calls.CONTENT_URI,
+            READ_SMS to Telephony.Sms.CONTENT_URI,
+            READ_SMS to Telephony.Mms.CONTENT_URI,
+            READ_SMS to Telephony.MmsSms.CONTENT_URI,
+        )) {
+            if (host.allowed(permission)) runCatching {
+                host.contentResolver.registerContentObserver(uri, true, observer)
+            }
+        }
+    }
+
+    private fun country() = runCatching {
+        host.getSystemService(TelephonyManager::class.java)?.simCountryIso
+            ?.takeIf { it.length == 2 }?.uppercase(Locale.ROOT)
+    }.getOrNull()
+
+    private fun history(texts: Boolean, number: String?): List<DeviceRow> {
+        val db = records
+        val rows = if (texts) db.texts() else db.calls()
+        if (number == null) return rows
+        val iso = country()
+        val target = db.canonical(number, iso)
+        val cache = mutableMapOf<String, String>()
+        return rows.filter {
+            val n = it["number"] as? String ?: return@filter false
+            cache.getOrPut(n) { db.canonical(n, iso) } == target
+        }
+    }
+
+    // Only the latest preview for each number crosses the channel here. No
+    // provider history is persisted, sent to the widget, or indexed for search.
+    private fun deviceInbox(keys: List<String>): DeviceRow {
+        val db = records
+        val iso = country()
+        val numbers = mutableMapOf<String, String>()
+        fun match(n: String) = numbers.getOrPut(n) { db.canonical(n, iso) }
+        fun previews(permission: String, texts: Boolean): List<DeviceRow> {
+            if (!host.allowed(permission)) return emptyList()
+            val rows = runCatching { history(texts, null) }.getOrDefault(emptyList())
+            if (!host.allowed(permission)) return emptyList()
+            return rows.distinctBy { previewId(it, ::match) }
+                .map { it + ("match" to previewId(it, ::match)) }
+        }
+        val texts = previews(READ_SMS, true)
+        val calls = previews(READ_CALL_LOG, false).filter { it["number"] != null }
+        val names = if (host.allowed(READ_CONTACTS)) runCatching {
+            db.contactNames((texts + calls).mapNotNull { it["number"] as? String }.distinct(), iso)
+        }.getOrNull() else null
+        val links = mutableMapOf<String, DeviceRow>()
+        if (host.allowed(READ_CONTACTS) && prefs.all.keys.any { it.startsWith("chat-") }) {
+            for (key in keys) {
+                val saved = prefs.getString("chat-" + fingerprint(key), null) ?: continue
+                val id = saved.substringBefore(':').toLongOrNull() ?: continue
+                val row = runCatching { db.contacts(id).singleOrNull() }.getOrNull() ?: continue
+                if (row["token"] == saved.substringAfter(':')) {
+                    links[key] = row + ("match" to match(row["number"] as String))
+                }
+            }
+        }
+        val contacts = host.allowed(READ_CONTACTS)
+        return mapOf("texts" to texts, "calls" to calls,
+            "names" to if (contacts) names else null, "links" to if (contacts) links else null,
+            "owner" to if (texts.isEmpty()) null else Telephony.Sms.getDefaultSmsPackage(host))
     }
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
@@ -73,26 +164,30 @@ internal class PhoneChannel(private val host: MainActivity) {
                     host.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
                     result.success(null)
                 }
-                else -> Hub.io.execute {
+                else -> providerIo.execute {
                     val response = runCatching<Any?> {
                         when (call.method) {
                             "status" -> status()
                             "people" -> records.contacts()
                             "contactNames" -> {
                                 check(host.allowed(READ_CONTACTS))
-                                val country = runCatching {
-                                    host.getSystemService(TelephonyManager::class.java)?.simCountryIso
-                                        ?.takeIf { it.length == 2 }?.uppercase(Locale.ROOT)
-                                }.getOrNull()
+                                val country = country()
                                 val names = records.contactNames(requireNotNull(call.argument<List<String>>("numbers")), country)
                                 if (host.allowed(READ_CONTACTS)) names else emptyMap<String, String>()
                             }
                             "validate" -> requireNotNull(contact())
                             "smsOwner" -> Telephony.Sms.getDefaultSmsPackage(host)
-                            "recent" -> records.calls()
+                            "deviceInbox" -> deviceInbox(call.argument<List<String>>("keys").orEmpty())
+                            "recent" -> history(false, arg("number"))
                             "photo" -> records.thumbnail(need("message").removePrefix("mms-").toLong(),
                                 call.argument<Number>("part")!!.toLong())
-                            "texts" -> records.texts()
+                            "texts" -> {
+                                val label = arg("sender")
+                                val rows = history(true, arg("number"))
+                                if (label == null) rows else rows.filter {
+                                    it["number"] == null && it["source"] == "SMS" && it["label"] == label
+                                }
+                            }
                             "link" -> {
                                 val row = requireNotNull(contact())
                                 check(prefs.edit().putString(linkKey(), "${row["id"]}:${row["token"]}").commit())
@@ -100,6 +195,7 @@ internal class PhoneChannel(private val host: MainActivity) {
                             }
                             "unlink" -> { check(prefs.edit().remove(linkKey()).commit()); null }
                             "linked" -> prefs.getString(linkKey(), null)?.let { saved ->
+                                check(host.allowed(READ_CONTACTS))
                                 val id = saved.substringBefore(':').toLong()
                                 requireNotNull(records.contacts(id).singleOrNull()?.takeIf {
                                     it["token"] == saved.substringAfter(':')

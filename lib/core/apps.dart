@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'web_services.dart';
 
 /// Desteklenen uygulamaların görünen adı ve rengi. Hangi paketlerin
@@ -108,6 +109,21 @@ class MessagingApp {
   };
 
   static MessagingApp of(String packageName) {
+    // Device previews are not installable notification rule targets.
+    if (packageName == 'onechat.sms') {
+      return const MessagingApp(
+        'SMS',
+        Color(0xFF3885EA),
+        glyph: Icons.sms_rounded,
+      );
+    }
+    if (packageName == 'onechat.calls') {
+      return MessagingApp(
+        tr('Aramalar'),
+        const Color(0xFF17A272),
+        glyph: Icons.call_rounded,
+      );
+    }
     if (packageName.startsWith(webPackagePrefix)) return _web(packageName);
     return _known[packageName] ??
         MessagingApp(

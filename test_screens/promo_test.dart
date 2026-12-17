@@ -326,12 +326,15 @@ class _DemoBridge implements CoreBridge {
     return switch (method) {
       'status' => {'people': true, 'recent': true, 'texts': true},
       'contactNames' => {number: 'Emma Wilson'},
-      'linked' => {
-        'id': 1,
-        'name': 'Emma Wilson',
-        'number': number,
-        'token': 'demo',
-      },
+      'linked' =>
+        !hasLink
+            ? null
+            : {
+                'id': 1,
+                'name': 'Emma Wilson',
+                'number': number,
+                'token': 'demo',
+              },
       'people' => [
         for (final (i, name) in [
           'Ada Reed',
@@ -408,7 +411,12 @@ class _DemoBridge implements CoreBridge {
   Future<int?> historyBoundary(String key) async =>
       DateTime(2025, 10, 18, 9, 8).millisecondsSinceEpoch;
 
-  _DemoBridge({this.chat = const [], this.byKey = const {}});
+  _DemoBridge({
+    this.chat = const [],
+    this.byKey = const {},
+    this.hasLink = false,
+  });
+  final bool hasLink;
   final Map<String, List<Message>> byKey;
 
   final List<Message> chat;
@@ -663,9 +671,15 @@ Future<void> _shoot(
           theme: _withEmoji(AppTheme.light()),
           darkTheme: _withEmoji(amoled ? AppTheme.amoled() : AppTheme.dark()),
           themeMode: dark || amoled ? ThemeMode.dark : ThemeMode.light,
-          home: home is ChatScreen ? const Scaffold() : home,
-          initialRoute: home is ChatScreen ? '/chat' : '/',
-          routes: {if (home is ChatScreen) '/chat': (_) => home},
+          home: home is ChatScreen || home is PhoneScreen
+              ? const Scaffold()
+              : home,
+          initialRoute: home is ChatScreen || home is PhoneScreen
+              ? '/chat'
+              : '/',
+          routes: {
+            if (home is ChatScreen || home is PhoneScreen) '/chat': (_) => home,
+          },
         ),
       ),
     ),
@@ -931,9 +945,29 @@ void main() {
       'phone_timeline',
       PhoneScreen(
         bridge: _DemoBridge(
+          hasLink: true,
           chat: direct.where((m) => m.text.isNotEmpty).toList(),
         ),
         chat: chatOf('Emma Wilson', 'com.whatsapp'),
+      ),
+      amoled: true,
+    );
+    await _shoot(
+      tester,
+      'linked_messages',
+      ChatScreen(
+        bridge: _DemoBridge(
+          hasLink: true,
+          chat: [
+            _m(
+              'app-one',
+              'I found a quiet spot near the bridge.',
+              _ago(minutes: 12),
+            ),
+            _m('app-two', 'That sounds great.', _ago(minutes: 8), out: true),
+          ],
+        ),
+        conversation: chatOf('Emma Wilson', 'com.whatsapp'),
       ),
       amoled: true,
     );
@@ -941,16 +975,14 @@ void main() {
       await _shoot(
         tester,
         isCall ? 'phone_calls' : 'phone_messages',
-        PhoneScreen(bridge: _DemoBridge()),
-        dark: true,
-        after: () async {
-          await tester.tap(
-            find.text(isCall ? tr('Son aramalar') : 'SMS / MMS'),
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Emma Wilson').first);
-          await tester.pumpAndSettle();
-        },
+        PhoneScreen(
+          bridge: _DemoBridge(),
+          initial: {
+            'number': '+12025550143',
+            'source': isCall ? 'call' : 'SMS',
+          },
+        ),
+        amoled: true,
       );
     }
     await _shoot(

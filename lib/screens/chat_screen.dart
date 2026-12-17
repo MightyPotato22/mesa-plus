@@ -20,7 +20,9 @@ import '../core/apps.dart';
 import '../core/assistant.dart';
 import '../core/bridge.dart';
 import '../core/format.dart';
-import '../core/language_guess.dart';
+import '../core/device_inbox.dart';
+import '../core/people.dart';
+import 'sms_composer.dart';
 import '../core/models.dart';
 import '../core/presence.dart';
 import '../core/settings.dart';
@@ -76,7 +78,39 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Map<String, Map<String, ChatReaction>> _reactions = const {};
 
   /// Yanıtın gideceği sohbet (kişi ekranında üstteki şeritten seçilir).
-  late Conversation _active = widget.conversation;
+  late Conversation _active = preferredMember(_members);
+  final _smsInput = TextEditingController();
+  LinkedPhone? _phone;
+  bool _refreshPhone = true;
+  bool _viaSms = false;
+  bool _smsBusy = false;
+  DateTime? _lastActivity;
+  String get _displayName =>
+      _isPerson ? _title : _phone?.person['name'] as String? ?? _title;
+  bool get _multipleRoutes => _isPerson || _phone != null;
+  bool get _routeLocked =>
+      _sending || _smsBusy || _recordingSince != null || _holdRecording;
+  List<Conversation> get _routes => [..._members, ?_phone?.route];
+
+  Future<void> _openPhone() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhoneScreen(
+          bridge: widget.bridge,
+          chat: _phone?.anchor ?? _active,
+          members: _members,
+          returnAfterLink: true,
+        ),
+      ),
+    );
+    await _reloadPhone();
+  }
+
+  Future<void> _reloadPhone() {
+    _refreshPhone = true;
+    return _load();
+  }
+
   late ReplyMode _mode = _initialMode(_active);
   bool _sending = false;
   bool _showEmoji = false;
@@ -117,19 +151,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Açılırken okunmamış gelen mesaj sayısı (özet bunlara odaklanır).
   late final int _unreadAtOpen;
-
-  /// Şu an çevrilen mesajlar; dil paketi inenler ayrıca.
-  final Set<String> _translating = {};
-  final Set<String> _downloadingPack = {};
-
-  /// Bu ekranda az önce yapılan çeviriler (liste yenilenene kadar).
-  final Map<String, ({String text, String? fromName})> _translations = {};
-
-  /// "Çevir" önerilmeyecekler: zaten okuyanın dilinde çıktı ya da çevirisi gizlendi.
-  final Set<String> _noTranslateOffer = {};
-
-  /// Mesajın başka dilde görünüp görünmediği (her çizimde yeniden hesaplanmasın).
-  final Map<String, bool> _foreign = {};
 
   /// WhatsApp yanıt servisi açık mı; bilinmiyorsa null (öneri de otomatik
   /// gönderim yazısı da gösterilmez).
@@ -180,7 +201,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (isTelegramKey(key)) widget.bridge.telegramLoadHistory(key);
     }
     _loadOwnReplies();
-    await _load();
+    await _reloadPhone();
   }
 
   static ReplyMode _initialMode(Conversation c) => c.key.startsWith('local:')
@@ -235,8 +256,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Kişi ekranında yanıtın gideceği uygulamayı değiştirir.
   void _select(Conversation member) {
-    if (member.key == _active.key) return;
+    if (_routeLocked) return;
+    if (member.packageName == smsPackage) {
+      setState(() {
+        _viaSms = true;
+        _showEmoji = false;
+      });
+      return;
+    }
+    if (member.key == _active.key && !_viaSms) return;
     setState(() {
+      _viaSms = false;
       _active = member;
       _mode = _initialMode(member);
       _shareKinds = null;
@@ -274,11 +304,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _changes = widget.bridge.changes
-        .where((key) => _memberKeys.contains(key))
-        .listen((_) {
-          _load();
-        });
+    _changes = widget.bridge.changes.listen((key) {
+      if (key == deviceChanged) {
+        _reloadPhone();
+      } else if (_memberKeys.contains(key)) {
+        _load();
+      }
+    });
     _input.addListener(_onInputChanged);
     WidgetsBinding.instance.addObserver(this);
     _load();
@@ -320,7 +352,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _foreground = foreground;
     _setActive(foreground);
     if (foreground) {
-      _load();
+      _reloadPhone();
       _confirmHandoff();
       _loadOwnReplies();
       _loadAssistant();
@@ -352,7 +384,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     title: _title,
     appName: _appName,
     isGroup: _active.isGroup && !_isPerson,
-    messages: _messages,
+    messages: _messages
+        .where(
+          (m) =>
+              _memberKeys.contains(m.conversationKey) ||
+              m.conversationKey == null,
+        )
+        .toList(),
     unread: _unreadAtOpen,
   );
 
@@ -504,6 +542,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _changes?.cancel();
     _recordingTicker?.cancel();
     if (_recordingSince != null) widget.bridge.stopRecording(cancel: true);
+    _smsInput.dispose();
     _input.dispose();
     _inputFocus.dispose();
     super.dispose();
@@ -534,26 +573,70 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     var hasEarlier = false;
     final timeline = ReactionTimeline();
     final messages = timeline.messages;
-    var sources = const <String, String>{};
-    if (_isPerson) {
-      // Kişinin tüm sohbetleri tek zaman çizgisinde.
-      final lists = await Future.wait(members.map((m) => read(m.key)));
-      final sourceOf = <String, String>{};
-      for (final (i, list) in lists.indexed) {
-        if (list.length == limit) hasEarlier = true;
-        timeline.addConversation(list);
-        for (final m in list) {
-          sourceOf[m.id] = members[i].packageName;
-        }
-      }
-      messages.sort((a, b) => a.time.compareTo(b.time));
-      sources = sourceOf;
-    } else {
-      final rows = await read(_key);
-      hasEarlier = rows.length == limit;
-      timeline.addConversation(rows);
-    }
+    final sources = <String, String>{};
+    final reloadPhone = _refreshPhone;
+    _refreshPhone = false;
+    final phone = reloadPhone
+        ? await LinkedPhone.read(widget.bridge, members)
+        : _phone;
     if (!mounted || !identical(members, _members)) return;
+    final lists = await Future.wait(members.map((m) => read(m.key)));
+    if (!mounted || !identical(members, _members)) return;
+    var latest = _active;
+    DateTime? newest;
+    void consider(Conversation route, DateTime time) {
+      if (newest == null ||
+          time.isAfter(newest!) ||
+          (time == newest && route.key == _active.key)) {
+        newest = time;
+        latest = route;
+      }
+    }
+
+    for (final (i, list) in lists.indexed) {
+      final app = members[i];
+      if (list.length == limit) hasEarlier = true;
+      timeline.addConversation(list);
+      if (list.isEmpty) consider(app, app.lastTime);
+      for (final m in list) {
+        sources[m.id] = app.packageName;
+        consider(app, m.time);
+      }
+    }
+    if (phone != null) {
+      for (final m in phone.messages) {
+        messages.add(m);
+        sources[m.id] = smsPackage;
+        consider(phone.route, m.time);
+      }
+    }
+    if (_isPerson || phone != null) {
+      messages.sort((a, b) => a.time.compareTo(b.time));
+    }
+    // A user choice survives read receipts, pagination, and provider refreshes.
+    // Never redirect a draft, a recording or a send that's already in flight.
+    final fresh = _lastActivity == null || newest!.isAfter(_lastActivity!);
+    if (fresh) _lastActivity = newest;
+    final switchRoute =
+        fresh &&
+        !_routeLocked &&
+        !_showEmoji &&
+        _input.text.isEmpty &&
+        _smsInput.text.isEmpty;
+    final changedApp = switchRoute && !isDevice(latest) && latest.key != _key;
+    if (phone?.person['token'] != _phone?.person['token']) _smsInput.clear();
+    setState(() {
+      _phone = phone;
+      if (phone == null) _viaSms = false;
+      if (switchRoute) _viaSms = latest.packageName == smsPackage;
+      if (changedApp) {
+        _active = latest;
+        _mode = _initialMode(latest);
+        _shareKinds = null;
+        _suggestions = null;
+      }
+    });
+    if (changedApp) _loadShareKinds();
     final active = _active;
     var mode = _mode;
     if (active.key.startsWith('local:')) {
@@ -724,23 +807,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 title: Text(tr('Kopyala')),
                 onTap: () => Navigator.of(context).pop('copy'),
               ),
-              if (_translatable(m))
-                _translationOf(m) == null
-                    ? ListTile(
-                        leading: const Icon(Icons.translate_rounded),
-                        title: Text(tr('Çevir')),
-                        subtitle: Text(
-                          tr(
-                            'Telefonda çevrilir; mesaj hiçbir yere gönderilmez',
-                          ),
-                        ),
-                        onTap: () => Navigator.of(context).pop('translate'),
-                      )
-                    : ListTile(
-                        leading: const Icon(Icons.translate_rounded),
-                        title: Text(tr('Çeviriyi gizle')),
-                        onTap: () => Navigator.of(context).pop('untranslate'),
-                      ),
+              if (key != null && !isTelegramKey(key))
+                ListTile(
+                  leading: const Icon(Icons.open_in_new_rounded),
+                  title: Text(
+                    tr('{name} uygulamasında aç', {
+                      'name': MessagingApp.of(_memberOf(m).packageName).name,
+                    }),
+                  ),
+                  onTap: () => Navigator.of(context).pop('source'),
+                ),
             ],
           ),
         ),
@@ -752,15 +828,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     switch (choice) {
-      case 'translate':
-        await _translate(m);
-      case 'untranslate':
-        setState(() {
-          _translations.remove(m.id);
-          _noTranslateOffer.add(m.id);
-        });
-        await widget.bridge.clearTranslation(m.id);
-        await _load();
+      case 'source':
+        if (!await widget.bridge.openInSourceApp(_memberOf(m))) {
+          _snack(tr('Uygulama açılamadı.'));
+        }
       case 'star':
         await widget.bridge.starMessage(m.id, !m.starred);
         _snack(
@@ -1205,7 +1276,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           title: Row(
             children: [
               ConversationAvatar(
-                title: _title,
+                title: _displayName,
                 packageName: _active.packageName,
                 avatarPath: _members
                     .map((m) => m.avatarPath)
@@ -1220,16 +1291,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _title,
+                      _displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium,
                     ),
                     _PresenceLine(
                       conversationKey: _key,
-                      appName: _isPerson
+                      appName: _multipleRoutes
                           ? {
-                              for (final member in _members)
+                              for (final member in _routes)
                                 MessagingApp.of(member.packageName).name,
                             }.join(' · ')
                           : app.name,
@@ -1244,18 +1315,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               IconButton(
                 icon: const Icon(Icons.call_outlined),
                 tooltip: tr('Telefon ve SMS'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PhoneScreen(bridge: widget.bridge, chat: _active),
-                  ),
-                ),
+                onPressed: _routeLocked ? null : _openPhone,
               ),
             PopupMenuButton<_ChatAction>(
               tooltip: tr('Diğer'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (choice) {
                 switch (choice) {
+                  case _ChatAction.contact:
+                    _openPhone();
                   case _ChatAction.merge:
                     _mergeChats();
                   case _ChatAction.media:
@@ -1287,9 +1358,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 if (!_active.isGroup && !_active.archived)
                   PopupMenuItem(
                     value: _ChatAction.merge,
-                    enabled:
-                        !_sending && _recordingSince == null && !_holdRecording,
+                    enabled: !_routeLocked,
                     child: Text(tr('Sohbetleri birleştir')),
+                  ),
+                if (!_active.isGroup && _phone == null)
+                  PopupMenuItem(
+                    value: _ChatAction.contact,
+                    enabled: !_routeLocked,
+                    child: Text(tr('Kişiyi bağla')),
                   ),
                 PopupMenuItem(
                   value: _ChatAction.media,
@@ -1345,7 +1421,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
               ),
             ),
-            if (_showKeepNudge(app))
+            if (!_viaSms && _showKeepNudge(app))
               _KeepNudge(
                 appName: app.name,
                 onEnable: _enableKeepSource,
@@ -1356,7 +1432,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   if (mounted) setState(() {});
                 },
               ),
-            if (_showOwnRepliesNudge(app))
+            if (!_viaSms && _showOwnRepliesNudge(app))
               OwnRepliesNudge(
                 onEnable: () => enableOwnReplies(context, widget.bridge),
                 onDismiss: () async {
@@ -1366,16 +1442,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   if (mounted) setState(() {});
                 },
               ),
-            if (_isPerson)
+            if (_multipleRoutes)
               _PersonSwitcher(
-                members: _members,
-                active: _active,
-                onSelect: _sending || _recordingSince != null ? null : _select,
+                members: _routes,
+                active: _viaSms ? _phone!.route : _active,
+                onSelect: _routeLocked ? null : _select,
               ),
-            switch (_mode) {
-              ReplyMode.direct || ReplyMode.app => _composer(app),
-              _ => _noReplyNotice(app),
-            },
+            if (_viaSms)
+              SafeArea(
+                top: false,
+                child: SmsComposer(
+                  key: ValueKey(_phone!.route.key),
+                  api: widget.bridge,
+                  person: _phone!.person,
+                  input: _smsInput,
+                  refresh: _reloadPhone,
+                  onBusy: (value) {
+                    if (mounted) setState(() => _smsBusy = value);
+                  },
+                ),
+              )
+            else
+              switch (_mode) {
+                ReplyMode.direct || ReplyMode.app => _composer(app),
+                _ => _noReplyNotice(app),
+              },
           ],
         ),
       ),
@@ -1433,6 +1524,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 previous == null || !isSameDay(previous.time, m.time);
             final groupStart =
                 newDay ||
+                previous.conversationKey != m.conversationKey ||
                 previous.outgoing != m.outgoing ||
                 previous.sender != m.sender ||
                 previous.senderAvatarToken != m.senderAvatarToken ||
@@ -1440,6 +1532,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             final groupEnd =
                 next == null ||
                 !isSameDay(next.time, m.time) ||
+                next.conversationKey != m.conversationKey ||
                 next.outgoing != m.outgoing ||
                 next.sender != m.sender ||
                 next.senderAvatarToken != m.senderAvatarToken ||
@@ -1462,9 +1555,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   appName: app.name,
                   // Okundu bilgisini yalnızca Telegram verir.
                   showTicks: _isPerson ? m.id.startsWith('tg-') : _telegram,
-                  sourcePackage: _isPerson ? _sourceOf[m.id] : null,
+                  sourcePackage: _multipleRoutes ? _sourceOf[m.id] : null,
                   onOpenMedia: () => _openMedia(m),
-                  onLongPress: () => _messageActions(m),
+                  onLongPress: () {
+                    if (_phone != null &&
+                        m.conversationKey == _phone!.route.key) {
+                      _openPhone();
+                    } else {
+                      _messageActions(m);
+                    }
+                  },
                 ),
                 if (m.ownReaction case final emoji?
                     when _reactionKey(m) != null)
@@ -1507,26 +1607,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     mine: m.outgoing,
                     onTranscribe: () => _transcribe(m),
                   ),
-                if (_translationOf(m) case final t?)
-                  MessageTranslation(
-                    text: t.text,
-                    fromName: t.fromName,
-                    busy: false,
-                    downloading: false,
-                    mine: m.outgoing,
-                    onTranslate: () {},
-                  )
-                else if (_offersTranslation(m))
-                  MessageTranslation(
-                    text: null,
-                    fromName: null,
-                    busy: _translating.contains(m.id),
-                    downloading: _downloadingPack.contains(m.id),
-                    mine: m.outgoing,
-                    onTranslate: () => _translate(m),
-                  ),
                 if (_smartActionsFor(m, now) case final smart
-                    when smart.isNotEmpty)
+                    when smart.isNotEmpty && _sourceOf[m.id] != smsPackage)
                   SmartChips(
                     actions: smart,
                     mine: m.outgoing,
@@ -1611,131 +1693,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted) setState(() => _transcribing.remove(m.id));
     }
-  }
-
-  /// Çevrilebilecek yazısı olan mesaj (sesli mesaj ve yalnızca medya etiketi değil).
-  bool _translatable(Message m) =>
-      !m.deleted && !m.isVoice && storedCaption(m.text).trim().isNotEmpty;
-
-  /// Mesajın şu anki dildeki çevirisi (saklanan ya da az önce yapılan).
-  ({String text, String? fromName})? _translationOf(Message m) {
-    final fresh = _translations[m.id];
-    if (fresh != null) return fresh;
-    final saved = m.translation;
-    if (saved != null && m.translationTo == currentLanguage) {
-      return (text: saved, fromName: m.translationFromName);
-    }
-    return null;
-  }
-
-  /// Gelen mesaj başka bir dilde görünüyorsa altında "Çevir".
-  bool _offersTranslation(Message m) {
-    if (m.outgoing || !_translatable(m) || _noTranslateOffer.contains(m.id)) {
-      return false;
-    }
-    return _foreign[m.id] ??= looksForeign(
-      storedCaption(m.text),
-      currentLanguage,
-    );
-  }
-
-  /// Mesajı telefonda çevirir. Dil paketi telefonda yoksa önce sorulur
-  /// (bir kez iner, sonra internetsiz çalışır).
-  Future<void> _translate(Message m) async {
-    if (_translating.contains(m.id)) return;
-    setState(() => _translating.add(m.id));
-    final hint = guessLatinLanguage(storedCaption(m.text));
-    try {
-      var r = await widget.bridge.translate(m.id, currentLanguage, hint: hint);
-      if (r.error == 'NEED_DOWNLOAD') {
-        if (!mounted) return;
-        // Soru açıkken arkada gösterge dönmesin.
-        setState(() => _translating.remove(m.id));
-        if (!await _askLanguagePack(r.missing) || !mounted) return;
-        setState(() {
-          _translating.add(m.id);
-          _downloadingPack.add(m.id);
-        });
-        r = await widget.bridge.translate(
-          m.id,
-          currentLanguage,
-          download: true,
-          hint: hint,
-        );
-      }
-      if (!mounted) return;
-      final text = r.text;
-      if (text != null) {
-        setState(
-          () => _translations[m.id] = (text: text, fromName: r.fromName),
-        );
-        return;
-      }
-      if (r.error == 'SAME_LANGUAGE') {
-        setState(() => _noTranslateOffer.add(m.id));
-      }
-      _snack(switch (r.error) {
-        'SAME_LANGUAGE' => tr('Bu mesaj zaten sizin dilinizde.'),
-        'UNKNOWN_LANGUAGE' => tr('Mesajın dili anlaşılamadı.'),
-        'UNSUPPORTED_LANGUAGE' => tr(
-          'Bu dil ({language}) telefonda çevrilemiyor.',
-          {'language': r.fromName ?? '?'},
-        ),
-        'DOWNLOAD_FAILED' => tr(
-          'Dil paketi indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.',
-        ),
-        'NOTHING' => tr('Bu mesajda çevrilecek yazı yok.'),
-        _ => tr('Mesaj çevrilemedi.'),
-      }, long: true);
-    } catch (_) {
-      _snack(tr('Mesaj çevrilemedi.'));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _translating.remove(m.id);
-          _downloadingPack.remove(m.id);
-        });
-      }
-    }
-  }
-
-  /// Eksik dil paketleri için onay: neyin, neden indirileceği.
-  Future<bool> _askLanguagePack(List<String> languages) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.translate_rounded),
-        title: Text(
-          languages.length == 1
-              ? tr('{language} dil paketi indirilsin mi?', {
-                  'language': languages.first,
-                })
-              : tr('Dil paketleri indirilsin mi?'),
-        ),
-        content: Text(
-          [
-            tr(
-              'Çeviri telefonda yapılır; mesajlarınız hiçbir yere gönderilmez. Bunun için Google\'ın çeviri paketi bir kez indirilir (dil başına yaklaşık 30 MB), sonra internetsiz çalışır.',
-            ),
-            if (languages.length > 1)
-              tr('İndirilecek: {languages}', {
-                'languages': languages.join(', '),
-              }),
-          ].join('\n\n'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(tr('Vazgeç')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(tr('İndir ve çevir')),
-          ),
-        ],
-      ),
-    );
-    return ok == true;
   }
 
   /// WhatsApp'ın ses klasörüne bir kez izin: ne olduğunu anlatır, seçici o klasörde açılır.
@@ -2694,13 +2651,7 @@ class _Bubble extends StatelessWidget {
     final brightness = theme.brightness;
     final mine = message.outgoing;
     final textColor = mine ? Colors.white : scheme.onSurface;
-    const big = Radius.circular(11);
-    final radius = BorderRadius.only(
-      topLeft: !mine && groupStart ? Radius.zero : big,
-      topRight: mine && groupStart ? Radius.zero : big,
-      bottomLeft: big,
-      bottomRight: big,
-    );
+    final radius = BorderRadius.circular(19);
     final fill = mine
         ? AppTheme.outgoing(brightness)
         : AppTheme.incomingBubble(brightness);
@@ -2874,17 +2825,14 @@ class _Bubble extends StatelessWidget {
               top: groupStart ? 7 : 2,
               bottom: groupEnd ? 1 : 0,
             ),
-            child: CustomPaint(
-              painter: groupStart && !sticker ? _BubbleTail(fill, mine) : null,
-              child: Container(
-                decoration: sticker
-                    ? null
-                    : BoxDecoration(color: fill, borderRadius: radius),
-                padding: sticker
-                    ? EdgeInsets.zero
-                    : const EdgeInsets.fromLTRB(10, 7, 9, 6),
-                child: inline ? content : IntrinsicWidth(child: content),
-              ),
+            child: Container(
+              decoration: sticker
+                  ? null
+                  : BoxDecoration(color: fill, borderRadius: radius),
+              padding: sticker
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.fromLTRB(14, 9, 12, 8),
+              child: inline ? content : IntrinsicWidth(child: content),
             ),
           ),
         ),
@@ -2893,7 +2841,7 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-enum _ChatAction { media, open, receipts, merge }
+enum _ChatAction { media, open, receipts, merge, contact }
 
 class _GroupSenderAvatar extends StatelessWidget {
   const _GroupSenderAvatar({required this.message});
@@ -2919,34 +2867,6 @@ class _GroupSenderAvatar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _BubbleTail extends CustomPainter {
-  const _BubbleTail(this.color, this.mine);
-  final Color color;
-  final bool mine;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    if (mine) {
-      canvas.translate(size.width, 0);
-      canvas.scale(-1, 1);
-    }
-    canvas.drawPath(
-      Path()
-        ..moveTo(1, 0)
-        ..lineTo(-5, 0)
-        ..quadraticBezierTo(-9, 0, -6, 4)
-        ..lineTo(1, 12)
-        ..close(),
-      Paint()..color = color,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_BubbleTail old) => color != old.color || mine != old.mine;
 }
 
 class _ChatPaper extends CustomPainter {
@@ -3689,128 +3609,6 @@ class VoiceTranscript extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   busy ? tr('Yazıya çevriliyor…') : tr('Yazıya çevir'),
-                  style: theme.textTheme.labelMedium,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.only(
-        top: 4,
-        bottom: 4,
-        left: mine ? 48 : 4,
-        right: mine ? 4 : 48,
-      ),
-      child: Align(
-        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-        child: child,
-      ),
-    );
-  }
-}
-
-/// Başka dildeki mesajın altında: telefonda yapılan çevirisi ya da "Çevir".
-class MessageTranslation extends StatelessWidget {
-  const MessageTranslation({
-    super.key,
-    required this.text,
-    required this.fromName,
-    required this.busy,
-    required this.downloading,
-    required this.mine,
-    required this.onTranslate,
-  });
-
-  /// Çeviri; yoksa "Çevir" düğmesi.
-  final String? text;
-
-  /// Mesajın asıl dilinin adı ("İngilizce").
-  final String? fromName;
-  final bool busy;
-
-  /// Dil paketi iniyor (ilk çeviride).
-  final bool downloading;
-  final bool mine;
-  final VoidCallback onTranslate;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final translation = text;
-    final Widget child;
-    if (translation != null) {
-      final from = fromName;
-      child = Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.translate_rounded, size: 14, color: scheme.primary),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    from == null
-                        ? tr('Çeviri')
-                        : tr('Çeviri · aslı {language}', {'language': from}),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            SelectableText(translation, style: theme.textTheme.bodyMedium),
-          ],
-        ),
-      );
-    } else {
-      child = Material(
-        color: scheme.surfaceContainerHigh,
-        shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: busy ? null : onTranslate,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (busy)
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: scheme.primary,
-                    ),
-                  )
-                else
-                  Icon(
-                    Icons.translate_rounded,
-                    size: 16,
-                    color: scheme.primary,
-                  ),
-                const SizedBox(width: 6),
-                Text(
-                  !busy
-                      ? tr('Çevir')
-                      : downloading
-                      ? tr('Dil paketi indiriliyor…')
-                      : tr('Çevriliyor…'),
                   style: theme.textTheme.labelMedium,
                 ),
               ],

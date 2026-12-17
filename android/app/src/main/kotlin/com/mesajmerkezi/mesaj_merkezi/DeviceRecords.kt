@@ -66,6 +66,15 @@ internal class ContactNames(numbers: Collection<String>, private val country: St
 
 internal typealias DeviceRow = Map<String, Any?>
 
+// SMS sender IDs are safe for read-only grouping, but incoming group MMS
+// must stay separate even if two rows carry the same sender label.
+internal fun previewId(row: DeviceRow, normalize: (String) -> String): String {
+    (row["number"] as? String)?.let { return normalize(it) }
+    val label = row["label"] as? String
+    if (row["source"] == "SMS" && !label.isNullOrBlank()) return "sender-$label"
+    return requireNotNull(row["id"] as? String)
+}
+
 /** Yalnızca açık ekranda okunur. Mesa veritabanına, yedeğe ve kurallara aktarılmaz. */
 internal class DeviceRecords(private val resolver: ContentResolver) {
     private fun rows(uri: Uri, fields: String, order: String? = null,
@@ -91,7 +100,7 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
     // One projection per screen refresh, no per-message provider queries or saved cache.
     fun contactNames(numbers: List<String>, country: String?): Map<String, String> {
         if (numbers.isEmpty()) return emptyMap()
-        require(numbers.size <= 580)
+        require(numbers.size <= 1080)
         val index = ContactNames(numbers, country)
         val fields = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.NORMALIZED_NUMBER)
         resolver.query(Phone.CONTENT_URI, fields, null, null, null)?.use { c ->
@@ -101,6 +110,12 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
         }
         return index.result()
     }
+
+    // Use E.164 only for comparing histories, never for outgoing destinations.
+    // Short codes, unknown countries and invalid numbers keep their exact identity.
+    fun canonical(number: String, country: String?): String =
+        if (country == null || number.length < 7 || number.startsWith("+")) number
+        else runCatching { PhoneNumberUtils.formatNumberToE164(number, country) }.getOrNull() ?: number
 
     fun calls() = rows(Calls.CONTENT_URI, "_id number date type duration presentation", "date DESC") { c ->
         val n = if (c.getInt(5) == Calls.PRESENTATION_ALLOWED) phoneNumber(c.getString(1)) else null
@@ -137,7 +152,12 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
                 "label" to c.getString(1), "time" to c.getLong(2), "type" to c.getInt(3),
                 "body" to c.getString(4)?.take(8192), "status" to c.getInt(5), "source" to "SMS")
         }
-        val mms = rows(Telephony.Mms.CONTENT_URI, "_id date msg_box", "date DESC", 80,
+        // Some ROMs expose SMS but reject MMS or its part provider.
+        val mms = runCatching { multimedia() }.getOrDefault(emptyList())
+        return (sms + mms).sortedByDescending { it["time"] as Long }
+    }
+
+    private fun multimedia() = rows(Telephony.Mms.CONTENT_URI, "_id date msg_box", "date DESC", 80,
             "msg_box IN (1,2,4,5,6)") { c ->
             val id = c.getLong(0)
             val box = c.getInt(2)
@@ -163,6 +183,4 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
                 "body" to body, "source" to "MMS",
                 "photo" to parts.firstOrNull { (it["mime"] as? String)?.startsWith("image/") == true }?.get("part"))
         }
-        return (sms + mms).sortedByDescending { it["time"] as Long }
-    }
 }

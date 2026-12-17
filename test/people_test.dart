@@ -317,21 +317,18 @@ void main() {
       ]);
     });
 
-    testWidgets(
-      'app filter opens a single merged history with the filtered reply route',
-      (t) async {
-        final bridge = _FakeBridge()..inbox = [_igYagiz, _waYagiz];
-        await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
-        await t.pumpAndSettle();
-        await tap(t, find.text('WhatsApp').first);
-        await tap(t, find.text('Yağız Arda'));
-        expect(bridge.calls, contains('activeAll:2'));
-        await t.enterText(find.byType(TextField), 'hello');
-        await t.pumpAndSettle();
-        await tap(t, find.byTooltip('Gönder (basılı tutun: zamanla)'));
-        expect(bridge.calls, contains('reply:${_waYagiz.key}:hello'));
-      },
-    );
+    testWidgets('app filter preserves the most recent reply route', (t) async {
+      final bridge = _FakeBridge()..inbox = [_igYagiz, _waYagiz];
+      await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+      await t.pumpAndSettle();
+      await tap(t, find.text('WhatsApp').first);
+      await tap(t, find.text('Yağız Arda'));
+      expect(bridge.calls, contains('activeAll:2'));
+      await t.enterText(find.byType(TextField), 'hello');
+      await t.pumpAndSettle();
+      await tap(t, find.byTooltip('Gönder (basılı tutun: zamanla)'));
+      expect(bridge.calls, contains('viaApp:${_igYagiz.key}:hello'));
+    });
 
     testWidgets('long press an existing person to add a third route', (
       t,
@@ -463,6 +460,80 @@ void main() {
       );
     }
 
+    testWidgets(
+      'new activity follows the source, preserving a manual choice and an active draft',
+      (t) async {
+        final changes = StreamController<String>.broadcast();
+        addTearDown(changes.close);
+        final bridge = _FakeBridge()..changes = changes.stream;
+        await t.pumpWidget(
+          MaterialApp(
+            home: ChatScreen(
+              bridge: bridge,
+              conversation: _waYagiz,
+              members: [_waYagiz, _igYagiz],
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        bool selected(String app) =>
+            t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, app)).selected;
+        expect(selected('Instagram'), isTrue);
+        Future<void> activity(Conversation c, int minute) async {
+          bridge.messagesByKey[c.key] = [
+            Message(
+              id: '$minute',
+              sender: 'Alex',
+              text: 'Hi $minute',
+              conversationKey: c.key,
+              time: DateTime(2026, 10, 11, 12, minute),
+              outgoing: false,
+            ),
+          ];
+          changes.add(c.key);
+          await t.pumpAndSettle();
+        }
+
+        await activity(_waYagiz, 31);
+        expect(selected('WhatsApp'), isTrue);
+        await t.tap(find.widgetWithText(ChoiceChip, 'Instagram'));
+        await t.pumpAndSettle();
+        await activity(_waYagiz, 31);
+        expect(selected('Instagram'), isTrue);
+        await t.enterText(find.byType(TextField), 'Keep me here');
+        await activity(_waYagiz, 32);
+        expect(selected('Instagram'), isTrue);
+        expect(find.text('Keep me here'), findsOneWidget);
+        await t.enterText(find.byType(TextField), '');
+        await activity(_waYagiz, 33);
+        expect(selected('WhatsApp'), isTrue);
+      },
+    );
+
+    testWidgets(
+      'SMS in a linked app chat uses a separate confirmed composer and never enters storage',
+      (t) async {
+        final bridge = _LinkedBridge();
+        await t.pumpWidget(
+          MaterialApp(
+            home: ChatScreen(bridge: bridge, conversation: _waYagiz),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('From device'), findsOneWidget);
+        expect(find.text('SMS/MMS'), findsOneWidget);
+        expect(bridge.calls.where((v) => v.contains('device|')), isEmpty);
+        await t.enterText(find.byType(TextField), 'SMS draft');
+        await t.tap(find.widgetWithText(ChoiceChip, 'WhatsApp'));
+        await t.pumpAndSettle();
+        expect(find.text('SMS draft'), findsNothing);
+        await t.tap(find.widgetWithText(ChoiceChip, 'SMS'));
+        await t.pumpAndSettle();
+        expect(find.text('SMS draft'), findsOneWidget);
+        expect(bridge.calls.where((v) => v.startsWith('reply:')), isEmpty);
+      },
+    );
+
     testWidgets('yanıt seçilen uygulamadan gider', (tester) async {
       final bridge = await pumpPerson(tester);
       // Varsayılan: Instagram (yanıt yolu yok → uygulamada açılır).
@@ -482,4 +553,29 @@ void main() {
       expect(bridge.calls, contains('reply:${_waYagiz.key}:Naber'));
     });
   });
+}
+
+class _LinkedBridge extends _FakeBridge {
+  @override
+  Future<Object?> phone(String method, [Map<String, Object?>? args]) async =>
+      switch (method) {
+        'linked' => {
+          'number': '+12025550143',
+          'name': 'Alex',
+          'token': 'one',
+          'id': 7,
+        },
+        'status' => {'texts': true, 'people': true},
+        'texts' => [
+          {
+            'id': 'sms-1',
+            'number': '+12025550143',
+            'time': DateTime(2026, 10, 11, 12, 45).millisecondsSinceEpoch,
+            'source': 'SMS',
+            'body': 'From device',
+            'type': 1,
+          },
+        ],
+        _ => null,
+      };
 }

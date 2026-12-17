@@ -1,3 +1,4 @@
+import '../core/device_inbox.dart';
 import 'merge_chats_screen.dart';
 import '../core/reload_queue.dart';
 import 'phone_screen.dart';
@@ -59,6 +60,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   ListenerStatus? _status;
   bool _showServiceWarning = false;
   Timer? _warningTimer;
+  DeviceInbox _device = DeviceInbox();
+  Map<String, Conversation> _apps = {};
   List<Conversation> _conversations = const [];
   List<WaitingPerson> _waiting = const [];
   List<SnoozedConversation> _snoozed = const [];
@@ -89,7 +92,10 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _changes = widget.bridge.changes.listen((_) => _reload.run(_readInbox));
+    _changes = widget.bridge.changes.listen((key) {
+      if (key == deviceChanged) _fullRead = true;
+      _reload.run(_readInbox);
+    });
     _statusChanges = widget.bridge.listenerStatusChanges.listen((connected) {
       final status = _status;
       if (status != null) _applyStatus(status.withConnected(connected));
@@ -164,7 +170,9 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     final full = _fullRead || !_ready;
     _fullRead = false;
-    final conversations = await widget.bridge.conversations();
+    final apps = await widget.bridge.conversations();
+    final device = full ? await DeviceInbox.load(widget.bridge, apps) : _device;
+    final conversations = device.project(apps);
     final archivedCount = await widget.bridge.archivedCount();
     final settings = full ? await widget.bridge.settings() : null;
     var waiting = _waiting;
@@ -201,6 +209,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     setState(() {
       _ready = true;
       _focus = focus;
+      _device = device;
+      _apps = {for (final c in apps) c.key: c};
       _conversations = conversations;
       if (_appFilter != null &&
           !conversations.any(
@@ -213,7 +223,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         _unifiedEnabled = settings.unifiedNotifications;
         _keepSource = settings.keepSourcePackages;
       }
-      _waiting = waiting;
+      _waiting = device.waiting(waiting, conversations);
       _snoozed = snoozed;
       _suggestions = suggestions;
       _health = health;
@@ -259,12 +269,12 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   Future<void> _openByKey(String key) async {
     final loaded = await loadConversation(widget.bridge, key);
     if (loaded == null || !mounted) return;
-    // Kişiye aitse kişi ekranı, yanıt bu sohbetin uygulamasından.
+
     if (loaded.members.isNotEmpty) {
       await _push(
         ChatScreen(
           bridge: widget.bridge,
-          conversation: loaded.conversation,
+          conversation: preferredMember(loaded.members),
           members: loaded.members,
         ),
       );
@@ -388,7 +398,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       );
     }
 
-    // A service filter changes the initial reply route, never splits a person.
+    // Filters choose people, never the reply destination.
     final visible = _type == _ChatType.all
         ? _conversations
         : _conversations
@@ -764,21 +774,47 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       _push(ChatScreen(bridge: widget.bridge, conversation: c));
 
   /// Kişi satırı: yanıt en son yazışılan uygulamadan.
-  Future<void> _openEntry(InboxEntry entry) => entry.isPerson
-      ? _push(
-          ChatScreen(
-            bridge: widget.bridge,
-            conversation: _appFilter == null
-                ? preferredMember(entry.members)
-                : entry.members.firstWhere(
-                    (m) => MessagingApp.of(m.packageName).name == _appFilter,
-                  ),
-            members: entry.members,
-          ),
-        )
-      : _open(entry.latest);
+  // Keep ephemeral provider rows out of store mutations, including merges.
+  List<Conversation> _appMembers(InboxEntry entry) => [
+    for (final m in entry.members) ?_apps[m.key],
+  ];
 
-  Future<void> _entryActions(InboxEntry entry) async {
+  Future<void> _openEntry(InboxEntry entry) async {
+    final apps = _appMembers(entry);
+    if (apps.isEmpty ||
+        (_appFilter == tr('Aramalar') &&
+            entry.members.any((m) => m.packageName == callPackage))) {
+      final destination =
+          entry.members
+              .where((c) => MessagingApp.of(c.packageName).name == _appFilter)
+              .firstOrNull ??
+          entry.latest;
+      final record = _device.rows[destination.key];
+      if (record != null) {
+        await _push(
+          PhoneScreen(
+            bridge: widget.bridge,
+            initial: record,
+            openChat: _openByKey,
+            knownLinks: () => _device.links,
+          ),
+        );
+      }
+      return;
+    }
+    await _push(
+      ChatScreen(
+        bridge: widget.bridge,
+        conversation: preferredMember(apps),
+        members: apps,
+      ),
+    );
+  }
+
+  Future<void> _entryActions(InboxEntry item) async {
+    final apps = _appMembers(item);
+    if (apps.isEmpty) return _openEntry(item);
+    final entry = groupByPerson(apps).single;
     final changed = entry.isPerson
         ? await showPersonActions(context, widget.bridge, entry)
         : await showConversationActions(context, widget.bridge, entry.latest);
@@ -841,7 +877,13 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         });
         await _load();
       case _InboxMenu.phone:
-        await _push(PhoneScreen(bridge: widget.bridge));
+        await _push(
+          PhoneScreen(
+            bridge: widget.bridge,
+            openChat: _openByKey,
+            knownLinks: () => _device.links,
+          ),
+        );
       case _InboxMenu.saved:
         await _push(
           StarredScreen(bridge: widget.bridge, onOpen: _openFromScreen),

@@ -214,6 +214,20 @@ void main() {
       return bridge;
     }
 
+    testWidgets(
+      'Opening the source from reactions never sends an emoji message',
+      (t) async {
+        final bridge = await pump(t, [_msg('r1', 'Hello')]);
+        await t.longPress(find.text('Hello'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('WhatsApp uygulamasında aç'));
+        await t.pumpAndSettle();
+        expect(bridge.opened, ['com.whatsapp|Ali']);
+        expect(bridge.reactions, isEmpty);
+        expect(bridge.replies, isEmpty);
+      },
+    );
+
     testWidgets('private reactions do not send a text reply', (t) async {
       final bridge = await pump(t, [_msg('r1', 'Hello')]);
       await t.longPress(find.text('Hello'));

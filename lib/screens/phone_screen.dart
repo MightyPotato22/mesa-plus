@@ -1,30 +1,50 @@
+import 'dart:async';
 import 'dart:typed_data';
-import '../core/apps.dart';
+
 import 'package:flutter/material.dart';
+
+import '../core/apps.dart';
 import '../core/bridge.dart';
+import '../core/device_inbox.dart';
 import '../core/format.dart';
 import '../core/models.dart';
+import '../core/people.dart';
 import '../l10n/l10n.dart';
-
-typedef _Row = Map<String, Object?>;
-_Row _row(Object? value) => Map<String, Object?>.from(value as Map);
-List<_Row> _rows(Object? value) => (value as List).map(_row).toList();
+import '../ui/avatars.dart';
+import '../ui/theme.dart';
+import 'sms_composer.dart';
 
 class PhoneScreen extends StatefulWidget {
-  const PhoneScreen({super.key, required this.bridge, this.chat});
+  const PhoneScreen({
+    super.key,
+    required this.bridge,
+    this.chat,
+    this.initial,
+    this.members = const [],
+    this.openChat,
+    this.knownLinks,
+    this.returnAfterLink = false,
+  });
   final CoreBridge bridge;
   final Conversation? chat;
+  final List<Conversation> members;
+  final DeviceRow? initial;
+  final bool returnAfterLink;
+  final Future<void> Function(String key)? openChat;
+  final Map<String, DeviceRow> Function()? knownLinks;
   @override
   State<PhoneScreen> createState() => _PhoneState();
 }
 
 class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
+  final draft = TextEditingController();
+  StreamSubscription<String>? changes;
   final search = TextEditingController();
   String section = 'people';
   String history = 'texts';
-  _Row access = {};
-  List<_Row> rows = [];
-  _Row? selected;
+  DeviceRow access = {};
+  List<DeviceRow> rows = [];
+  DeviceRow? selected;
   bool loading = false, busy = false, stale = false, failed = false;
   int version = 0;
   CoreBridge get api => widget.bridge;
@@ -36,12 +56,32 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.initial case final row?) {
+      selected = row;
+      section = history = row['source'] == 'call' ? 'recent' : 'texts';
+    }
+    try {
+      changes = api.changes
+          .where(
+            (k) =>
+                k == deviceChanged ||
+                k == chat?.key ||
+                widget.members.any((c) => c.key == k),
+          )
+          .listen((_) {
+            if (!busy) load();
+          });
+    } catch (_) {
+      // Older hosts refresh on resume and manual refresh.
+    }
     load();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    changes?.cancel();
+    draft.dispose();
     search.dispose();
     super.dispose();
   }
@@ -53,11 +93,11 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
 
   // These names are labels only. The original number and explicit contact
   // token (if any) remain the only input to actions and history selection.
-  Future<_Row> _contactNames(Iterable<Object?> values) async {
+  Future<DeviceRow> _contactNames(Iterable<Object?> values) async {
     final numbers = values.whereType<String>().toSet();
     if (numbers.isEmpty) return {};
     try {
-      return _row(
+      return deviceRow(
         await api.phone('contactNames', {'numbers': numbers.toList()}),
       );
     } catch (_) {
@@ -73,12 +113,12 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
     setState(() {
       loading = true;
       failed = false;
-      rows = [];
+      if (selected == null) rows = [];
       stale = false;
     });
     try {
-      final status = _row(await api.phone('status'));
-      final data = <_Row>[];
+      final status = deviceRow(await api.phone('status'));
+      final data = <DeviceRow>[];
       var target = selected;
       var invalid = false;
       if (chat != null) {
@@ -86,23 +126,27 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
         if (status['people'] == true) {
           try {
             final link = await api.phone('linked', key);
-            if (link != null) target = _row(link);
+            if (link != null) target = deviceRow(link);
           } catch (_) {
             invalid = true;
           }
         }
       } else if (target?['token'] != null) {
         try {
-          target = _row(await api.phone('validate', target));
+          target = deviceRow(await api.phone('validate', target));
         } catch (_) {
           target = null;
           invalid = true;
         }
-      } else if (target != null && status[tab] != true) {
+      } else if (target != null &&
+          status[tab] != true &&
+          widget.initial == null) {
         target = null;
       }
       if (target == null) {
-        if (status[tab] == true) data.addAll(_rows(await api.phone(tab)));
+        if (tab != 'texts' && status[tab] == true) {
+          data.addAll(deviceRows(await api.phone(tab)));
+        }
         if (tab != 'people' && status['people'] == true) {
           final names = await _contactNames(data.map((r) => r['number']));
           for (final r in data) {
@@ -110,36 +154,51 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
           }
         }
       } else {
-        final number = target['number']! as String;
-        if (target['token'] == null) {
+        final number = target['number'] as String?;
+        if (target['token'] == null && number != null) {
           final names = status['people'] == true
               ? await _contactNames([number])
               : {};
           target = {'number': number, 'name': names[number]};
         }
         if (status[log] == true) {
-          final batch = _rows(await api.phone(log));
-          data.addAll(batch.where((r) => r['number'] == number));
+          if (number == null) {
+            // Non-dialable senders and multi-recipient MMS have no safe reply route.
+            final id = target['id'];
+            final sender = target['label'] as String?;
+            if (target['source'] == 'SMS' &&
+                sender != null &&
+                sender.trim().isNotEmpty) {
+              data.addAll(deviceRows(await api.phone(log, {'sender': sender})));
+            } else {
+              data.addAll(
+                deviceRows(await api.phone(log)).where((r) => r['id'] == id),
+              );
+            }
+          } else {
+            data.addAll(deviceRows(await api.phone(log, {'number': number})));
+          }
         }
-        final skipEcho =
-            log == 'texts' &&
-            chat != null &&
-            status['texts'] == true &&
-            {
-              'com.google.android.apps.messaging',
-              'com.samsung.android.messaging',
-              await api.phone('smsOwner'),
-            }.contains(chat!.packageName);
-        if (log == 'texts' && chat != null && !skipEcho) {
-          for (final m in await api.messages(chat!.key)) {
-            if (!m.deleted) {
-              data.add({
-                'time': m.time.millisecondsSinceEpoch,
-                'source': MessagingApp.of(chat!.packageName).name,
-                'type': m.outgoing ? 2 : 1,
-                'body': m.text,
-                'app': true,
-              });
+        if (log == 'texts' && chat != null && target['token'] != null) {
+          final owners = {
+            'com.google.android.apps.messaging',
+            'com.samsung.android.messaging',
+            await api.phone('smsOwner'),
+          };
+          for (final app in widget.members.isEmpty ? [chat!] : widget.members) {
+            if (status['texts'] == true && owners.contains(app.packageName)) {
+              continue;
+            }
+            for (final m in await api.messages(app.key)) {
+              if (!m.deleted) {
+                data.add({
+                  'time': m.time.millisecondsSinceEpoch,
+                  'source': MessagingApp.of(app.packageName).name,
+                  'type': m.outgoing ? 2 : 1,
+                  'body': m.text,
+                  'app': true,
+                });
+              }
             }
           }
         }
@@ -148,6 +207,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       if (!mounted || current != version) return;
       setState(() {
         access = status;
+        if (selected?['number'] != target?['number']) draft.clear();
         selected = target;
         rows = data;
         stale = invalid;
@@ -156,7 +216,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       if (mounted && current == version) {
         setState(() {
           failed = true;
-          selected = null;
+          rows = [];
           access = {};
         });
       }
@@ -183,7 +243,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted) {
         setState(() => busy = false);
-        await load();
+        if (ModalRoute.of(context)?.isCurrent ?? true) await load();
       }
     }
   }
@@ -219,11 +279,118 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
         mounted;
   }
 
-  Future<void> choose(_Row record) async {
+  Future<bool> openLinked(DeviceRow person) async {
+    if (widget.openChat == null || person['token'] == null) return false;
+    final matching = widget.knownLinks?.call().entries.where(
+      (e) => e.value['token'] == person['token'],
+    );
+    if (matching == null || matching.length != 1) return false;
+    final key = matching.single.key;
+    final current = await api.phone('linked', {'key': key});
+    if (current == null ||
+        !mounted ||
+        deviceRow(current)['token'] != person['token']) {
+      return false;
+    }
+    await widget.openChat!(key);
+    return true;
+  }
+
+  /// Pick a real chat from a saved contact. Never infer one from a name.
+  Future<void> connect(DeviceRow person) async {
+    if (await openLinked(person) || !mounted) return;
+    final apps = await api.conversations();
+    if (!mounted) return;
+    final known = widget.knownLinks?.call() ?? const {};
+    final groups = groupByPerson(apps)
+        .where(
+          (e) =>
+              !e.latest.isGroup &&
+              !e.members.any((m) => known.containsKey(m.key)),
+        )
+        .toList();
+    var query = '';
+    final chosen = await showModalBottomSheet<InboxEntry>(
+      isScrollControlled: true,
+      useSafeArea: true,
+      context: context,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: FractionallySizedBox(
+          heightFactor: .82,
+          child: StatefulBuilder(
+            builder: (ctx, update) {
+              final visible = groups
+                  .where(
+                    (e) => [
+                      e.summary.title,
+                      for (final m in e.members) m.title,
+                      for (final p in e.packages) MessagingApp.of(p).name,
+                    ].any((v) => v.toLowerCase().contains(query)),
+                  )
+                  .toList();
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: TextField(
+                      onChanged: (v) =>
+                          update(() => query = v.trim().toLowerCase()),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: tr('Ara'),
+                      ),
+                    ),
+                  ),
+                  if (visible.isEmpty) Text(tr('Kayıt yok')),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: visible.length,
+                      itemBuilder: (_, i) {
+                        final item = visible[i];
+                        return ListTile(
+                          title: Text(item.summary.title),
+                          subtitle: Text(
+                            item.packages
+                                .map((p) => MessagingApp.of(p).name)
+                                .join(' · '),
+                          ),
+                          onTap: () => Navigator.pop(ctx, item),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (chosen == null ||
+        !await confirm(
+          tr('Kişiyi bağla'),
+          '${chosen.summary.title}\n↔\n${person["name"]}\n${person["number"]}',
+          tr('Bağla'),
+        )) {
+      return;
+    }
+    for (final m in chosen.members) {
+      if (await api.phone('linked', {'key': m.key}) != null) {
+        notice(unavailable);
+        return;
+      }
+    }
+    await api.phone('link', {'key': chosen.latest.key, ...person});
+    if (mounted) await widget.openChat!(chosen.latest.key);
+  }
+
+  Future<void> choose(DeviceRow record) async {
     if (record['number'] == null) return;
     final person = record['token'] != null
         ? record
         : <String, Object?>{'number': record['number']};
+    if (chat == null && await openLinked(person)) return;
     if (chat != null) {
       if (!await confirm(
         tr('Kişiyi bağla'),
@@ -233,21 +400,27 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
         return;
       }
       await api.phone('link', {...key, ...person});
+      if (mounted && widget.returnAfterLink && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+        return;
+      }
     }
     search.clear();
     history = section == 'recent' ? 'recent' : 'texts';
+    draft.clear();
+    rows = [];
     selected = person;
   }
 
-  Future<void> call(_Row person) async {
+  Future<void> call(DeviceRow person) async {
     final direct = access['dialer'] == true;
     if (direct && !await allow('call')) return;
-    List<_Row> routes = [];
+    List<DeviceRow> routes = [];
     if (direct && access['accounts'] == true) {
-      routes = _rows(await api.phone('routes', person));
+      routes = deviceRows(await api.phone('routes', person));
     }
     if (!mounted) return;
-    final route = await showModalBottomSheet<_Row>(
+    final route = await showModalBottomSheet<DeviceRow>(
       context: context,
       builder: (ctx) => SafeArea(
         child: ListView(
@@ -283,15 +456,15 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> prefer(_Row person) async {
+  Future<void> prefer(DeviceRow person) async {
     if (!await allow('accounts')) return;
-    final routes = _rows(await api.phone('routes', person));
+    final routes = deviceRows(await api.phone('routes', person));
     if (!mounted) return;
     if (routes.isEmpty) {
       notice(unavailable);
       return;
     }
-    final option = await showModalBottomSheet<_Row>(
+    final option = await showModalBottomSheet<DeviceRow>(
       context: context,
       builder: (ctx) => SafeArea(
         child: ListView(
@@ -307,113 +480,13 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
               ),
             ListTile(
               title: Text(tr('Temizle')),
-              onTap: () => Navigator.pop(ctx, <_Row>{}),
+              onTap: () => Navigator.pop(ctx, <DeviceRow>{}),
             ),
           ],
         ),
       ),
     );
     if (option != null) await api.phone('prefer', {...person, ...option});
-  }
-
-  Future<void> compose(_Row person) async {
-    var body = '';
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (ctx) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          18,
-          20,
-          20 + MediaQuery.viewInsetsOf(ctx).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${person["number"]}',
-              style: Theme.of(ctx).textTheme.titleLarge,
-              textDirection: TextDirection.ltr,
-            ),
-            TextField(
-              onChanged: (v) => body = v,
-              autofocus: true,
-              minLines: 2,
-              maxLines: 5,
-              maxLength: 1600,
-              decoration: InputDecoration(hintText: tr('Mesaj yaz')),
-            ),
-            FilledButton.icon(
-              onPressed: () => Navigator.pop(ctx, 'send'),
-              icon: const Icon(Icons.sms_outlined),
-              label: Text(tr('SMS gönder')),
-            ),
-            TextButton.icon(
-              onPressed: () => Navigator.pop(ctx, 'compose'),
-              icon: const Icon(Icons.attach_file),
-              label: Text(tr('Mesajlarda aç · MMS')),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || action == null) return;
-    final args = {...person, 'body': body};
-    if (action == 'compose') {
-      await api.phone('compose', args);
-      return;
-    }
-    if (body.trim().isEmpty) return;
-    final plan = _row(await api.phone('smsPlan', {'body': body}));
-    if ((plan['subscription'] as int) < 0 || (plan['parts'] as int) > 10) {
-      if (await confirm(
-        tr('Mesajlarda aç · MMS'),
-        '${person["number"]}\n\n$body',
-        tr('Devam'),
-      )) {
-        await api.phone('compose', args);
-      }
-      return;
-    }
-    if (!await confirm(
-      tr('SMS gönder'),
-      '${person["number"]}\n${plan["parts"]} × SMS · ${tr("Varsayılan SIM · Ücret uygulanabilir")}\n\n$body',
-      tr('Gönder'),
-    )) {
-      return;
-    }
-    if (!await allow('send')) {
-      if (await confirm(
-        tr('Mesajlarda aç · MMS'),
-        '${person["number"]}\n\n$body',
-        tr('Devam'),
-      )) {
-        await api.phone('compose', args);
-      }
-      return;
-    }
-    Object? batch;
-    try {
-      batch = await api.phone('send', {
-        ...args,
-        'subscription': plan['subscription'],
-      });
-    } catch (_) {
-      notice(tr('Durum bilinmiyor. Mesajları kontrol edin.'));
-      return;
-    }
-    var result = 'pending';
-    for (var i = 0; i < 6 && mounted && result == 'pending'; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      result = await api.phone('receipt', {'batch': batch}) as String;
-    }
-    notice(switch (result) {
-      'sent' => tr('Gönderildi'),
-      'failed' => tr('Gönderilemedi.'),
-      _ => tr('Durum bilinmiyor. Mesajları kontrol edin.'),
-    });
   }
 
   Future<void> role() async {
@@ -434,7 +507,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
     await api.phone('role');
   }
 
-  Widget entry(_Row r) {
+  Widget entry(DeviceRow r) {
     final contact = r['token'] != null;
     final source = r['source'];
     final isCall = source == 'call' && r['app'] != true;
@@ -444,15 +517,6 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(r['time'] as int);
     final name = r['name'] ?? r['label'] ?? r['number'] ?? '—';
-    final callLabel = switch (kind) {
-      1 => tr('Gelen arama'),
-      2 => tr('Giden arama'),
-      3 => tr('Cevapsız'),
-      4 => tr('Sesli posta'),
-      5 => tr('Reddedilen arama'),
-      6 => tr('Engellenen arama'),
-      _ => tr('Arama kaydı'),
-    };
     final seconds = r['seconds'] as int? ?? 0;
     final duration = seconds > 0
         ? ' · ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}'
@@ -471,7 +535,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
     final info = contact
         ? '${r["number"]}'
         : isCall
-        ? '$callLabel$duration'
+        ? '${callLabel(kind)}$duration'
         : '$direction $source$receipt · ${r["body"] ?? ""}';
     void open() {
       if (selected == null && r['number'] != null) {
@@ -514,28 +578,28 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       final theme = Theme.of(context);
       final mine = kind == 2 || kind == 4 || kind == 5 || kind == 6;
       final colors = theme.colorScheme;
-      final foreground = mine ? colors.onPrimaryContainer : colors.onSurface;
+      final foreground = mine ? Colors.white : colors.onSurface;
       final delivery = kind == 5 ? ' · ${tr('Gönderilemedi.')}' : receipt;
       return Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
         child: FractionallySizedBox(
-          widthFactor: .84,
+          widthFactor: .94,
           child: Align(
             alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
               child: Material(
                 color: mine
-                    ? colors.primaryContainer
+                    ? AppTheme.outgoing(theme.brightness)
                     : colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(21),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: open,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 9,
+                      horizontal: 16,
+                      vertical: 12,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -547,13 +611,17 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                             color: foreground,
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '$source$delivery · ${formatClock(date!)}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: foreground.withValues(alpha: .77),
+                        if (r['app'] == true ||
+                            source == 'MMS' ||
+                            delivery.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            '$source$delivery',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: foreground.withValues(alpha: .85),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -565,20 +633,20 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       );
     }
     return ListTile(
-      leading: Icon(
-        contact
-            ? Icons.person_outline
-            : isCall
-            ? (missed
-                  ? Icons.call_missed_rounded
-                  : kind == 2
-                  ? Icons.call_made
-                  : Icons.call_received)
-            : r['app'] == true
-            ? Icons.chat_bubble_outline
-            : Icons.sms_outlined,
-        color: missed ? Theme.of(context).colorScheme.error : null,
-      ),
+      leading: contact
+          ? InitialsAvatar(title: '$name', size: 40)
+          : Icon(
+              isCall
+                  ? (missed
+                        ? Icons.call_missed_rounded
+                        : kind == 2
+                        ? Icons.call_made
+                        : Icons.call_received)
+                  : r['app'] == true
+                  ? Icons.chat_bubble_outline
+                  : Icons.sms_outlined,
+              color: missed ? Theme.of(context).colorScheme.error : null,
+            ),
       title: Text(
         selected == null ? '$name' : info,
         maxLines: selected == null ? 1 : 6,
@@ -597,132 +665,160 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget historyView(_Row person) {
+  Widget historyView(DeviceRow person) {
     final messages = history == 'texts';
     final allowed = access[history] == true;
     final now = DateTime.now();
     DateTime timeAt(int i) =>
         DateTime.fromMillisecondsSinceEpoch(rows[i]['time'] as int);
-    return LayoutBuilder(
-      builder: (context, size) => Column(
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: size.maxHeight * .6),
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 10,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: () => run(() => call(person)),
-                        icon: const Icon(Icons.call),
-                        label: Text(tr('Telefon')),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => run(() => compose(person)),
-                        icon: const Icon(Icons.sms_outlined),
-                        label: const Text('SMS'),
-                      ),
-                      if (person['token'] != null && access['dialer'] == true)
-                        IconButton(
-                          icon: const Icon(Icons.sim_card_outlined),
-                          tooltip: tr('Tercih edilen SIM'),
-                          onPressed: () => run(() => prefer(person)),
-                        ),
-                    ],
-                  ),
-                  if (chat != null) unlink(),
-                  if (access['people'] != true)
-                    TextButton.icon(
-                      icon: const Icon(Icons.contacts_outlined),
-                      label: Text(tr('Kişi adlarını göster')),
-                      onPressed: () => run(() async {
-                        await allow('people');
-                      }),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-                    child: SegmentedButton<String>(
-                      expandedInsets: EdgeInsets.zero,
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: 'texts',
-                          label: Text(tr('Mesajlar')),
-                        ),
-                        ButtonSegment(
-                          value: 'recent',
-                          label: Text(tr('Aramalar')),
-                        ),
-                      ],
-                      selected: {history},
-                      onSelectionChanged: busy
-                          ? null
-                          : (values) {
-                              history = values.single;
-                              load();
-                            },
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return Column(
+      children: [
+        if (loading && rows.isEmpty) const LinearProgressIndicator(),
+        if (failed || stale) Text(unavailable),
+        if (access['people'] != true && person['number'] != null)
+          TextButton.icon(
+            icon: const Icon(Icons.contacts_outlined),
+            label: Text(tr('Kişi adlarını göster')),
+            onPressed: () => run(() async {
+              await allow('people');
+            }),
           ),
-          if (loading)
-            const LinearProgressIndicator()
-          else
-            const Divider(height: 1),
-          if (!loading)
-            Expanded(
-              child: ListView.builder(
-                key: ValueKey(history),
-                reverse: messages,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                itemCount: rows.length + ((!allowed || rows.isEmpty) ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == rows.length) {
-                    if (!allowed) {
-                      return ListTile(
-                        title: Text(
-                          messages ? 'SMS / MMS' : tr('Son aramalar'),
-                        ),
-                        trailing: TextButton(
-                          onPressed: () => run(() async {
-                            await allow(history);
-                          }),
-                          child: Text(tr('İzin ver')),
-                        ),
-                      );
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(child: Text(tr('Kayıt yok'))),
-                    );
-                  }
-                  final row = entry(rows[index]);
-                  if (!messages ||
-                      (index + 1 < rows.length &&
-                          isSameDay(timeAt(index), timeAt(index + 1)))) {
-                    return row;
-                  }
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Text(
-                          formatDayLabel(timeAt(index), now),
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                      ),
-                      row,
-                    ],
+        Expanded(
+          child: ListView.builder(
+            key: ValueKey(history),
+            reverse: messages,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            itemCount: rows.length + ((!allowed || rows.isEmpty) ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == rows.length) {
+                if (!allowed) {
+                  return ListTile(
+                    title: Text(messages ? 'SMS / MMS' : tr('Son aramalar')),
+                    trailing: TextButton(
+                      onPressed: () => run(() async {
+                        await allow(history);
+                      }),
+                      child: Text(tr('İzin ver')),
+                    ),
                   );
-                },
+                }
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(child: Text(tr('Kayıt yok'))),
+                );
+              }
+              final row = entry(rows[index]);
+              if (!messages ||
+                  (index + 1 < rows.length &&
+                      isSameDay(timeAt(index), timeAt(index + 1)) &&
+                      timeAt(index).difference(timeAt(index + 1)).inMinutes <
+                          5)) {
+                return row;
+              }
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      '${formatDayLabel(timeAt(index), now)}  ${formatClock(timeAt(index))}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  row,
+                ],
+              );
+            },
+          ),
+        ),
+        if (messages && person['number'] != null && !failed)
+          SmsComposer(
+            key: ValueKey(person['number']),
+            api: api,
+            person: person,
+            input: draft,
+            onBusy: (value) {
+              if (mounted) setState(() => busy = value);
+            },
+            refresh: load,
+          ),
+      ],
+    );
+  }
+
+  Widget historyMenu(DeviceRow p) {
+    final theme = Theme.of(context);
+    final messages = history == 'texts';
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 12),
+      child: Material(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+        child: PopupMenuButton<String>(
+          enabled: !busy && !loading,
+          icon: const Icon(Icons.more_vert_rounded),
+          tooltip: tr('Diğer'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          onSelected: (action) {
+            switch (action) {
+              case 'call':
+                run(() => call(p));
+              case 'prefer':
+                run(() => prefer(p));
+              case 'link':
+                run(() => connect(p));
+              case 'unlink':
+                run(() async {
+                  await api.phone('unlink', key);
+                  draft.clear();
+                  selected = null;
+                  history = 'texts';
+                });
+              case 'toggle':
+                rows = [];
+                history = messages ? 'recent' : 'texts';
+                load();
+              case 'refresh':
+                load();
+              case 'contacts':
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PhoneScreen(
+                      bridge: api,
+                      openChat: widget.openChat,
+                      knownLinks: widget.knownLinks,
+                    ),
+                  ),
+                );
+            }
+          },
+          itemBuilder: (_) => [
+            if (p['number'] != null) ...[
+              PopupMenuItem(value: 'call', child: Text(tr('Telefon'))),
+              PopupMenuItem(
+                value: 'toggle',
+                child: Text(messages ? tr('Aramalar') : tr('Mesajlar')),
               ),
-            ),
-        ],
+              PopupMenuItem(value: 'contacts', child: Text(tr('Kişiler'))),
+            ],
+            if (p['token'] != null && access['dialer'] == true)
+              PopupMenuItem(
+                value: 'prefer',
+                child: Text(tr('Tercih edilen SIM')),
+              ),
+            if (p['token'] != null && widget.openChat != null)
+              PopupMenuItem(value: 'link', child: Text(tr('Kişiyi bağla'))),
+            if (chat != null)
+              PopupMenuItem(
+                value: 'unlink',
+                child: Text(tr('Bağlantıyı kaldır')),
+              ),
+            PopupMenuItem(value: 'refresh', child: Text(tr('Yenile'))),
+          ],
+        ),
       ),
     );
   }
@@ -738,6 +834,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
   );
 
   void backToList() {
+    draft.clear();
     selected = null;
     load();
   }
@@ -758,15 +855,11 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                 ].whereType<String>().any((v) => v.toLowerCase().contains(q)),
               )
               .toList();
-    final tabs = {
-      'people': tr('Kişiler'),
-      'recent': tr('Son aramalar'),
-      'texts': 'SMS / MMS',
-    };
-    final list = p == null && chat == null;
+    final tabs = {'people': tr('Kişiler'), 'recent': tr('Son aramalar')};
+    final list = p == null && chat == null && widget.initial == null;
     final granted = access[section] == true;
     return PopScope(
-      canPop: p == null || chat != null,
+      canPop: p == null || chat != null || widget.initial != null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !busy) backToList();
       },
@@ -775,33 +868,62 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
           toolbarHeight: p?['name'] == null
               ? null
               : MediaQuery.textScalerOf(context).scale(56).clamp(60.0, 144.0),
-          leading: p != null && chat == null
-              ? BackButton(onPressed: busy ? null : backToList)
-              : null,
+          centerTitle: false,
+          titleSpacing: 12,
+          leading: p == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 10),
+                  child: Center(
+                    child: Material(
+                      shape: const CircleBorder(),
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      child: BackButton(
+                        onPressed: () {
+                          if (busy) return;
+                          if (chat == null && widget.initial == null) {
+                            backToList();
+                          } else {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
           title: p == null
               ? Text(chat?.title ?? title)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${p["name"] ?? p["number"]}',
+                      '${p["name"] ?? p["number"] ?? p['label'] ?? p['source']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 18,
+                      ),
                     ),
                     if (p['name'] != null)
                       Text(
                         '${p["number"]}',
                         textDirection: TextDirection.ltr,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),
           actions: [
-            IconButton(
-              onPressed: busy ? null : load,
-              icon: const Icon(Icons.refresh),
-              tooltip: tr('Yenile'),
-            ),
+            if (p != null)
+              historyMenu(p)
+            else
+              IconButton(
+                onPressed: busy ? null : load,
+                icon: const Icon(Icons.refresh),
+                tooltip: tr('Yenile'),
+              ),
             if (list)
               IconButton(
                 onPressed: () => run(role),
@@ -854,6 +976,20 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                           ],
                         ),
                       ),
+                    if (list &&
+                        !loading &&
+                        section == 'people' &&
+                        access['texts'] != true)
+                      ListTile(
+                        leading: const Icon(Icons.sms_outlined),
+                        title: const Text('SMS / MMS'),
+                        trailing: TextButton(
+                          onPressed: () => run(() async {
+                            await allow('texts');
+                          }),
+                          child: Text(tr('İzin ver')),
+                        ),
+                      ),
                     if (loading) const LinearProgressIndicator(),
                     if (!loading && granted)
                       Padding(
@@ -864,6 +1000,14 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                           decoration: InputDecoration(
                             prefixIcon: const Icon(Icons.search),
                             hintText: tr('Ara'),
+                            filled: true,
+                            fillColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHigh,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(26),
+                              borderSide: BorderSide.none,
+                            ),
                             isDense: true,
                           ),
                         ),

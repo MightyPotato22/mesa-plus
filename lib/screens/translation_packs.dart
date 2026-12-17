@@ -73,15 +73,6 @@ class _TranslationPacksState extends State<_TranslationPacks> {
                 style: theme.textTheme.titleMedium,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                tr(
-                  'Başka dildeki mesajlar bu paketlerle telefonda çevrilir; mesajlar hiçbir yere gönderilmez. Sildiğiniz paket gerekince yeniden sorulur.',
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
             if (packs == null)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -90,11 +81,7 @@ class _TranslationPacksState extends State<_TranslationPacks> {
             else if (packs.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                child: Text(
-                  tr(
-                    'Henüz dil paketi indirilmedi. Bir mesajın altındaki "Çevir"e dokununca gereken paket sorulur.',
-                  ),
-                ),
+                child: Text(tr('Kayıt yok')),
               )
             else
               for (final pack in packs)
