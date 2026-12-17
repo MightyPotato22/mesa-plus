@@ -9,17 +9,60 @@ import android.net.Uri
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.Telephony
+import android.telephony.PhoneNumberUtils
 import java.security.MessageDigest
+
+private val phonePunctuation = Regex("[ ()–./\u00A0\u202F-]")
+private val dialableNumber = Regex("\\+?[0-9]{2,20}")
 
 internal fun phoneNumber(raw: String?): String? {
     if (raw?.trim()?.startsWith("-") == true) return null
-    val n = raw?.replace(Regex("[ ()–./-]"), "") ?: return null
-    return n.takeIf { it.matches(Regex("\\+?[0-9]{2,20}")) }
+    val n = raw?.replace(phonePunctuation, "") ?: return null
+    return n.takeIf { it.matches(dialableNumber) }
 }
 
 internal fun fingerprint(vararg fields: String): String =
     MessageDigest.getInstance("SHA-256").digest(fields.joinToString("\u0000").toByteArray())
         .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+
+// Only resolve display labels. Never rewrite a number used for dialing, linking or history.
+internal class ContactNames(numbers: Collection<String>, private val country: String?) {
+    private val targets = numbers.mapNotNull(::phoneNumber).distinct()
+    private val byKey = targets.flatMap { number -> keys(number, null).map { it to number } }
+        .groupBy({ it.first }, { it.second })
+    private val matches = mutableMapOf<String, Pair<Long, String>?>()
+
+    private fun keys(number: String, normalized: String?): Set<String> {
+        val international = when {
+            number.startsWith("+") -> null
+            normalized?.startsWith("+") == true -> phoneNumber(normalized)
+            country != null && number.length >= 7 ->
+                runCatching { PhoneNumberUtils.formatNumberToE164(number, country) }.getOrNull()
+            else -> null
+        }
+        return setOfNotNull(number, international)
+    }
+
+    fun add(contactId: Long, name: String?, raw: String?, normalized: String?) {
+        val number = phoneNumber(raw) ?: return
+        val label = name?.trim().orEmpty()
+        for (key in keys(number, normalized)) {
+            for (target in byKey[key].orEmpty()) {
+                // Multiple phone data rows for one Android contact are common.
+                // Two distinct contacts sharing a number must stay anonymous.
+                if (matches.containsKey(target) && matches[target]?.first != contactId) {
+                    matches[target] = null
+                } else {
+                    matches[target] = contactId to label
+                }
+            }
+        }
+    }
+
+    fun result(): Map<String, String> = matches.mapNotNull { (number, hit) ->
+        hit?.second?.takeIf { it.isNotBlank() && phoneNumber(it) == null }?.let { number to it }
+    }.toMap()
+}
 
 internal typealias DeviceRow = Map<String, Any?>
 
@@ -43,6 +86,20 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
         val row = c.getLong(0)
         mapOf("id" to row, "name" to name, "number" to number,
             "token" to fingerprint("$row", c.getString(1) ?: return@rows null, name, number))
+    }
+
+    // One projection per screen refresh, no per-message provider queries or saved cache.
+    fun contactNames(numbers: List<String>, country: String?): Map<String, String> {
+        if (numbers.isEmpty()) return emptyMap()
+        require(numbers.size <= 580)
+        val index = ContactNames(numbers, country)
+        val fields = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.NORMALIZED_NUMBER)
+        resolver.query(Phone.CONTENT_URI, fields, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                if (!c.isNull(0)) index.add(c.getLong(0), c.getString(1), c.getString(2), c.getString(3))
+            }
+        }
+        return index.result()
     }
 
     fun calls() = rows(Calls.CONTENT_URI, "_id number date type duration presentation", "date DESC") { c ->

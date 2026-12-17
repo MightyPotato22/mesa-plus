@@ -19,6 +19,9 @@ final chat = Conversation(
 class Phones extends CoreBridge {
   final calls = <String>[];
   bool granted = true;
+  bool contacts = true;
+  bool lookupFails = false;
+  String displayName = 'Alex';
   Map<String, Object?>? saved;
   final first = {'id': 1, 'token': 'A', 'number': '5550100', 'name': 'Alex'};
   final second = {'id': 2, 'token': 'B', 'number': '5550101', 'name': 'Alex'};
@@ -38,16 +41,29 @@ class Phones extends CoreBridge {
     switch (method) {
       case 'status':
         return {
-          'people': granted,
+          'people': granted && contacts,
           'recent': granted,
           'texts': granted,
           'dialer': false,
+        };
+      case 'contactNames':
+        if (lookupFails) throw StateError('unavailable');
+        return {
+          for (final n in args!['numbers'] as List<String>)
+            if (n == '5550101') n: displayName,
         };
       case 'people':
         return [first, second];
       case 'recent':
         return [
           {'source': 'call', 'number': '5550101', 'type': 3, 'time': 4},
+          {
+            'source': 'call',
+            'number': '5550101',
+            'type': 2,
+            'seconds': 65,
+            'time': 2,
+          },
         ];
       case 'texts':
         return [
@@ -125,11 +141,110 @@ void main() {
     expect(find.textContaining('Private'), findsNothing);
     expect(find.textContaining('Good morning'), findsOneWidget);
     expect(find.textContaining('See you'), findsOneWidget);
+    expect(find.text('Missed call'), findsNothing);
+    expect(api.calls, isNot(contains('recent')));
+    api.calls.clear();
+    await tap(t, 'Calls');
+    expect(api.calls, isNot(contains('texts')));
     expect(find.text('Missed call'), findsOneWidget);
+    expect(find.text('Outgoing call · 1:05'), findsOneWidget);
+    expect(find.textContaining('Good morning'), findsNothing);
+    expect(find.textContaining('See you'), findsNothing);
     await tap(t, 'Unlink contact');
     expect(api.saved, isNull);
     expect(find.text('Alex'), findsNWidgets(3));
   });
+  testWidgets(
+    'SMS opens a named message thread and refresh rechecks contacts',
+    (t) async {
+      final api = Phones();
+      await start(t, api);
+      await tap(t, 'SMS / MMS');
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('5550100'), findsOneWidget);
+      await tap(t, 'Alex');
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('5550101'), findsOneWidget);
+      expect(find.text('See you'), findsOneWidget);
+      expect(find.textContaining('Private'), findsNothing);
+      expect(api.calls, isNot(contains('recent')));
+      api.displayName = 'New name';
+      await t.tap(find.byIcon(Icons.refresh));
+      await t.pumpAndSettle();
+      expect(find.text('New name'), findsOneWidget);
+      api.contacts = false;
+      api.calls.clear();
+      await t.tap(find.byIcon(Icons.refresh));
+      await t.pumpAndSettle();
+      expect(find.text('New name'), findsNothing);
+      expect(find.text('5550101'), findsOneWidget);
+      expect(find.text('Show contact names'), findsOneWidget);
+      expect(api.calls, isNot(contains('contactNames')));
+      expect(api.calls, isNot(contains('access')));
+      expect(find.text('See you'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Recents opens calls without querying texts and returns to Recents',
+    (t) async {
+      final api = Phones();
+      await start(t, api);
+      await tap(t, 'Recents');
+      expect(find.text('Alex'), findsNWidgets(2));
+      await tap(t, 'Missed call');
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('Outgoing call · 1:05'), findsOneWidget);
+      expect(find.text('See you'), findsNothing);
+      expect(api.calls, isNot(contains('texts')));
+      api.calls.clear();
+      await tap(t, 'Messages');
+      expect(api.calls, isNot(contains('recent')));
+      expect(find.text('See you'), findsOneWidget);
+      expect(find.text('Missed call'), findsNothing);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      expect(find.text('Missed call'), findsOneWidget);
+    },
+  );
+
+  testWidgets('A contacts provider failure leaves the SMS thread usable', (
+    t,
+  ) async {
+    final api = Phones()..lookupFails = true;
+    await start(t, api);
+    await tap(t, 'SMS / MMS');
+    await tap(t, '5550101');
+    expect(find.text('5550101'), findsOneWidget);
+    expect(find.text('See you'), findsOneWidget);
+    expect(find.text('Alex'), findsNothing);
+    expect(api.calls, isNot(contains('access')));
+  });
+
+  testWidgets(
+    'Compact phone with larger text keeps both histories accessible',
+    (t) async {
+      t.view.physicalSize = const Size(320, 600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final api = Phones()..saved = Phones().second;
+      await t.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+            child: PhoneScreen(bridge: api, chat: chat),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Messages'), findsOneWidget);
+      await tap(t, 'Calls');
+      expect(find.text('Missed call'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
   testWidgets('Opening a contact cannot dial or send without confirmation', (
     t,
   ) async {

@@ -310,6 +310,7 @@ class _DemoBridge implements CoreBridge {
     const number = '+12025550143';
     return switch (method) {
       'status' => {'people': true, 'recent': true, 'texts': true},
+      'contactNames' => {number: 'Emma Wilson'},
       'linked' => {
         'id': 1,
         'name': 'Emma Wilson',
@@ -343,6 +344,14 @@ class _DemoBridge implements CoreBridge {
           'type': 3,
           'seconds': 0,
         },
+        for (final (i, duration) in [83, 24, 246].indexed)
+          {
+            'number': number,
+            'time': _ago(hours: 4 + 19 * i).millisecondsSinceEpoch,
+            'source': 'call',
+            'type': i.isEven ? 2 : 1,
+            'seconds': duration,
+          },
       ],
       'texts' => [
         {
@@ -352,6 +361,22 @@ class _DemoBridge implements CoreBridge {
           'type': 1,
           'body': 'See you by the water.',
         },
+        for (final (i, body) in [
+          'Perfect, I’ll bring a blanket.',
+          'Yes! I can meet you there around six.',
+          'Are we still going to the pier tonight?',
+          'The weather looks good tomorrow.',
+        ].indexed)
+          {
+            'number': number,
+            'time': _ago(
+              minutes: 8 + i * 5,
+              days: i == 3 ? 1 : 0,
+            ).millisecondsSinceEpoch,
+            'source': 'SMS',
+            'type': i.isEven ? 2 : 1,
+            'body': body,
+          },
       ],
       _ => null,
     };
@@ -897,6 +922,22 @@ void main() {
       ),
       amoled: true,
     );
+    for (final isCall in [false, true]) {
+      await _shoot(
+        tester,
+        isCall ? 'phone_calls' : 'phone_messages',
+        PhoneScreen(bridge: _DemoBridge()),
+        dark: true,
+        after: () async {
+          await tester.tap(
+            find.text(isCall ? tr('Son aramalar') : 'SMS / MMS'),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Emma Wilson').first);
+          await tester.pumpAndSettle();
+        },
+      );
+    }
     await _shoot(
       tester,
       'history_preview',

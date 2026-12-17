@@ -11,6 +11,8 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
+import java.util.Locale
 import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -76,6 +78,15 @@ internal class PhoneChannel(private val host: MainActivity) {
                         when (call.method) {
                             "status" -> status()
                             "people" -> records.contacts()
+                            "contactNames" -> {
+                                check(host.allowed(READ_CONTACTS))
+                                val country = runCatching {
+                                    host.getSystemService(TelephonyManager::class.java)?.simCountryIso
+                                        ?.takeIf { it.length == 2 }?.uppercase(Locale.ROOT)
+                                }.getOrNull()
+                                val names = records.contactNames(requireNotNull(call.argument<List<String>>("numbers")), country)
+                                if (host.allowed(READ_CONTACTS)) names else emptyMap<String, String>()
+                            }
                             "validate" -> requireNotNull(contact())
                             "smsOwner" -> Telephony.Sms.getDefaultSmsPackage(host)
                             "recent" -> records.calls()
