@@ -35,6 +35,7 @@ class ReactionTimeline {
         m.mediaKind != null ||
         m.starred ||
         m.text.length > 4096 ||
+        m.id.startsWith('chat-export-') ||
         m.id.startsWith('wa-export-')) {
       return null;
     }

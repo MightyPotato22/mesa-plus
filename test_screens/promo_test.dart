@@ -6,6 +6,7 @@
 //   flutter test test_screens/promo_test.dart
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:async';
+import 'package:mesaj_merkezi/screens/migration_screen.dart';
 import 'package:mesaj_merkezi/screens/phone_screen.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -272,6 +273,34 @@ class _DemoWeb implements WebBridge {
 }
 
 class _DemoBridge implements CoreBridge {
+  @override
+  Future<List<Uint8List>> pickExports() async => [
+    for (final name in ['Julia Hart', 'Noah Park', 'Rae Chen'])
+      utf8.encode(
+        '18/10/25, 09:00 - Alex: Meet at the pier?\n18/10/25, 09:01 - $name: At 6?',
+      ),
+    utf8.encode(
+      jsonEncode({
+        'participants': [
+          {'name': 'Alex'},
+          {'name': 'Owen'},
+        ],
+        'messages': [
+          {
+            'sender_name': 'Alex',
+            'timestamp_ms': 1640000001000,
+            'content': 'Hey!',
+          },
+          {
+            'sender_name': 'Owen',
+            'timestamp_ms': 1640000002000,
+            'content': 'Hello',
+          },
+        ],
+      }),
+    ),
+  ];
+
   @override
   Future<Object?> phone(String method, [Map<String, Object?>? args]) async {
     const number = '+12025550143';
@@ -785,6 +814,32 @@ void main() {
         conversation: chatOf('Emma Wilson', 'com.whatsapp'),
       ),
       amoled: true,
+    );
+    await _shoot(
+      tester,
+      'migration',
+      MigrationScreen(bridge: _DemoBridge()),
+      amoled: true,
+      after: () async {
+        await tester.runAsync(() async {
+          await tester.tap(find.text(tr('Dosyaları seç')));
+          for (var i = 0; i < 80; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 25));
+            if (tester.binding.hasScheduledFrame) await tester.pump();
+            if (find.text('Alex · Julia Hart').evaluate().isNotEmpty) break;
+          }
+        });
+        await tester.pumpAndSettle();
+        for (final name in [
+          'Alex · Julia Hart',
+          'Alex',
+          tr('Yeni, salt okunur sohbet'),
+          tr('Listeye ekle'),
+        ]) {
+          await tester.tap(find.text(name).first);
+          await tester.pumpAndSettle();
+        }
+      },
     );
     await _shoot(
       tester,

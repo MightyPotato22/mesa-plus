@@ -11,6 +11,7 @@ class _FakeBridge implements CoreBridge {
   _FakeBridge(this.status);
 
   ListenerStatus status;
+  List<Conversation> saved = [];
   final statusEvents = StreamController<bool>.broadcast();
   int rebinds = 0;
   int autostartOpens = 0;
@@ -26,7 +27,7 @@ class _FakeBridge implements CoreBridge {
 
   @override
   Future<List<Conversation>> conversations({bool archived = false}) async =>
-      const [];
+      saved;
 
   @override
   Future<int> archivedCount() async => 0;
@@ -66,6 +67,30 @@ void main() {
     await tester.pump();
     return bridge;
   }
+
+  testWidgets('saved history is readable without listener access', (
+    tester,
+  ) async {
+    final bridge = _FakeBridge(
+      const ListenerStatus(enabled: false, connected: false),
+    );
+    bridge.saved = [
+      Conversation(
+        key: 'local:import:com.whatsapp|Ada',
+        packageName: 'com.whatsapp',
+        title: 'Ada',
+        isGroup: false,
+        lastText: 'Saved text',
+        lastTime: DateTime(2025),
+        unread: 0,
+        canReply: false,
+      ),
+    ];
+    await tester.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+    await tester.pumpAndSettle();
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Bildirim erişimini aç'), findsOneWidget);
+  });
 
   testWidgets('servis bağlıysa uyarı yok', (tester) async {
     await pump(tester, const ListenerStatus(enabled: true, connected: true));

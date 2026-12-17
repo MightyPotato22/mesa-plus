@@ -1,4 +1,6 @@
-# OneChat 1.5.0 development handoff
+# OneChat 1.6.0 development handoff
+
+For the new **⋮ → Import chats** flow, see [migration instructions and format limits](MIGRATION.md).
 
 See [Phone & SMS](PHONE.md) for contacts, linking, call handling, messaging and rollback. Use a spare phone. The dialer is experimental and OneChat cannot be the default SMS handler.
 

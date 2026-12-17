@@ -391,4 +391,37 @@ class MessageStoreTest {
         }.isFailure)
         assertEquals(listOf("live"), texts(key))
     }
+
+    @Test
+    fun importBatchKeepsSeparateReadOnlyArchivesAndRollsBackOnFailure() {
+        val text = mapOf("time" to 1600000000000L, "text" to "earlier", "outgoing" to false, "sender" to "Ada")
+        fun archive(pkg: String) = mapOf("package" to pkg, "title" to "Ada",
+            "key" to "local:import:$pkg|Ada", "rows" to listOf(text, text))
+        val ig = archive("com.instagram.android")
+        val messenger = archive("com.facebook.orca")
+        assertTrue(runCatching { store.importBatch(listOf(ig, archive("com.discord"))) }.isFailure)
+        assertTrue(runCatching { store.importBatch(listOf(ig, ig)) }.isFailure)
+        assertEquals(0, store.messageCount())
+        assertEquals(4, store.importBatch(listOf(ig, messenger)))
+        assertEquals(0, store.conversation(ig["key"] as String)!!["unread"])
+        assertEquals("com.instagram.android|Ada", store.titleKey("com.instagram.android", "Ada"))
+        assertTrue(runCatching { store.importBatch(listOf(messenger)) }.isFailure)
+        assertEquals(4, store.messageCount())
+    }
+
+    @Test
+    fun zipIsReadInMemoryWithLimitsAndNoMedia() {
+        val bytes = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(bytes).use { zip ->
+            for (name in listOf("photo.jpg", "inbox/a/message_1.json", "result.json", "chat.txt")) {
+                zip.putNextEntry(java.util.zip.ZipEntry(name))
+                zip.write("fake".toByteArray())
+                zip.closeEntry()
+            }
+        }
+        val files = MigrationFiles()
+        files.add(bytes.toByteArray().inputStream())
+        assertEquals(3, files.files.size)
+        assertTrue(runCatching { files.add(ByteArray(2097153).inputStream()) }.isFailure)
+    }
 }

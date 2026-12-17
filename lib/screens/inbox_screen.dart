@@ -1,3 +1,4 @@
+import 'migration_screen.dart';
 import 'phone_screen.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
@@ -278,7 +279,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     if (status == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (!status.enabled) {
+    // Kaydedilmiş geçmişi okumak bildirim erişimi gerektirmez.
+    if (!status.enabled && _conversations.isEmpty && _archivedCount == 0) {
       return Scaffold(
         appBar: AppBar(actions: [_menu()]),
         body: WelcomeScreen(
@@ -297,6 +299,12 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         child: Column(
           children: [
             _toolbar(unreadTotal),
+            if (!status.enabled)
+              TextButton.icon(
+                onPressed: widget.bridge.openListenerSettings,
+                icon: const Icon(Icons.notifications_off_outlined),
+                label: Text(tr('Bildirim erişimini aç')),
+              ),
             if (_showServiceWarning)
               ServiceWarning(
                 xiaomi: status.xiaomi,
@@ -633,6 +641,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       onSelected: _onMenu,
       itemBuilder: (_) => [
+        action(
+          _InboxMenu.migration,
+          Icons.file_download_outlined,
+          tr('Sohbetleri içe aktar'),
+        ),
         action(_InboxMenu.phone, Icons.call_outlined, tr('Telefon ve SMS')),
         action(
           _InboxMenu.saved,
@@ -725,6 +738,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _onMenu(_InboxMenu item) async {
     switch (item) {
+      case _InboxMenu.migration:
+        await _push(MigrationScreen(bridge: widget.bridge));
       case _InboxMenu.phone:
         await _push(PhoneScreen(bridge: widget.bridge));
       case _InboxMenu.saved:
@@ -763,6 +778,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 }
 
 enum _InboxMenu {
+  migration,
   phone,
   saved,
   statistics,

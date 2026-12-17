@@ -487,6 +487,12 @@ class CoreBridge {
       }) ??
       false;
 
+  Future<List<Uint8List>?> pickExports() =>
+      _channel.invokeListMethod<Uint8List>('pickExports');
+
+  Future<int> importBatch(List<Map<String, Object?>> batch) async =>
+      (await _channel.invokeMethod<int>('importBatch', {'batch': batch}))!;
+
   Future<Uint8List?> pickWhatsAppText() =>
       _channel.invokeMethod<Uint8List>('pickWhatsAppText');
 

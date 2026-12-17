@@ -52,6 +52,31 @@ open class MainActivity : FlutterFragmentActivity() {
     }
 
     // Yalnızca seçilen UTF-8 metin dosyası. Kalıcı izin ya da geçici kopya yok.
+    private var pendingBatch: MethodChannel.Result? = null
+    private val openBatch = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        val reply = pendingBatch
+        pendingBatch = null
+        if (reply != null) {
+            if (uris.isEmpty()) reply.success(null)
+            else Thread {
+                val data = runCatching {
+                    require(uris.size <= 30)
+                    val batch = MigrationFiles()
+                    for (uri in uris.distinct()) {
+                        require(uri.scheme == "content")
+                        requireNotNull(contentResolver.openInputStream(uri)).use { batch.add(it) }
+                    }
+                    batch.files
+                }
+                runOnUiThread {
+                    data.fold({ reply.success(it) }, { reply.error("HISTORY_FILE", null, null) })
+                }
+            }.start()
+        }
+    }
+
     private var pendingHistory: MethodChannel.Result? = null
     private val openHistory = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
@@ -665,6 +690,25 @@ open class MainActivity : FlutterFragmentActivity() {
                 val key = call.argument<String>("key")!!
                 val packageName = call.argument<String>("package")!!
                 result.success(Hub.openInSourceApp(this, key, packageName))
+            }
+            "pickExports" -> {
+                if (pendingBatch != null) result.error("BUSY", null, null)
+                else {
+                    pendingBatch = result
+                    try {
+                        openBatch.launch(arrayOf("text/plain", "application/json", "application/zip",
+                            "application/x-zip-compressed", "application/octet-stream"))
+                    } catch (_: Exception) {
+                        pendingBatch = null
+                        result.error("HISTORY_FILE", null, null)
+                    }
+                }
+            }
+            "importBatch" -> background(result) {
+                val batch = call.argument<List<Map<String, Any?>>>("batch")!!
+                val count = store.importBatch(batch)
+                batch.forEach { Hub.notifyChanged(it["key"] as String) }
+                count
             }
             "pickWhatsAppText" -> {
                 if (pendingHistory != null) result.error("BUSY", null, null)

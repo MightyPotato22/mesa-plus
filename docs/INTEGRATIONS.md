@@ -4,6 +4,8 @@ See the [current OneChat implementation](ONECHAT.md) for tested behavior. The ta
 
 These are proposed boundaries for Mesa Plus. [The audit](AUDIT.md) records current behavior. No bridge or new Android role is included in the baseline.
 
+See [migration](MIGRATION.md) for user-selected history files. These offline imports never establish a live provider session.
+
 ## Choose a source per account and conversation
 
 For the implemented subset of Android contacts, Telecom and Telephony in 1.5.0 see [Phone & SMS](PHONE.md). The table includes future work.

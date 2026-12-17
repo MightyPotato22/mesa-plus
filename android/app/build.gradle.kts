@@ -59,6 +59,15 @@ android {
         buildConfigField("String", "TELEGRAM_API_HASH", "\"$telegramApiHash\"")
     }
 
+    // Drive için tek ABI ve kurulum sırasında açılan JNI kitaplıkları.
+    if (System.getenv("ONECHAT_ARM64") == "1") {
+        defaultConfig.ndk.abiFilters.apply {
+            clear()
+            add("arm64-v8a")
+        }
+        packaging.jniLibs.useLegacyPackaging = true
+    }
+
     signingConfigs {
         if (publicSigning) {
             create("public") {

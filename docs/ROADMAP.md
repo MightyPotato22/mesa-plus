@@ -23,6 +23,8 @@ MP-UI-01 implements the [ink-blue inbox and chat](UI_REVIEW.md) in Flutter. It c
 
 ## Current increment
 
+[OneChat 1.6.0](MIGRATION.md) expands MP-07 and starts user step 8. The local import flow covers TXT, JSON and bounded ZIP selection, previews, new history-only chats and conservative backfill. Next test the picker and replay on devices, then add a review screen for overlapping ranges. MP-02 and MP-03 remain prerequisites for automatic history reconciliation across accounts. Native Telegram credentials, an authorized WhatsApp linked-device evaluation, and per-conversation Discord consent are separate work.
+
 [OneChat 1.5.0](PHONE.md) starts phases 3, 4 and 5, corresponding to user steps 5, 6 and 7. All three are partial until the device exit checks pass. The phone role is experimental. The SMS role is unavailable. The current messaging app retains carrier delivery and MMS. Follow-ups include contact and SIM change fixtures, locked-screen and concurrent call validation, a carrier MMS transport review and role-loss testing before requesting the SMS role.
 
 [OneChat 1.4.0](ONECHAT.md) implements the first part of MP-01–03 and an experimental package selector from MP-04–05. The scope is Android notification capture. Phase 1 remains open for account-aware routing and multiple writers. Phase 2 needs device fixtures and individual Discord selection. MP-07 now previews and imports older, non-overlapping WhatsApp text exports into an existing direct chat. Reaction badges are a local presentation feature. The app does not import arbitrary chat databases.

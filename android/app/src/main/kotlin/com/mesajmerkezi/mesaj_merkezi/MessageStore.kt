@@ -348,7 +348,7 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
     // Bilinen kısayolla adı değişmiş bir sohbetin eski anahtarını başka kişiye verme.
     fun titleKey(pkg: String, title: String, fallback: String = "$pkg|$title"): String? {
         readableDatabase.rawQuery(
-            "SELECT key FROM conversations WHERE package = ? AND title = ? AND key NOT GLOB ? LIMIT 2",
+            "SELECT key FROM conversations WHERE package = ? AND title = ? AND key NOT GLOB ? AND key NOT GLOB 'local:import:*' LIMIT 2",
             arrayOf(pkg, title, TelegramClient.KEY_PREFIX + "*"),
         ).use {
             if (it.count > 1) return null
@@ -1303,36 +1303,71 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
 
     /** Önizleme ile onay arasında hedef veya sınır değiştiyse hiçbir satır ekleme. */
     fun importWhatsApp(key: String, title: String, boundary: Long, rows: List<Map<String, Any?>>): Int {
-        require(rows.size in 1..5000)
+        val pkg = conversation(key)?.get("package") as? String
+        require(pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b")
+        return importBatch(listOf(mapOf("package" to pkg, "key" to key, "title" to title,
+            "boundary" to boundary, "rows" to rows)))
+    }
+
+    /** Bir hedef değişmişse diğer sohbetleri de kaydetme. */
+    @Suppress("UNCHECKED_CAST")
+    fun importBatch(batch: List<Map<String, Any?>>): Int {
+        require(batch.size in 1..30)
         val db = writableDatabase
+        val keys = mutableSetOf<String>()
+        val allowed = setOf("com.whatsapp", "com.whatsapp.w4b", "com.facebook.orca",
+            "com.instagram.android", "org.telegram.messenger")
+        var count = 0
         db.beginTransaction()
         try {
-            val chat = requireNotNull(conversation(key))
-            val pkg = chat["package"] as String
-            require(pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b")
-            require(chat["title"] == title && chat["isGroup"] == false && historyBoundary(key) == boundary)
-            val counts = mutableMapOf<String, Int>()
-            var previous = 0L
-            val messages = rows.map { row ->
-                val time = (row["time"] as Number).toLong()
-                val outgoing = row["outgoing"] as Boolean
-                val sender = if (outgoing) null else row["sender"] as String
-                val body = row["text"] as String
-                require(time in previous until boundary && time > 0 && time <= System.currentTimeMillis())
-                require(body.isNotBlank() && body.length <= 32768 && (outgoing || !sender.isNullOrBlank()))
-                previous = time
-                val hash = digest(key, time.toString(), sender, outgoing.toString(), body)
-                val occurrence = counts[hash] ?: 0
-                counts[hash] = occurrence + 1
-                CapturedMessage(sender, body, time, outgoing, false, id = "wa-export-$hash-$occurrence")
+            for (item in batch) {
+                val key = item["key"] as String
+                val title = item["title"] as String
+                val pkg = item["package"] as String
+                val rows = item["rows"] as List<Map<String, Any?>>
+                val cutoff = (item["boundary"] as? Number)?.toLong()
+                require(pkg in allowed && keys.add(key) && !TelegramClient.isTelegramKey(key))
+                require(rows.size in 1..5000 && count + rows.size <= 10000)
+                val chat = conversation(key)
+                if (cutoff == null) {
+                    require(chat == null && title.isNotBlank() && title.length <= 128)
+                    require(key == "local:import:$pkg|$title")
+                    db.rawQuery("SELECT 1 FROM conversations WHERE package=? AND title=? LIMIT 1",
+                        arrayOf(pkg, title)).use { require(!it.moveToFirst()) }
+                } else {
+                    require(chat != null && chat["package"] == pkg && chat["title"] == title)
+                    require(chat["isGroup"] == false && historyBoundary(key) == cutoff)
+                }
+                count += insertHistory(key, pkg, title, cutoff ?: Long.MAX_VALUE, rows)
             }
-            val result = ingest(CapturedConversation(key, pkg, title, false, messages, null), history = true)
-            check(result.added == messages.size)
             db.setTransactionSuccessful()
-            return result.added
+            return count
         } finally {
             db.endTransaction()
         }
+    }
+
+    private fun insertHistory(key: String, pkg: String, title: String, boundary: Long,
+                              rows: List<Map<String, Any?>>): Int {
+        val prefix = if (pkg.startsWith("com.whatsapp")) "wa-export" else "chat-export"
+        val counts = mutableMapOf<String, Int>()
+        var previous = 0L
+        val messages = rows.map { row ->
+            val time = (row["time"] as Number).toLong()
+            val outgoing = row["outgoing"] as Boolean
+            val sender = if (outgoing) null else row["sender"] as String
+            val body = row["text"] as String
+            require(time in previous until boundary && time > 0 && time <= System.currentTimeMillis())
+            require(body.isNotBlank() && body.length <= 32768 && (outgoing || !sender.isNullOrBlank()))
+            previous = time
+            val hash = digest(key, time.toString(), sender, outgoing.toString(), body)
+            val occurrence = counts[hash] ?: 0
+            counts[hash] = occurrence + 1
+            CapturedMessage(sender, body, time, outgoing, false, id = "$prefix-$hash-$occurrence")
+        }
+        val result = ingest(CapturedConversation(key, pkg, title, false, messages, null), history = true)
+        check(result.added == messages.size)
+        return result.added
     }
 
     fun messages(key: String, limit: Int = MESSAGE_LIMIT): List<Map<String, Any?>> {
