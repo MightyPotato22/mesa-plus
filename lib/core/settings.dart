@@ -118,6 +118,11 @@ class LocalPrefs {
 
   final SharedPreferences _prefs;
 
+  bool get waitingBottom => _prefs.getBool('waiting_bar_bottom') ?? false;
+
+  Future<void> setWaitingBottom(bool value) =>
+      _prefs.setBool('waiting_bar_bottom', value);
+
   bool get bottomBar => _prefs.getBool('inbox_bar_bottom') ?? false;
 
   Future<void> setBottomBar(bool value) =>

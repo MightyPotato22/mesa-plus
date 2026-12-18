@@ -94,11 +94,13 @@ class WaitingStrip extends StatelessWidget {
     required this.people,
     required this.onOpen,
     required this.onLongPress,
+    this.onManage,
   });
 
   final List<WaitingPerson> people;
   final ValueChanged<WaitingPerson> onOpen;
   final ValueChanged<WaitingPerson> onLongPress;
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -110,13 +112,25 @@ class WaitingStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
-          child: Text(
-            tr('Yanıt bekliyor · {count}', {'count': people.length}),
-            style: theme.textTheme.titleSmall!.copyWith(
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0,
-            ),
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 8, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('Yanıt bekliyor · {count}', {'count': people.length}),
+                  style: theme.textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (onManage != null)
+                IconButton(
+                  key: const ValueKey('manage-waiting'),
+                  tooltip: tr('Bekleyenleri yönet'),
+                  onPressed: onManage,
+                  icon: const Icon(Icons.more_horiz_rounded),
+                ),
+            ],
           ),
         ),
         SizedBox(

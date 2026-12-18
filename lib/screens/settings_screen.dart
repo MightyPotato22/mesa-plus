@@ -244,6 +244,15 @@ class _SettingsScreenState extends State<SettingsScreen>
                 if (widget.section == null && scope != null) ...[
                   ThemeTile(prefs: scope.prefs),
                   SwitchListTile(
+                    secondary: const Icon(Icons.move_down_outlined),
+                    title: Text(tr('Yanıt bekleyenleri alta taşı')),
+                    value: scope.prefs.waitingBottom,
+                    onChanged: (value) async {
+                      await scope.prefs.setWaitingBottom(value);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  SwitchListTile(
                     secondary: const Icon(Icons.vertical_align_bottom_rounded),
                     title: Text(tr('Sohbet çubuğunu alta taşı')),
                     value: scope.prefs.bottomBar,

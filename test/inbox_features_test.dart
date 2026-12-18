@@ -166,7 +166,7 @@ void main() {
     await select('Gruplar');
     expect(find.text('Ali'), findsNothing);
     expect(find.textContaining('Team '), findsNWidgets(2));
-    await t.tap(find.text('WhatsApp').first);
+    await t.tap(find.byTooltip('WhatsApp'));
     await t.pumpAndSettle();
     expect(find.text('Team com.whatsapp'), findsOneWidget);
     expect(find.text('Team com.discord'), findsNothing);
@@ -209,6 +209,10 @@ void main() {
       await t.pageBack();
       await t.pumpAndSettle();
     }
+    await t.ensureVisible(find.text('Yanıt bekleyenleri alta taşı'));
+    await t.tap(find.text('Yanıt bekleyenleri alta taşı'));
+    await t.pumpAndSettle();
+    expect((await LocalPrefs.load()).waitingBottom, isTrue);
     await t.ensureVisible(find.text('Sohbet çubuğunu alta taşı'));
     await t.pumpAndSettle();
     await t.tap(find.text('Sohbet çubuğunu alta taşı'));
@@ -226,7 +230,7 @@ void main() {
     for (final tooltip in ['Tüm mesajlarda ara', 'Sohbet türü', 'Diğer']) {
       expect(t.getCenter(find.byTooltip(tooltip)).dy, greaterThan(500));
     }
-    expect(t.getCenter(find.text('WhatsApp').first).dy, greaterThan(500));
+    expect(t.getCenter(find.byTooltip('WhatsApp')).dy, greaterThan(500));
   });
 
   testWidgets(
@@ -267,10 +271,10 @@ void main() {
       final tabs = find.byWidgetPredicate(
         (w) => w is ListView && w.scrollDirection == Axis.horizontal,
       );
-      expect(find.text('WhatsApp'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp'), findsOneWidget);
       await tester.drag(tabs.first, const Offset(-165, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OLX').first);
+      await tester.tap(find.byTooltip('OLX'));
       await tester.pumpAndSettle();
       expect(find.text('Ali'), findsNothing);
       expect(find.text('Bike'), findsOneWidget);

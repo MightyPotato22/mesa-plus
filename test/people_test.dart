@@ -403,7 +403,7 @@ void main() {
       final bridge = _FakeBridge()..inbox = [_igYagiz, _waYagiz];
       await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
       await t.pumpAndSettle();
-      await tap(t, find.text('WhatsApp').first);
+      await tap(t, find.byTooltip('WhatsApp'));
       await tap(t, find.text('Yağız Arda'));
       expect(bridge.calls, contains('activeAll:2'));
       await t.enterText(find.byType(TextField), 'hello');

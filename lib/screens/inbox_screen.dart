@@ -266,6 +266,130 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     await _load();
   }
 
+  Widget _waitingStrip() => WaitingStrip(
+    people: _waiting,
+    onOpen: (p) => _openByKey(p.key),
+    onLongPress: _waitingActions,
+    onManage: _manageWaiting,
+  );
+
+  Future<void> _manageWaiting() async {
+    final people = List<WaitingPerson>.of(_waiting);
+    final selected = <String>{};
+    final action = await showModalBottomSheet<(String, Set<String>)>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .72,
+            child: Column(
+              children: [
+                ListTile(
+                  title: Text(tr('Bekleyenleri yönet')),
+                  trailing: TextButton(
+                    onPressed: () => update(() {
+                      if (selected.length == people.length) {
+                        selected.clear();
+                      } else {
+                        selected.addAll(people.map((p) => p.key));
+                      }
+                    }),
+                    child: Text(tr('Tümünü seç')),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: people.length,
+                    itemBuilder: (context, index) {
+                      final person = people[index];
+                      return CheckboxListTile(
+                        value: selected.contains(person.key),
+                        title: Text(person.title),
+                        secondary: ConversationAvatar(
+                          title: person.title,
+                          packageName: person.packageName,
+                          avatarPath: person.avatarPath,
+                          size: 38,
+                        ),
+                        onChanged: (value) => update(() {
+                          if (value == true) {
+                            selected.add(person.key);
+                          } else {
+                            selected.remove(person.key);
+                          }
+                        }),
+                      );
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Wrap(
+                    spacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, (
+                          'dismiss',
+                          people.map((p) => p.key).toSet(),
+                        )),
+                        child: Text(tr('Tümünü kaldır')),
+                      ),
+                      TextButton(
+                        onPressed: selected.isEmpty
+                            ? null
+                            : () => Navigator.pop(context, (
+                                'dismiss',
+                                Set<String>.of(selected),
+                              )),
+                        child: Text(tr('Seçilenleri kaldır')),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: selected.isEmpty
+                            ? null
+                            : () => Navigator.pop(context, (
+                                'snooze',
+                                Set<String>.of(selected),
+                              )),
+                        child: Text(tr('Sonra hatırlat')),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    DateTime? at;
+    if (action.$1 == 'snooze') {
+      at = await pickLaterTime(context, title: tr('Ne zaman hatırlatılsın?'));
+      if (at == null || !mounted) return;
+    }
+    var failed = false;
+    for (final key in action.$2) {
+      try {
+        if (at == null) {
+          await widget.bridge.dismissWaiting(key);
+        } else {
+          await widget.bridge.snooze(key, at);
+        }
+      } catch (_) {
+        failed = true;
+      }
+    }
+    await _load();
+    if (failed && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Bazı işlemler tamamlanamadı.'))),
+      );
+    }
+  }
+
   Future<void> _openByKey(String key) async {
     final loaded = await loadConversation(widget.bridge, key);
     if (loaded == null || !mounted) return;
@@ -322,6 +446,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     final unreadTotal = _conversations.fold<int>(0, (n, c) => n + c.unread);
     final scope = AppScope.maybeOf(context);
     final bottom = scope?.prefs.bottomBar ?? false;
+    final waitingBottom = scope?.prefs.waitingBottom ?? false;
     final showPromo =
         !_unifiedEnabled && !(scope?.prefs.unifiedPromoDismissed ?? false);
     return Scaffold(
@@ -348,6 +473,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 child: _buildInbox(context, showPromo, scope),
               ),
             ),
+            if (waitingBottom && _unfiltered && _waiting.isNotEmpty)
+              _waitingStrip(),
             if (bottom) _toolbar(unreadTotal),
           ],
         ),
@@ -433,14 +560,10 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         if (_focus case final focus? when focus.active)
           SliverToBoxAdapter(child: _focusBanner(focus)),
         if (_unfiltered && promo != null) SliverToBoxAdapter(child: promo),
-        if (_unfiltered && _waiting.isNotEmpty)
-          SliverToBoxAdapter(
-            child: WaitingStrip(
-              people: _waiting,
-              onOpen: (p) => _openByKey(p.key),
-              onLongPress: _waitingActions,
-            ),
-          ),
+        if (_unfiltered &&
+            _waiting.isNotEmpty &&
+            !(scope?.prefs.waitingBottom ?? false))
+          SliverToBoxAdapter(child: _waitingStrip()),
         if (_unfiltered && tip != null && scope != null)
           SliverToBoxAdapter(
             child: TipCard(
@@ -579,7 +702,16 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 scrollDirection: Axis.horizontal,
                 children: [
                   _filterTab(tr('Tümü'), null),
-                  for (final name in names) _filterTab(name, name),
+                  for (final name in names)
+                    _filterTab(
+                      name,
+                      name,
+                      package: _conversations
+                          .firstWhere(
+                            (c) => MessagingApp.of(c.packageName).name == name,
+                          )
+                          .packageName,
+                    ),
                   if (widget.web case final web?)
                     IconButton(
                       icon: const Icon(Icons.add_rounded, size: 21),
@@ -623,7 +755,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _filterTab(String label, String? value) {
+  Widget _filterTab(String label, String? value, {String? package}) {
     final theme = Theme.of(context);
     final selected = _appFilter == value;
     return Builder(
@@ -631,6 +763,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       builder: (tabContext) => Semantics(
         selected: selected,
         button: true,
+        label: label,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
@@ -652,19 +785,28 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall!.copyWith(
-                        color: selected
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
+                    child: package == null
+                        ? Text(
+                            label,
+                            style: theme.textTheme.titleSmall!.copyWith(
+                              color: selected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          )
+                        : Tooltip(
+                            message: label,
+                            child: AppIcon(
+                              packageName: package,
+                              size: 22,
+                              color: selected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                   ),
                   if (selected)
                     PositionedDirectional(

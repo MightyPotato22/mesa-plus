@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mesaj_merkezi/core/app_scope.dart';
+import 'package:mesaj_merkezi/core/lock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesaj_merkezi/core/bridge.dart';
 import 'package:mesaj_merkezi/core/format.dart';
@@ -23,6 +26,7 @@ final _ali = Conversation(
 );
 
 class _FakeBridge implements CoreBridge {
+  List<Conversation> inbox = [_ali];
   final dismissed = <String>[];
   final starredIds = <String, bool>{};
   final scheduledTexts = <(String, DateTime)>[];
@@ -50,7 +54,7 @@ class _FakeBridge implements CoreBridge {
       const ListenerStatus(enabled: true, connected: true);
   @override
   Future<List<Conversation>> conversations({bool archived = false}) async =>
-      archived ? const [] : [_ali];
+      archived ? const [] : inbox;
   @override
   Future<int> archivedCount() async => 0;
   @override
@@ -63,7 +67,14 @@ class _FakeBridge implements CoreBridge {
   @override
   Future<void> dismissWaiting(String key) async {
     dismissed.add(key);
-    waitingList = const [];
+    waitingList = waitingList.where((p) => p.key != key).toList();
+  }
+
+  final snoozedKeys = <String>[];
+  @override
+  Future<void> snooze(String key, DateTime until) async {
+    snoozedKeys.add(key);
+    waitingList = waitingList.where((p) => p.key != key).toList();
   }
 
   @override
@@ -184,6 +195,115 @@ void main() {
     await tester.pumpAndSettle();
     expect(bridge.dismissed, ['com.whatsapp|Ali']);
     expect(find.textContaining('Yanıt bekliyor'), findsNothing);
+  });
+
+  testWidgets('awaiting replies moves above the bottom toolbar', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'waiting_bar_bottom': true,
+      'inbox_bar_bottom': true,
+      'tip_index': 99,
+    });
+    final prefs = await LocalPrefs.load();
+    final bridge = _FakeBridge();
+    await tester.pumpWidget(
+      AppScope(
+        prefs: prefs,
+        authenticator: DeviceAuthenticator(),
+        child: MaterialApp(home: InboxScreen(bridge: bridge)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.text('Yanıt bekliyor · 1')).dy,
+      greaterThan(tester.getCenter(find.text('Ali Veli')).dy),
+    );
+    expect(
+      tester.getCenter(find.byTooltip('Tüm mesajlarda ara')).dy,
+      greaterThan(tester.getCenter(find.text('Yanıt bekliyor · 1')).dy),
+    );
+  });
+
+  testWidgets('bulk select, cancel and dismiss only selected people', (
+    tester,
+  ) async {
+    final bridge = _FakeBridge();
+    bridge.inbox.add(
+      Conversation(
+        key: 'second',
+        packageName: 'com.whatsapp',
+        title: 'Bea',
+        isGroup: false,
+        lastText: 'hi',
+        lastTime: _now,
+        unread: 0,
+        canReply: true,
+      ),
+    );
+    bridge.waitingList = [
+      bridge.waitingList.first,
+      WaitingPerson(
+        key: 'second',
+        title: 'Bea',
+        packageName: 'com.whatsapp',
+        lastTime: _now,
+        lastText: 'hi',
+      ),
+    ];
+    await tester.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('manage-waiting')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Ali Veli'));
+    await tester.pumpAndSettle();
+    expect(bridge.dismissed, isEmpty);
+    await tester.tap(find.text('Seçilenleri kaldır'));
+    await tester.pumpAndSettle();
+    expect(bridge.dismissed, ['com.whatsapp|Ali']);
+    expect(find.text('Yanıt bekliyor · 1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('manage-waiting')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tümünü kaldır'));
+    await tester.pumpAndSettle();
+    expect(bridge.dismissed, ['com.whatsapp|Ali', 'second']);
+  });
+
+  testWidgets('bulk reminder uses a single selected time', (tester) async {
+    final bridge = _FakeBridge();
+    bridge.inbox.add(
+      Conversation(
+        key: 'second',
+        packageName: 'com.whatsapp',
+        title: 'Bea',
+        isGroup: false,
+        lastText: 'hi',
+        lastTime: _now,
+        unread: 0,
+        canReply: true,
+      ),
+    );
+    bridge.waitingList = [
+      bridge.waitingList.first,
+      WaitingPerson(
+        key: 'second',
+        title: 'Bea',
+        packageName: 'com.whatsapp',
+        lastTime: _now,
+        lastText: 'hi',
+      ),
+    ];
+    await tester.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('manage-waiting')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tümünü seç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sonra hatırlat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 saat sonra'));
+    await tester.pumpAndSettle();
+    expect(bridge.snoozedKeys, ['com.whatsapp|Ali', 'second']);
   });
 
   testWidgets('mesaja basılı tutunca kaydedilir; silinen mesaj etiketlenir', (
