@@ -303,9 +303,9 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
       child: Row(
         children: [
           Icon(
-            Icons.shield_rounded,
+            Icons.shield_outlined,
             size: 40,
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -324,7 +324,10 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
   Widget _warning(BuildContext context, String text) {
     final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(Icons.info_outline_rounded, color: theme.colorScheme.error),
+      leading: Icon(
+        Icons.info_outline_rounded,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
       title: Text(text, style: theme.textTheme.bodyMedium),
     );
   }
@@ -347,7 +350,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
       children: [
         SwitchListTile(
           secondary: Icon(
-            dns.running ? Icons.lock_rounded : Icons.lock_open_rounded,
+            dns.running ? Icons.lock_outlined : Icons.lock_open_rounded,
           ),
           title: Text(tr('Bütün telefonda şifreli DNS')),
           subtitle: Text(
@@ -482,7 +485,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
           ListTile(
             leading: Icon(
               tunnel.id == vpn.activeId
-                  ? Icons.vpn_lock_rounded
+                  ? Icons.vpn_lock_outlined
                   : Icons.vpn_key_outlined,
               color: tunnel.id == vpn.activeId
                   ? Theme.of(context).colorScheme.primary
@@ -605,7 +608,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
           )
         else if (proxies == null)
           ListTile(
-            leading: const Icon(Icons.send_rounded),
+            leading: const Icon(Icons.send_outlined),
             title: Text(
               tr('Proxy eklemek için önce Telegram bağlantısını başlatın.'),
             ),
@@ -632,7 +635,7 @@ class _SecureConnectionScreenState extends State<SecureConnectionScreen> {
           for (final proxy in proxies)
             ListTile(
               leading: Icon(
-                proxy.enabled ? Icons.vpn_lock_rounded : Icons.dns_outlined,
+                proxy.enabled ? Icons.vpn_lock_outlined : Icons.dns_outlined,
               ),
               title: Text('${proxy.server}:${proxy.port}'),
               subtitle: Text(

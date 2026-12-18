@@ -141,7 +141,7 @@ class _LockScreen extends StatelessWidget {
               Icon(
                 Icons.lock_outline,
                 size: 64,
-                color: theme.colorScheme.primary,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               const SizedBox(height: 16),
               Text(tr('OneChat kilitli'), style: theme.textTheme.titleLarge),

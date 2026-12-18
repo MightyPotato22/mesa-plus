@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../core/bridge.dart';
 import '../core/presence.dart';
 import '../core/web_services.dart';
-import '../ui/avatars.dart';
 import 'inbox_screen.dart';
 
 /// Alt ekranlar gerektiğinde açılır. Filtre ve kaydırma gelen kutusunda kalır.
@@ -48,10 +47,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadWebUnread() async {
     final services = await widget.web.services();
     if (!mounted) return;
-    // Sohbetler'deki web sohbetlerinin rozetleri de güncel simgeyi göstersin.
-    for (final s in services) {
-      AppIcons.refreshIfChanged(s.packageName, s.iconVersion);
-    }
     final total = services
         .where((s) => s.unread > 0)
         .fold<int>(0, (sum, s) => sum + s.unread);

@@ -56,6 +56,66 @@ WaitingPerson waiting(Conversation c) => WaitingPerson(
 );
 
 void main() {
+  test('only a sent SMS with a complete status gets a delivery receipt', () {
+    final phone = LinkedPhone(app('wa'), link, [
+      sms,
+      {...sms, 'status': null},
+      {...sms, 'status': 0},
+      {...sms, 'source': 'MMS', 'status': 0},
+      {...sms, 'type': 1, 'status': 0},
+      {...sms, 'type': 5, 'status': 0},
+      {...sms, 'type': 6},
+    ]);
+    expect(phone.messages.map((m) => m.delivered), [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(phone.messages.where((m) => m.read), isEmpty);
+    expect(phone.messages[5].failed, isTrue);
+    expect(phone.messages[6].pending, isTrue);
+  });
+
+  test(
+    'a named SMS notification echo is hidden only for a unique matching sender',
+    () {
+      final device = DeviceInbox({
+        'names': {number: 'Alex'},
+        'texts': [
+          {...sms, 'type': 1},
+        ],
+      });
+      final apps = [
+        app('sms', package: 'com.google.android.apps.messaging'),
+        app('wa'),
+      ];
+      expect(device.project(apps).map((c) => c.key), [
+        'device|sms|$number',
+        'wa',
+      ]);
+    },
+  );
+
+  test(
+    'the merge picker excludes calls, group MMS, senders and existing links',
+    () {
+      final device = DeviceInbox({
+        'links': {'ig': link},
+        'calls': [call],
+        'texts': [
+          sms,
+          {...sms, 'match': 'group', 'number': null, 'source': 'MMS'},
+          {...sms, 'match': 'Bank', 'number': null},
+        ],
+      });
+      expect(device.mergeableTexts, isEmpty);
+    },
+  );
+
   test(
     'A linked number uses the saved contact name even when an app only has a handle',
     () {

@@ -6,40 +6,20 @@ import 'web_services.dart';
 /// Desteklenen uygulamaların görünen adı ve rengi. Hangi paketlerin
 /// dinlendiği android/.../SupportedApps.kt'de; ikisi birlikte güncellenmeli.
 class MessagingApp {
-  const MessagingApp(this.name, this.color, {this.iconId, this.glyph});
+  const MessagingApp(this.name, this.color, {this.iconId});
 
   final String name;
   final Color color;
 
-  /// Uygulamayla gelen simge (`assets/web_icons/<iconId>.png`): uygulama
-  /// telefonda kurulu değilse baş harf yerine gösterilir.
+  /// Yerel ve web sürümleri aynı servis simgesini kullanır.
   final String? iconId;
 
-  /// Gömülü simgesi yoksa uygulama renginde gösterilen işaret.
-  final IconData? glyph;
-
   static const _known = <String, MessagingApp>{
-    'com.whatsapp': MessagingApp(
-      'WhatsApp',
-      Color(0xFF25D366),
-      glyph: Icons.phone_in_talk_rounded,
-    ),
+    'com.whatsapp': MessagingApp('WhatsApp', Color(0xFF25D366)),
     'com.whatsapp.w4b': MessagingApp('WhatsApp Business', Color(0xFF128C7E)),
-    'org.telegram.messenger': MessagingApp(
-      'Telegram',
-      Color(0xFF229ED9),
-      glyph: Icons.telegram,
-    ),
-    'org.telegram.messenger.web': MessagingApp(
-      'Telegram',
-      Color(0xFF229ED9),
-      glyph: Icons.telegram,
-    ),
-    'org.thunderdog.challegram': MessagingApp(
-      'Telegram X',
-      Color(0xFF229ED9),
-      glyph: Icons.telegram,
-    ),
+    'org.telegram.messenger': MessagingApp('Telegram', Color(0xFF229ED9)),
+    'org.telegram.messenger.web': MessagingApp('Telegram', Color(0xFF229ED9)),
+    'org.thunderdog.challegram': MessagingApp('Telegram X', Color(0xFF229ED9)),
     'com.instagram.android': MessagingApp(
       'Instagram',
       Color(0xFFE1306C),
@@ -96,33 +76,17 @@ class MessagingApp {
       iconId: 'tiktok',
     ),
     'com.kakao.talk': MessagingApp('KakaoTalk', Color(0xFFFEE500)),
-    'com.google.android.apps.messaging': MessagingApp(
-      'SMS',
-      Color(0xFF1A73E8),
-      glyph: Icons.sms_rounded,
-    ),
-    'com.samsung.android.messaging': MessagingApp(
-      'SMS',
-      Color(0xFF1A73E8),
-      glyph: Icons.sms_rounded,
-    ),
+    'com.google.android.apps.messaging': MessagingApp('SMS', Color(0xFF1A73E8)),
+    'com.samsung.android.messaging': MessagingApp('SMS', Color(0xFF1A73E8)),
   };
 
   static MessagingApp of(String packageName) {
     // Device previews are not installable notification rule targets.
     if (packageName == 'onechat.sms') {
-      return const MessagingApp(
-        'SMS',
-        Color(0xFF3885EA),
-        glyph: Icons.sms_rounded,
-      );
+      return const MessagingApp('SMS', Color(0xFF3885EA));
     }
     if (packageName == 'onechat.calls') {
-      return MessagingApp(
-        tr('Aramalar'),
-        const Color(0xFF17A272),
-        glyph: Icons.call_rounded,
-      );
+      return MessagingApp(tr('Aramalar'), const Color(0xFF17A272));
     }
     if (packageName.startsWith(webPackagePrefix)) return _web(packageName);
     return _known[packageName] ??
@@ -139,7 +103,7 @@ class MessagingApp {
       return MessagingApp(
         service.name,
         service.color,
-        iconId: service.catalogId == 'olxro' ? null : service.catalogId,
+        iconId: service.catalogId,
       );
     }
     final id = packageName.substring(webPackagePrefix.length);
@@ -148,16 +112,8 @@ class MessagingApp {
         : id.split('-').first;
     final fallback = webCatalogFallback[catalogId];
     return fallback == null
-        ? const MessagingApp(
-            'Web',
-            Colors.blueGrey,
-            glyph: Icons.language_rounded,
-          )
-        : MessagingApp(
-            fallback.$1,
-            fallback.$2,
-            iconId: catalogId == 'olxro' ? null : catalogId,
-          );
+        ? const MessagingApp('Web', Colors.blueGrey)
+        : MessagingApp(fallback.$1, fallback.$2, iconId: catalogId);
   }
 
   /// [packagesByName] ve eklenmiş web servisleri ("Discord" → web:discord).

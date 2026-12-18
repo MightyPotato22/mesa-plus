@@ -509,8 +509,8 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Icon(
-            Icons.bedtime_rounded,
-            color: theme.colorScheme.onSecondaryContainer,
+            Icons.bedtime_outlined,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           title: Text(tr('Odak modu açık')),
           subtitle: Text(
@@ -597,16 +597,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
             ),
             PopupMenuButton<_ChatType>(
               tooltip: tr('Sohbet türü'),
-              icon: Icon(
-                switch (_type) {
-                  _ChatType.all => Icons.filter_list_rounded,
-                  _ChatType.groups => Icons.groups_rounded,
-                  _ChatType.direct => Icons.person_outline_rounded,
-                },
-                color: _type == _ChatType.all
-                    ? null
-                    : theme.colorScheme.primary,
-              ),
+              icon: Icon(switch (_type) {
+                _ChatType.all => Icons.filter_list_rounded,
+                _ChatType.groups => Icons.groups_outlined,
+                _ChatType.direct => Icons.person_outline_rounded,
+              }, color: theme.colorScheme.onSurfaceVariant),
               onSelected: (type) => setState(() => _type = type),
               itemBuilder: (_) => [
                 for (final type in _ChatType.values)
@@ -813,7 +808,17 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _entryActions(InboxEntry item) async {
     final apps = _appMembers(item);
-    if (apps.isEmpty) return _openEntry(item);
+    if (apps.isEmpty) {
+      final sms = item.members
+          .where((c) => c.packageName == smsPackage)
+          .firstOrNull;
+      if (sms == null || _device.rows[sms.key]?['number'] == null) {
+        return _openEntry(item);
+      }
+      final merged = await showMergeChats(context, widget.bridge, anchor: sms);
+      if (mounted && merged != null) await _load();
+      return;
+    }
     final entry = groupByPerson(apps).single;
     final changed = entry.isPerson
         ? await showPersonActions(context, widget.bridge, entry)
@@ -946,7 +951,7 @@ class _EmptyInbox extends StatelessWidget {
           Icon(
             Icons.mark_chat_unread_outlined,
             size: 72,
-            color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 16),
           Text(tr('Henüz mesaj yok'), style: theme.textTheme.titleLarge),
@@ -991,7 +996,7 @@ class _UnifiedPromo extends StatelessWidget {
               Row(
                 children: [
                   const Icon(
-                    Icons.notifications_active_rounded,
+                    Icons.notifications_active_outlined,
                     color: Colors.white,
                   ),
                   const SizedBox(width: 10),
@@ -1171,7 +1176,7 @@ class PersonSuggestionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.people_alt_rounded, color: scheme.primary),
+                Icon(Icons.people_alt_outlined, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

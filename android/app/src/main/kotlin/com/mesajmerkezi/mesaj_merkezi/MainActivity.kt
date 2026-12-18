@@ -560,7 +560,7 @@ open class MainActivity : FlutterFragmentActivity() {
             // Kaynak uygulamada hazır açılıp orada gönderilen mesaj buraya da yazılır.
             "recordSentViaApp" -> background(result) {
                 val key = call.argument<String>("key")!!
-                store.recordOutgoing(key, call.argument<String>("text")!!).also { Hub.notifyChanged(key) }
+                store.recordOutgoing(key, call.argument<String>("text")!!, handoff = true).also { Hub.notifyChanged(key) }
             }
             "deleteMessage" -> background(result) {
                 val key = call.argument<String>("key")!!

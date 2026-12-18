@@ -148,7 +148,7 @@ class _Hero extends StatelessWidget {
                 text: tr('{outgoing} giden', {'outgoing': stats.outgoing}),
               ),
               _HeroFact(
-                icon: Icons.people_alt_rounded,
+                icon: Icons.people_alt_outlined,
                 text: tr('{people} kişi', {'people': stats.people}),
               ),
             ],
@@ -396,7 +396,7 @@ class _Facts extends StatelessWidget {
         ),
       if (stats.deleted > 0)
         (
-          Icons.restore_from_trash_rounded,
+          Icons.restore_from_trash_outlined,
           tr('Gönderenin silip sende kalan {deleted} mesaj', {
             'deleted': stats.deleted,
           }),
@@ -410,7 +410,10 @@ class _Facts extends StatelessWidget {
           for (final (icon, text) in facts)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+              leading: Icon(
+                icon,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               title: Text(text),
             ),
         ],

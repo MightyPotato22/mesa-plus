@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/apps.dart';
+import '../core/device_inbox.dart';
 import '../core/bridge.dart';
 import '../core/models.dart';
 import '../core/people.dart';
@@ -43,6 +44,36 @@ class _MergeChatsState extends State<MergeChatsScreen> {
   final search = TextEditingController();
   final selected = <InboxEntry>{};
   InboxEntry? locked;
+  late DeviceInbox device;
+  late Map<String, DeviceRow> sms;
+
+  String subtitle(Conversation c) {
+    final app = MessagingApp.of(c.packageName).name;
+    final row = sms[c.key] ?? device.links[c.key];
+    if (row == null) return app;
+    return [app, if (!isDevice(c)) 'SMS', '${row["number"]}'].join(' · ');
+  }
+
+  // Never create a person with competing phone routes. A linked group can
+  // still gain more app chats, or be unlinked first from Phone & SMS.
+  bool compatible(InboxEntry entry) {
+    if (selected.contains(entry)) return true;
+    final members = [...selected, entry].expand((e) => e.members);
+    final targets = {
+      for (final c in members)
+        if ((sms[c.key] ?? device.links[c.key])?['match'] case final String n)
+          n,
+    };
+    if (targets.isEmpty) return true;
+    return targets.length == 1 &&
+        !members.any(
+          (c) =>
+              c.packageName == device.owner ||
+              c.packageName == 'com.google.android.apps.messaging' ||
+              c.packageName == 'com.samsung.android.messaging',
+        );
+  }
+
   List<InboxEntry>? entries;
   bool failed = false, saving = false;
 
@@ -61,10 +92,16 @@ class _MergeChatsState extends State<MergeChatsScreen> {
   Future<void> load() async {
     try {
       final all = await widget.bridge.conversations();
+      device = await DeviceInbox.load(widget.bridge, all);
+      sms = device.mergeableTexts;
       if (!mounted) return;
       final items = groupByPerson(
         all.where((c) => !c.isGroup && !c.archived).toList(),
       );
+      for (final item in sms.entries) {
+        items.add(InboxEntry.single(device.smsThread(item.key, item.value)));
+      }
+      items.sort((a, b) => b.latest.lastTime.compareTo(a.latest.lastTime));
       InboxEntry? find(Conversation? c) => c == null
           ? null
           : items
@@ -89,7 +126,7 @@ class _MergeChatsState extends State<MergeChatsScreen> {
         entries = items;
         locked = origin;
         if (origin != null) selected.add(origin);
-        if (hint != null) selected.add(hint);
+        if (hint != null && compatible(hint)) selected.add(hint);
       });
     } catch (_) {
       if (mounted) setState(() => failed = true);
@@ -102,7 +139,8 @@ class _MergeChatsState extends State<MergeChatsScreen> {
         (c) => [
           c.title,
           c.personName ?? '',
-          MessagingApp.of(c.packageName).name,
+          subtitle(c),
+          if (sms[c.key]?['match'] case final String n) n,
         ].any((v) => nameKey(v).contains(query)),
       );
 
@@ -110,20 +148,62 @@ class _MergeChatsState extends State<MergeChatsScreen> {
     if (saving || selected.length < 2) return;
     FocusScope.of(context).unfocus();
     final members = selected.expand((e) => e.members).toList();
+    final apps = members.where((c) => !isDevice(c)).toList();
+    if (apps.isEmpty) return;
+    final thread = members.where(isDevice).firstOrNull;
+    final row = sms[thread?.key];
+    final savedName = device.names[row?['number']] as String?;
     final initial =
         members.map((m) => m.personName).whereType<String>().firstOrNull ??
-        personNameFor(members.first, selected.elementAt(1).latest);
+        savedName ??
+        (row == null
+            ? personNameFor(members.first, selected.elementAt(1).latest)
+            : apps.first.title);
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _ReviewMerge(initial: initial, members: members),
+      builder: (_) => _ReviewMerge(
+        initial: initial,
+        members: members,
+        subtitle: subtitle,
+        rename: apps.length > 1,
+      ),
     );
     if (!mounted || name == null) return;
     setState(() => saving = true);
+    String? token;
     try {
-      await widget.bridge.mergePeople([
-        for (final c in members) c.key,
-      ], name: name);
+      if (row != null) {
+        // Recheck each app before linking. Never overwrite an existing
+        // contact, even if its number disappeared while the picker was open.
+        for (final app in apps) {
+          if (await widget.bridge.phone('linked', {'key': app.key}) != null) {
+            throw StateError('Phone route changed');
+          }
+        }
+        token =
+            await widget.bridge.phone('linkSms', {
+                  'key': apps.first.key,
+                  'match': row['match'],
+                  'number': row['number'],
+                })
+                as String;
+      }
+      if (apps.length > 1) {
+        await widget.bridge.mergePeople([
+          for (final c in apps) c.key,
+        ], name: name);
+      }
     } catch (_) {
+      if (token != null) {
+        try {
+          await widget.bridge.phone('unlink', {
+            'key': apps.first.key,
+            'smsToken': token,
+          });
+        } catch (_) {
+          // A newer link may have replaced this one. Never remove that link.
+        }
+      }
       if (!mounted) return;
       setState(() {
         saving = false;
@@ -132,8 +212,8 @@ class _MergeChatsState extends State<MergeChatsScreen> {
       return;
     }
     if (!mounted) return;
-    members.sort((a, b) => b.lastTime.compareTo(a.lastTime));
-    Navigator.of(context).pop<ChatMerge>((name: name, members: members));
+    apps.sort((a, b) => b.lastTime.compareTo(a.lastTime));
+    Navigator.of(context).pop<ChatMerge>((name: name, members: apps));
   }
 
   @override
@@ -218,6 +298,7 @@ class _MergeChatsState extends State<MergeChatsScreen> {
                                 final c = e.summary;
                                 final checked = selected.contains(e);
                                 final fixed = e == locked;
+                                final enabled = compatible(e);
                                 return ListTile(
                                   key: ValueKey('merge-${e.latest.key}'),
                                   leading: ConversationAvatar(
@@ -233,10 +314,9 @@ class _MergeChatsState extends State<MergeChatsScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   subtitle: Text(
-                                    e.packages
-                                        .map((p) => MessagingApp.of(p).name)
-                                        .join(' · '),
+                                    e.members.map(subtitle).toSet().join(' · '),
                                   ),
+                                  enabled: enabled,
                                   selected: checked,
                                   trailing: fixed
                                       ? const Icon(
@@ -245,13 +325,13 @@ class _MergeChatsState extends State<MergeChatsScreen> {
                                         )
                                       : Icon(
                                           checked
-                                              ? Icons.check_circle_rounded
+                                              ? Icons.check_circle_outlined
                                               : Icons.circle_outlined,
                                           color: checked
-                                              ? theme.colorScheme.primary
+                                              ? theme.colorScheme.onSurface
                                               : theme.colorScheme.outline,
                                         ),
-                                  onTap: fixed || saving
+                                  onTap: fixed || saving || !enabled
                                       ? null
                                       : () => setState(() {
                                           if (!selected.remove(e)) {
@@ -291,7 +371,14 @@ class _MergeChatsState extends State<MergeChatsScreen> {
 }
 
 class _ReviewMerge extends StatefulWidget {
-  const _ReviewMerge({required this.initial, required this.members});
+  const _ReviewMerge({
+    required this.initial,
+    required this.members,
+    required this.subtitle,
+    required this.rename,
+  });
+  final bool rename;
+  final String Function(Conversation) subtitle;
   final String initial;
   final List<Conversation> members;
   @override
@@ -307,18 +394,19 @@ class _ReviewMergeState extends State<_ReviewMerge> {
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextFormField(
-          initialValue: name,
-          decoration: InputDecoration(labelText: tr('Kişinin adı')),
-          onChanged: (v) => setState(() => name = v.trim()),
-        ),
+        if (widget.rename)
+          TextFormField(
+            initialValue: name,
+            decoration: InputDecoration(labelText: tr('Kişinin adı')),
+            onChanged: (v) => setState(() => name = v.trim()),
+          ),
         const SizedBox(height: 12),
         for (final m in widget.members)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: AppIcon(packageName: m.packageName, size: 24),
             title: Text(m.title),
-            subtitle: Text(MessagingApp.of(m.packageName).name),
+            subtitle: Text(widget.subtitle(m)),
           ),
       ],
     ),

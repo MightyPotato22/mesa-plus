@@ -6,6 +6,7 @@ import 'package:mesaj_merkezi/core/models.dart';
 import 'package:mesaj_merkezi/core/people.dart';
 import 'package:mesaj_merkezi/core/settings.dart';
 import 'package:mesaj_merkezi/screens/chat_screen.dart';
+import 'package:mesaj_merkezi/screens/merge_chats_screen.dart';
 import 'package:mesaj_merkezi/screens/inbox_screen.dart';
 import 'package:mesaj_merkezi/ui/theme.dart';
 
@@ -110,6 +111,9 @@ class _FakeBridge implements CoreBridge {
   Future<List<ScheduledMessage>> scheduledMessages({String? key}) async =>
       const [];
   @override
+  Future<void> scheduleMessage(String key, String text, DateTime at) async =>
+      calls.add('schedule:$key:$text');
+  @override
   Future<void> markRead(String key) async => calls.add('read:$key');
   @override
   Future<void> setActiveConversation(String? key) async =>
@@ -131,6 +135,19 @@ class _FakeBridge implements CoreBridge {
 }
 
 void main() {
+  final send = find.byKey(const ValueKey('composer-send'));
+  final service = find.byKey(const ValueKey('composer-service'));
+  Future<void> pick(WidgetTester t, String key, {bool hold = false}) async {
+    if (hold) {
+      await t.longPress(send);
+    } else {
+      await t.tap(service);
+    }
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(ValueKey('route-$key')));
+    await t.pumpAndSettle();
+  }
+
   group('kişiye göre toplama', () {
     test('aynı kişinin sohbetleri tek satır, sıra korunur', () {
       final entries = groupByPerson([_igYagiz, _waAyse, _waYagiz]);
@@ -260,6 +277,71 @@ void main() {
       },
     );
 
+    testWidgets(
+      'review SMS with WhatsApp and Messenger, no synthetic store keys',
+      (t) async {
+        final bridge = _SmsMergeBridge()..inbox = [fb, wa];
+        await t.pumpWidget(
+          MaterialApp(
+            home: MergeChatsScreen(bridge: bridge, anchor: wa),
+          ),
+        );
+        await t.pumpAndSettle();
+        await tap(t, find.byKey(const ValueKey('merge-fb')));
+        await t.enterText(find.byType(TextField), '5550143');
+        await t.pumpAndSettle();
+        await tap(t, find.text('SMS · +12025550143'));
+        await tap(t, find.byTooltip('Temizle'));
+        await tap(t, find.text('SMS · +12025550144'));
+        await tap(t, find.text('Devam (3)'));
+        expect(bridge.calls, isEmpty);
+        expect(find.text('SMS · +12025550143'), findsAtLeastNWidgets(1));
+        await tap(t, find.text('Birleştir'));
+        expect(bridge.calls, [
+          'link:wa:+12025550143',
+          'merge:wa+fb:Alex Stone',
+        ]);
+      },
+    );
+
+    testWidgets(
+      'SMS with one app links after confirmation without a database merge',
+      (t) async {
+        final bridge = _SmsMergeBridge()..inbox = [wa];
+        await t.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
+        await t.pumpAndSettle();
+        await t.longPress(find.text('Meet here'));
+        await t.pumpAndSettle();
+        await tap(t, find.byKey(const ValueKey('merge-wa')));
+        await tap(t, find.text('Devam (2)'));
+        await tap(t, find.text('Vazgeç'));
+        expect(bridge.calls, isEmpty);
+        await tap(t, find.text('Devam (2)'));
+        await tap(t, find.text('Birleştir'));
+        expect(bridge.calls, ['link:wa:+12025550143']);
+      },
+    );
+
+    testWidgets(
+      'failed membership check rolls back the newly made SMS link only',
+      (t) async {
+        final bridge = _SmsMergeBridge()
+          ..inbox = [fb, wa]
+          ..reject = true;
+        await t.pumpWidget(
+          MaterialApp(
+            home: MergeChatsScreen(bridge: bridge, anchor: wa),
+          ),
+        );
+        await t.pumpAndSettle();
+        await tap(t, find.byKey(const ValueKey('merge-fb')));
+        await tap(t, find.text('SMS · +12025550143'));
+        await tap(t, find.text('Devam (3)'));
+        await tap(t, find.text('Birleştir'));
+        expect(bridge.calls, ['link:wa:+12025550143', 'undo:wa:token']);
+      },
+    );
+
     testWidgets('in-chat merge keeps the original draft and reply target', (
       t,
     ) async {
@@ -292,7 +374,7 @@ void main() {
       await tap(t, find.byKey(const ValueKey('merge-ig')));
       await tap(t, find.text('Devam (3)'));
       await tap(t, find.text('Birleştir'));
-      expect(find.text('Yanıt: WhatsApp'), findsOneWidget);
+      expect(find.byTooltip('Yanıt: WhatsApp'), findsOneWidget);
       expect(find.text('My draft'), findsOneWidget);
       for (final c in bridge.inbox) {
         expect(find.text('From ${c.key}'), findsOneWidget);
@@ -310,8 +392,8 @@ void main() {
       updates.add(fb.key);
       await t.pumpAndSettle();
       expect(find.text('New from Messenger'), findsOneWidget);
-      expect(find.text('Yanıt: WhatsApp'), findsOneWidget);
-      await tap(t, find.byTooltip('Gönder (basılı tutun: zamanla)'));
+      expect(find.byTooltip('Yanıt: WhatsApp'), findsOneWidget);
+      await tap(t, send);
       expect(bridge.calls.where((c) => c.startsWith('reply:')), [
         'reply:wa:My draft',
       ]);
@@ -326,7 +408,7 @@ void main() {
       expect(bridge.calls, contains('activeAll:2'));
       await t.enterText(find.byType(TextField), 'hello');
       await t.pumpAndSettle();
-      await tap(t, find.byTooltip('Gönder (basılı tutun: zamanla)'));
+      await tap(t, send);
       expect(bridge.calls, contains('viaApp:${_igYagiz.key}:hello'));
     });
 
@@ -445,13 +527,11 @@ void main() {
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), 'Merhaba');
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Yanıt: WhatsApp · Yağız Arda'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('İş'));
-          await tester.pumpAndSettle();
-          expect(find.text('Yanıt: WhatsApp · İş'), findsOneWidget);
+          await pick(tester, work.key, hold: true);
+          expect(find.byTooltip('Yanıt: WhatsApp · İş'), findsOneWidget);
+          expect(find.textContaining('Yanıt:'), findsNothing);
           expect(find.text('Merhaba'), findsOneWidget);
-          await tester.tap(find.byTooltip('Gönder (basılı tutun: zamanla)'));
+          await tester.tap(send);
           await tester.pumpAndSettle();
           expect(bridge.calls.where((c) => c.startsWith('reply:')), [
             'reply:${work.key}:Merhaba',
@@ -477,7 +557,7 @@ void main() {
         );
         await t.pumpAndSettle();
         bool selected(String app) =>
-            t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, app)).selected;
+            find.byTooltip('Yanıt: $app').evaluate().isNotEmpty;
         expect(selected('Instagram'), isTrue);
         Future<void> activity(Conversation c, int minute) async {
           bridge.messagesByKey[c.key] = [
@@ -496,7 +576,7 @@ void main() {
 
         await activity(_waYagiz, 31);
         expect(selected('WhatsApp'), isTrue);
-        await t.tap(find.widgetWithText(ChoiceChip, 'Instagram'));
+        await pick(t, _igYagiz.key);
         await t.pumpAndSettle();
         await activity(_waYagiz, 31);
         expect(selected('Instagram'), isTrue);
@@ -524,13 +604,84 @@ void main() {
         expect(find.text('SMS/MMS'), findsOneWidget);
         expect(bridge.calls.where((v) => v.contains('device|')), isEmpty);
         await t.enterText(find.byType(TextField), 'SMS draft');
-        await t.tap(find.widgetWithText(ChoiceChip, 'WhatsApp'));
+        await pick(t, _waYagiz.key, hold: true);
         await t.pumpAndSettle();
         expect(find.text('SMS draft'), findsNothing);
-        await t.tap(find.widgetWithText(ChoiceChip, 'SMS'));
+        await pick(t, 'device|+12025550143');
         await t.pumpAndSettle();
         expect(find.text('SMS draft'), findsOneWidget);
         expect(bridge.calls.where((v) => v.startsWith('reply:')), isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Hold opens the chooser without sending and dismissing preserves the draft',
+      (t) async {
+        final bridge = await pumpPerson(t);
+        expect(find.textContaining('Yanıt:'), findsNothing);
+        expect(find.byType(ChoiceChip), findsNothing);
+        await t.enterText(find.byType(TextField), 'Keep this draft');
+        await t.pumpAndSettle();
+        expect(
+          (t.getCenter(send).dy - t.getCenter(service).dy).abs(),
+          lessThan(1),
+        );
+        await t.longPress(send);
+        await t.pumpAndSettle();
+        expect(find.text('Yanıt:'), findsOneWidget);
+        expect(find.text('Zamanla'), findsOneWidget);
+        expect(find.byKey(ValueKey('route-${_waYagiz.key}')), findsOneWidget);
+        await t.tapAt(const Offset(20, 25));
+        await t.pumpAndSettle();
+        expect(find.text('Keep this draft'), findsOneWidget);
+        expect(find.byTooltip('Yanıt: Instagram'), findsOneWidget);
+        expect(
+          bridge.calls.where(
+            (v) =>
+                v.startsWith('reply:') ||
+                v.startsWith('viaApp:') ||
+                v.startsWith('schedule:'),
+          ),
+          isEmpty,
+        );
+        await pick(t, _waYagiz.key, hold: true);
+        await t.longPress(send);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Zamanla'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('1 saat sonra'));
+        await t.pumpAndSettle();
+        expect(
+          bridge.calls,
+          contains('schedule:${_waYagiz.key}:Keep this draft'),
+        );
+      },
+    );
+
+    testWidgets(
+      'A source-only service still provides a way back to a writable chat',
+      (t) async {
+        final source = _c(
+          'local:archive',
+          'com.discord',
+          'Archive',
+          minute: 40,
+        );
+        final bridge = _FakeBridge();
+        await t.pumpWidget(
+          MaterialApp(
+            home: ChatScreen(
+              bridge: bridge,
+              conversation: source,
+              members: [source, _waYagiz],
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.byType(TextField), findsNothing);
+        await pick(t, _waYagiz.key);
+        expect(find.byType(TextField), findsOneWidget);
+        expect(find.byTooltip('Yanıt: WhatsApp'), findsOneWidget);
       },
     );
 
@@ -539,16 +690,16 @@ void main() {
       // Varsayılan: Instagram (yanıt yolu yok → uygulamada açılır).
       await tester.enterText(find.byType(TextField), 'Selam');
       await tester.pump();
-      await tester.tap(find.byTooltip('Gönder (basılı tutun: zamanla)'));
+      await tester.tap(send);
       await tester.pumpAndSettle();
       expect(bridge.calls, contains('viaApp:${_igYagiz.key}:Selam'));
 
       // WhatsApp seçilince doğrudan yanıt.
-      await tester.tap(find.widgetWithText(ChoiceChip, 'WhatsApp'));
+      await pick(tester, _waYagiz.key);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Naber');
       await tester.pump();
-      await tester.tap(find.byTooltip('Gönder (basılı tutun: zamanla)'));
+      await tester.tap(send);
       await tester.pumpAndSettle();
       expect(bridge.calls, contains('reply:${_waYagiz.key}:Naber'));
     });
@@ -578,4 +729,40 @@ class _LinkedBridge extends _FakeBridge {
         ],
         _ => null,
       };
+}
+
+class _SmsMergeBridge extends _FakeBridge {
+  bool reject = false;
+  @override
+  Future<int> mergePeople(List<String> keys, {String? name}) async {
+    if (reject) throw StateError('changed');
+    return super.mergePeople(keys, name: name);
+  }
+
+  @override
+  Future<Object?> phone(String method, [Map<String, Object?>? args]) async {
+    switch (method) {
+      case 'deviceInbox':
+        return {
+          'names': {'+12025550143': 'Alex Stone'},
+          'texts': [
+            for (final n in ['+12025550143', '+12025550144'])
+              {
+                'number': n,
+                'match': n,
+                'type': 1,
+                'source': 'SMS',
+                'body': n.endsWith('43') ? 'Meet here' : 'Other',
+                'time': DateTime(2026, 10, 11, 13).millisecondsSinceEpoch,
+              },
+          ],
+        };
+      case 'linkSms':
+        calls.add('link:${args!["key"]}:${args["number"]}');
+        return 'token';
+      case 'unlink':
+        calls.add('undo:${args!["key"]}:${args["smsToken"]}');
+    }
+    return null;
+  }
 }

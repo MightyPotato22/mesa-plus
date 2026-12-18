@@ -155,8 +155,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
             children: [
               ListTile(
                 leading: Icon(
-                  hasKey ? Icons.key_rounded : Icons.key_off_rounded,
-                  color: hasKey ? scheme.primary : null,
+                  hasKey ? Icons.key_outlined : Icons.key_off_outlined,
+                  color: hasKey ? scheme.onSurfaceVariant : null,
                 ),
                 title: Text(
                   hasKey ? tr('Anahtar kayıtlı') : tr('Anahtar girilmedi'),
@@ -186,7 +186,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ListTile(
                   leading: Icon(
                     Icons.delete_outline_rounded,
-                    color: scheme.error,
+                    color: scheme.onSurfaceVariant,
                   ),
                   title: Text(tr('Anahtarı sil')),
                   onTap: _removeKey,
@@ -214,7 +214,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   title: Text(name),
                   subtitle: Text(_modelNote(id)),
                   trailing: id == selected
-                      ? Icon(Icons.check_circle_rounded, color: scheme.primary)
+                      ? Icon(
+                          Icons.check_circle_outlined,
+                          color: scheme.onSurfaceVariant,
+                        )
                       : const Icon(Icons.circle_outlined),
                   selected: id == selected,
                   onTap: () => _setModel(id),

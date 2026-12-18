@@ -100,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('media-a')), findsNothing);
     expect(find.byKey(const ValueKey('media-b')), findsOneWidget);
-    expect(find.byIcon(Icons.play_circle_fill_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline_rounded), findsOneWidget);
   });
 
   testWidgets('basılı tutunca kaydedilir', (tester) async {

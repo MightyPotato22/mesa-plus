@@ -95,7 +95,7 @@ class SetupChecklist extends StatefulWidget {
       },
     ),
     _Step(
-      icon: Icons.battery_full_rounded,
+      icon: Icons.battery_full_outlined,
       title: tr('Pil kısıtlamasını kaldır'),
       subtitle: tr('Arka planda kapatılmasın, mesajlar gecikmesin'),
       action: tr('Kaldır'),
@@ -127,7 +127,7 @@ class SetupChecklist extends StatefulWidget {
     ],
     if (usesWhatsApp && settings.unifiedNotifications)
       _Step(
-        icon: Icons.send_rounded,
+        icon: Icons.send_outlined,
         title: tr('WhatsApp\'a geçmeden yanıt'),
         subtitle: tr('Uygulama yeniden başlasa da yanıtlar doğrudan gitsin'),
         action: tr('Aç'),
@@ -275,7 +275,7 @@ class _SetupChecklistState extends State<SetupChecklist> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: theme.colorScheme.primary),
+          Icon(icon, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

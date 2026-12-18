@@ -145,7 +145,10 @@ class _AssistantResultState extends State<AssistantResult> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: scheme.primary),
+                  Icon(
+                    Icons.auto_awesome_outlined,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -251,7 +254,7 @@ Future<bool> confirmRewrite(BuildContext context, String text) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.auto_awesome_rounded),
+        icon: const Icon(Icons.auto_awesome_outlined),
         title: Text(tr('Önerilen metin')),
         content: SingleChildScrollView(child: SelectableText(text)),
         actions: [
@@ -314,7 +317,7 @@ class AssistantBar extends StatelessWidget {
                 height: 14,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Icon(icon, size: 16, color: scheme.primary),
+            : Icon(icon, size: 16, color: scheme.onSurfaceVariant),
         label: Text(label),
         onPressed: onPressed,
       ),
@@ -342,7 +345,7 @@ class AssistantBar extends StatelessWidget {
     } else if (hasText) {
       children = [
         chip(
-          Icons.auto_awesome_rounded,
+          Icons.auto_awesome_outlined,
           rewriting ? tr('Düzeltiliyor…') : tr('Düzelt'),
           rewriting ? null : onRewrite,
           busy: rewriting,
@@ -351,7 +354,7 @@ class AssistantBar extends StatelessWidget {
     } else {
       children = [
         chip(
-          Icons.auto_awesome_rounded,
+          Icons.auto_awesome_outlined,
           suggesting ? tr('Öneriler hazırlanıyor…') : tr('Yanıt öner'),
           suggesting ? null : onSuggest,
           busy: suggesting,

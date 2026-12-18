@@ -73,7 +73,7 @@ class OwnRepliesNudge extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(
           children: [
-            Icon(Icons.forum_outlined, color: scheme.onSecondaryContainer),
+            Icon(Icons.forum_outlined, color: scheme.onSurfaceVariant),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

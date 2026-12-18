@@ -12,7 +12,9 @@ import '../core/people.dart';
 import '../l10n/l10n.dart';
 import '../ui/avatars.dart';
 import '../ui/theme.dart';
+import '../ui/message_status.dart';
 import 'sms_composer.dart';
+import 'merge_chats_screen.dart';
 
 class PhoneScreen extends StatefulWidget {
   const PhoneScreen({
@@ -123,7 +125,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       var invalid = false;
       if (chat != null) {
         target = null;
-        if (status['people'] == true) {
+        if (status['people'] == true || status['texts'] == true) {
           try {
             final link = await api.phone('linked', key);
             if (link != null) target = deviceRow(link);
@@ -159,7 +161,11 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
           final names = status['people'] == true
               ? await _contactNames([number])
               : {};
-          target = {'number': number, 'name': names[number]};
+          target = {
+            'number': number,
+            'name': names[number],
+            'match': target['match'],
+          };
         }
         if (status[log] == true) {
           if (number == null) {
@@ -197,6 +203,10 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                   'type': m.outgoing ? 2 : 1,
                   'body': m.text,
                   'app': true,
+                  'state': m.sendState,
+                  'read': m.read,
+                  'delivered': m.delivered,
+                  'handoff': m.handoff,
                 });
               }
             }
@@ -281,15 +291,19 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
 
   Future<bool> openLinked(DeviceRow person) async {
     if (widget.openChat == null || person['token'] == null) return false;
+    bool same(DeviceRow row) =>
+        row['token'] == person['token'] ||
+        (row['id'] == null &&
+            person['match'] != null &&
+            row['match'] == person['match'] &&
+            row['name'] == person['name']);
     final matching = widget.knownLinks?.call().entries.where(
-      (e) => e.value['token'] == person['token'],
+      (e) => same(e.value),
     );
     if (matching == null || matching.length != 1) return false;
     final key = matching.single.key;
     final current = await api.phone('linked', {'key': key});
-    if (current == null ||
-        !mounted ||
-        deviceRow(current)['token'] != person['token']) {
+    if (current == null || !mounted || !same(deviceRow(current))) {
       return false;
     }
     await widget.openChat!(key);
@@ -437,7 +451,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
               ListTile(
                 leading: Icon(
                   option['preferred'] == true
-                      ? Icons.star_rounded
+                      ? Icons.star_outline_rounded
                       : Icons.call_outlined,
                 ),
                 title: Text(
@@ -473,7 +487,9 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
             for (final r in routes)
               ListTile(
                 leading: Icon(
-                  r['preferred'] == true ? Icons.star : Icons.sim_card_outlined,
+                  r['preferred'] == true
+                      ? Icons.star_outline_rounded
+                      : Icons.sim_card_outlined,
                 ),
                 title: Text('${r["name"]}'),
                 onTap: () => Navigator.pop(ctx, r),
@@ -528,15 +544,11 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       5 => '×',
       _ => '·',
     };
-    final receipt =
-        source == 'SMS' && r['app'] != true && kind == 2 && r['status'] == 0
-        ? ' ✓✓'
-        : '';
     final info = contact
         ? '${r["number"]}'
         : isCall
         ? '${callLabel(kind)}$duration'
-        : '$direction $source$receipt · ${r["body"] ?? ""}';
+        : '$direction $source · ${r["body"] ?? ""}';
     void open() {
       if (selected == null && r['number'] != null) {
         run(() => choose(r));
@@ -579,7 +591,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
       final mine = kind == 2 || kind == 4 || kind == 5 || kind == 6;
       final colors = theme.colorScheme;
       final foreground = mine ? Colors.white : colors.onSurface;
-      final delivery = kind == 5 ? ' · ${tr('Gönderilemedi.')}' : receipt;
+      final state = r['state'] as String? ?? deviceSendState(r);
       return Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
         child: FractionallySizedBox(
@@ -601,9 +613,11 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                       horizontal: 16,
                       vertical: 12,
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      alignment: mine ? WrapAlignment.end : WrapAlignment.start,
+                      crossAxisAlignment: WrapCrossAlignment.end,
                       children: [
                         Text(
                           '${r["body"] ?? ""}',
@@ -611,17 +625,33 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                             color: foreground,
                           ),
                         ),
-                        if (r['app'] == true ||
-                            source == 'MMS' ||
-                            delivery.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            '$source$delivery',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: foreground.withValues(alpha: .85),
-                            ),
+                        if (mine || r['app'] == true || source == 'MMS')
+                          Wrap(
+                            spacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (r['app'] == true ||
+                                  source == 'MMS' ||
+                                  state == 'failed')
+                                Text(
+                                  state == 'failed'
+                                      ? tr('Gönderilemedi.')
+                                      : '$source',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: foreground.withValues(alpha: .85),
+                                  ),
+                                ),
+                              if (mine)
+                                MessageStatus(
+                                  foreground: foreground,
+                                  state: state,
+                                  read: r['read'] == true,
+                                  delivered:
+                                      r['delivered'] == true || smsDelivered(r),
+                                  handoff: r['handoff'] == true,
+                                ),
+                            ],
                           ),
-                        ],
                       ],
                     ),
                   ),
@@ -645,7 +675,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                   : r['app'] == true
                   ? Icons.chat_bubble_outline
                   : Icons.sms_outlined,
-              color: missed ? Theme.of(context).colorScheme.error : null,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
       title: Text(
         selected == null ? '$name' : info,
@@ -768,6 +798,24 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                 run(() => call(p));
               case 'prefer':
                 run(() => prefer(p));
+              case 'merge':
+                run(() async {
+                  final device = await DeviceInbox.load(api, const []);
+                  final key = 'device|sms|${p["match"]}';
+                  final row = device.mergeableTexts[key];
+                  if (!mounted || row == null) {
+                    notice(unavailable);
+                    return;
+                  }
+                  final merged = await showMergeChats(
+                    context,
+                    api,
+                    anchor: device.smsThread(key, row),
+                  );
+                  if (mounted && merged != null) {
+                    await widget.openChat!(merged.members.first.key);
+                  }
+                });
               case 'link':
                 run(() => connect(p));
               case 'unlink':
@@ -804,10 +852,23 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
               ),
               PopupMenuItem(value: 'contacts', child: Text(tr('Kişiler'))),
             ],
-            if (p['token'] != null && access['dialer'] == true)
+            if (p['id'] != null &&
+                p['token'] != null &&
+                access['dialer'] == true)
               PopupMenuItem(
                 value: 'prefer',
                 child: Text(tr('Tercih edilen SIM')),
+              ),
+            if (chat == null &&
+                messages &&
+                p['match'] != null &&
+                p['number'] != null &&
+                p['token'] == null &&
+                rows.isNotEmpty &&
+                widget.openChat != null)
+              PopupMenuItem(
+                value: 'merge',
+                child: Text(tr('Sohbetleri birleştir')),
               ),
             if (p['token'] != null && widget.openChat != null)
               PopupMenuItem(value: 'link', child: Text(tr('Kişiyi bağla'))),
@@ -929,7 +990,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                 onPressed: () => run(role),
                 icon: Icon(
                   access['dialer'] == true
-                      ? Icons.phone_locked
+                      ? Icons.phone_locked_outlined
                       : Icons.settings_phone_outlined,
                 ),
                 tooltip: tr('Varsayılan telefon'),
@@ -1025,7 +1086,7 @@ class _PhoneState extends State<PhoneScreen> with WidgetsBindingObserver {
                                 ListTile(
                                   title: Text(unavailable),
                                   trailing: IconButton(
-                                    icon: const Icon(Icons.settings),
+                                    icon: const Icon(Icons.settings_outlined),
                                     onPressed: api.openAppSettings,
                                   ),
                                 ),

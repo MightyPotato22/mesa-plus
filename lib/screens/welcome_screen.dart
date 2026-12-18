@@ -165,7 +165,7 @@ class _Feature extends StatelessWidget {
               color: theme.colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: theme.colorScheme.onPrimaryContainer),
+            child: Icon(icon, color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(width: 14),
           Expanded(

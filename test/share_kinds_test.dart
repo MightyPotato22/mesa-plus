@@ -60,8 +60,8 @@ Future<void> _pump(
 void main() {
   testWidgets('ses almayan uygulamada mikrofon ve dosya yok', (tester) async {
     await _pump(tester, 'com.instagram.android', {'photo', 'video'});
-    expect(find.byIcon(Icons.mic_rounded), findsNothing);
-    expect(find.byIcon(Icons.send_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.mic_none_rounded), findsNothing);
+    expect(find.byIcon(Icons.send_outlined), findsOneWidget);
 
     await tester.tap(find.byTooltip('Fotoğraf, video, dosya'));
     await tester.pumpAndSettle();
@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('her şeyi alan uygulamada mikrofon ve dosya var', (tester) async {
     await _pump(tester, 'com.whatsapp', {'photo', 'video', 'voice', 'file'});
-    expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
 
     await tester.tap(find.byTooltip('Fotoğraf, video, dosya'));
     await tester.pumpAndSettle();

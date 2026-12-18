@@ -1,3 +1,4 @@
+import 'package:mesaj_merkezi/ui/service_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mesaj_merkezi/core/apps.dart';
@@ -373,21 +374,13 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: WebServiceIcon(
-            name: 'Slack',
-            color: Color(0xFF611F69),
-            catalogId: 'slack',
-          ),
+          body: ServiceMark(name: 'Slack', catalogId: 'slack'),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    final image = tester.widget<Image>(find.byType(Image));
-    final provider = image.image as ResizeImage;
-    expect(
-      (provider.imageProvider as AssetImage).assetName,
-      'assets/web_icons/slack.png',
-    );
+    expect(find.byKey(const ValueKey('mark-slack')), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
     expect(find.text('S'), findsNothing);
   });
 }

@@ -296,8 +296,8 @@ class _MigrationState extends State<MigrationScreen> {
                         leading: plan == null
                             ? const Icon(Icons.chat_bubble_outline)
                             : Icon(
-                                Icons.check_circle,
-                                color: theme.colorScheme.primary,
+                                Icons.check_circle_outline_rounded,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                         trailing: plan == null
                             ? const Icon(Icons.chevron_right)

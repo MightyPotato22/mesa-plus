@@ -184,6 +184,7 @@ const ar = <String, String>{
   'Zamanla': 'جدولة',
   'Kamera': 'الكاميرا',
   'Sesli mesajı gönder': 'إرسال الرسالة الصوتية',
+  'Gönder (basılı tutun: seçenekler)': 'إرسال (اضغط مطولًا للخيارات)',
   'Gönder (basılı tutun: zamanla)': 'إرسال (اضغط مطولًا للجدولة)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'تُكتب الردود على خدمات الويب في صفحة الخدمة نفسها.',
@@ -204,6 +205,8 @@ const ar = <String, String>{
   'Gönderilemedi': 'لم تُرسل',
   'Gönderiliyor': 'جارٍ الإرسال',
   'Görüldü': 'شوهدت',
+  'Teslim edildi': 'تم التسليم',
+  'Uygulamaya aktarıldı': 'تم التحويل إلى التطبيق',
   'Gönderildi': 'أُرسلت',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'القراءة هنا لا ترسل "شوهدت" في {appName}. تُرسل إذا رددت.',
@@ -617,8 +620,8 @@ const ar = <String, String>{
       '• يذهب الاتصال إلى خوادم Telegram فقط؛ وتُخزّن الرسائل على هذا الهاتف فقط.\n• لا تُرسل إيصالات القراءة ولا تظهر متصلًا.\n• يظهر هذا الجهاز في قائمة "الجلسات النشطة" في Telegram.\n• أثناء الاتصال يبقى في شريط الحالة إشعار صامت "متصل بـ Telegram".',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'المس مطولًا محادثة: ثبّتها، أو أجّلها لوقت لاحق، أو ادمجها مع محادثة الشخص نفسه في تطبيق آخر.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'المس مطولًا زر الإرسال: جدول الرسالة لأي وقت تريده.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'اضغط مطولًا على إرسال لاختيار تطبيق أو جدولة رسالة.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'زر المعرض أعلى المحادثة: كل الصور والفيديوهات المتبادلة مع ذلك الشخص في مكان واحد.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

@@ -28,9 +28,23 @@ class PhoneTest {
         names.add(1, "Nora", "+1 202 555 0144", null)
         names.add(3, "Other", "+44 20 555 0144", null)
         assertEquals(mapOf("+12025550144" to "Nora"), names.result())
-        names.add(2, "Nora", "+12025550144", null)
+        names.add(2, "  NORA ", "+12025550144", null)
+        names.add(3, "+12025550144", "+12025550144", null)
+        assertEquals(mapOf("+12025550144" to "Nora"), names.result())
+        names.add(4, "Ben", "+12025550144", null)
         names.add(1, "Nora", "+12025550144", null)
         assertTrue(names.result().isEmpty())
+    }
+
+    @Test fun triplesCollapseAndPreserveLinkedRowWithoutMergingDifferentPeople() {
+        fun row(token: String, name: String = "Ada", number: String = "+40215550123") =
+            mapOf("token" to token, "name" to name, "number" to number)
+        val rows = listOf(row("1"), row("2", " ADA "), row("3", number = "0215550123"),
+            row("4", "Ben"), row("5", number = "+40215550124"), row("6", "+40215550123"))
+        val contacts = distinctContacts(rows, setOf("3")) { if (it.startsWith("0")) "+4$it" else it }
+        assertEquals(listOf("3", "4", "5"), contacts.map { it["token"] })
+        assertEquals("0215550123", contacts.first()["number"])
+        assertEquals("+40215550123", contacts.first()["match"])
     }
 
     @Test fun simRegionCanResolveNationalFormatsInBothDirections() {
@@ -52,6 +66,9 @@ class PhoneTest {
         val prefs = context.getSharedPreferences("sms-results", Context.MODE_PRIVATE)
         prefs.edit().clear().putString("id","batch").putInt("parts",2).putInt("0",1).commit()
         assertEquals("unknown", TextResult.status(context,"other"))
+        assertEquals("pending", TextResult.status(context,"batch"))
+        TextResult().onReceive(context, android.content.Intent().setData(
+            android.net.Uri.parse("onechat-sms://delivery/batch/1")))
         assertEquals("pending", TextResult.status(context,"batch"))
         prefs.edit().putInt("1",1).commit()
         assertEquals("sent", TextResult.status(context,"batch"))

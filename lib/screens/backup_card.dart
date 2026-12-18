@@ -81,12 +81,12 @@ class _BackupCardState extends State<BackupCard> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.today_rounded),
+              leading: const Icon(Icons.today_outlined),
               title: Text(tr('Her gün')),
               onTap: () => Navigator.of(context).pop(1),
             ),
             ListTile(
-              leading: const Icon(Icons.date_range_rounded),
+              leading: const Icon(Icons.date_range_outlined),
               title: Text(tr('Her hafta')),
               onTap: () => Navigator.of(context).pop(7),
             ),

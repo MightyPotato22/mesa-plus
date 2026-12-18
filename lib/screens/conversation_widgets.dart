@@ -149,7 +149,7 @@ class ConversationTile extends StatelessWidget {
                           child: Icon(
                             Icons.alarm_rounded,
                             size: 16,
-                            color: scheme.primary,
+                            color: scheme.onSurfaceVariant,
                             semanticLabel: tr('Hatırlatma'),
                           ),
                         ),
@@ -157,7 +157,7 @@ class ConversationTile extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsetsDirectional.only(start: 6),
                           child: Icon(
-                            Icons.push_pin,
+                            Icons.push_pin_outlined,
                             size: 16,
                             color: scheme.outline,
                             semanticLabel: tr('Sabitlendi'),
@@ -167,9 +167,9 @@ class ConversationTile extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsetsDirectional.only(start: 6),
                           child: Icon(
-                            Icons.star_rounded,
+                            Icons.star_outline_rounded,
                             size: 18,
-                            color: Colors.amber.shade700,
+                            color: scheme.onSurfaceVariant,
                             semanticLabel: tr('Önemli'),
                           ),
                         ),
@@ -249,7 +249,7 @@ Future<bool> showConversationActions(
           ),
           const Divider(height: 8),
           ListTile(
-            leading: Icon(c.pinned ? Icons.push_pin_outlined : Icons.push_pin),
+            leading: Icon(Icons.push_pin_outlined),
             title: Text(c.pinned ? tr('Sabitlemeyi kaldır') : tr('Sabitle')),
             onTap: () => Navigator.of(context).pop(_ConversationAction.pin),
           ),
@@ -294,7 +294,7 @@ Future<bool> showConversationActions(
           ListTile(
             leading: Icon(
               Icons.delete_outline,
-              color: Theme.of(context).colorScheme.error,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             title: Text(
               tr('Sil'),
@@ -423,9 +423,7 @@ Future<bool> showPersonActions(
             onTap: () => Navigator.of(context).pop(_PersonAction.rename),
           ),
           ListTile(
-            leading: Icon(
-              summary.pinned ? Icons.push_pin_outlined : Icons.push_pin,
-            ),
+            leading: Icon(Icons.push_pin_outlined),
             title: Text(
               summary.pinned ? tr('Sabitlemeyi kaldır') : tr('Sabitle'),
             ),

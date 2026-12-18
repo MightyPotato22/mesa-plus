@@ -62,7 +62,9 @@ class _StarredScreenState extends State<StarredScreen> {
                     Icon(
                       Icons.bookmark_border_rounded,
                       size: 56,
-                      color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.5,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(

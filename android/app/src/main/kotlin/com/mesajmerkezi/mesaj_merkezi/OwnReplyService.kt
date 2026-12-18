@@ -8,7 +8,6 @@ import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -25,9 +24,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.TextView
 
 /**
  * WhatsApp sohbetlerini Mesa ile eşleyen isteğe bağlı erişilebilirlik servisi
@@ -569,36 +566,19 @@ class OwnReplyService : AccessibilityService() {
         } else {
             root.setBackgroundColor(if (night) 0xFF121316.toInt() else 0xFFF6F7FA.toInt())
         }
-        val chip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(22).toFloat()
-                setColor(0xEE202124.toInt())
-            }
-            setPadding(dp(16), dp(10), dp(18), dp(10))
-            addView(
-                ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
-                    indeterminateTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
-                },
-                LinearLayout.LayoutParams(dp(18), dp(18)),
-            )
-            addView(
-                TextView(context).apply {
-                    text = getString(R.string.auto_send_progress)
-                    setTextColor(0xFFFFFFFF.toInt())
-                    textSize = 14f
-                    setPadding(dp(10), 0, 0, 0)
-                },
-            )
-        }
+        // Keep the touch guard visible during the optional WhatsApp handoff,
+        // without covering the composer with a floating message.
         root.addView(
-            chip,
+            ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                isIndeterminate = true
+                contentDescription = getString(R.string.auto_send_progress)
+                indeterminateTintList = ColorStateList.valueOf(
+                    if (night) 0xFFE0E6EF.toInt() else 0xFF25334A.toInt()
+                )
+            },
             FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-            ).apply { bottomMargin = dp(150) },
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(6), Gravity.TOP,
+            ).apply { topMargin = dp(32) },
         )
         // Kullanıcının dokunuşları alttaki WhatsApp'a gitmesin.
         root.setOnTouchListener { _, _ -> true }

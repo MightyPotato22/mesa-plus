@@ -190,6 +190,7 @@ const ru = <String, String>{
   'Zamanla': 'Запланировать',
   'Kamera': 'Камера',
   'Sesli mesajı gönder': 'Отправить голосовое',
+  'Gönder (basılı tutun: seçenekler)': 'Отправить (удерживайте для выбора)',
   'Gönder (basılı tutun: zamanla)': 'Отправить (удерживайте: запланировать)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'Ответы веб-сервисам пишутся на странице самого сервиса.',
@@ -211,6 +212,8 @@ const ru = <String, String>{
   'Gönderilemedi': 'Не отправлено',
   'Gönderiliyor': 'Отправляется',
   'Görüldü': 'Прочитано',
+  'Teslim edildi': 'Доставлено',
+  'Uygulamaya aktarıldı': 'Передано приложению',
   'Gönderildi': 'Отправлено',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'Чтение здесь не отправляет «прочитано» в {appName}. Оно уйдёт, если вы ответите.',
@@ -632,8 +635,8 @@ const ru = <String, String>{
       '• Подключение идёт только к серверам Telegram; сообщения хранятся только на этом телефоне.\n• Отметки о прочтении не отправляются, и вы не отображаетесь в сети.\n• Это устройство видно в Telegram в списке «Активные сеансы».\n• Пока подключение активно, в строке состояния висит беззвучное уведомление «Подключено к Telegram».',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'Удерживайте чат: закрепите его, отложите или объедините с чатом того же человека в другом приложении.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'Удерживайте кнопку отправки: запланируйте сообщение на любое время.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'Удерживайте кнопку отправки, чтобы выбрать приложение или запланировать сообщение.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'Кнопка галереи вверху чата: все фото и видео, которыми вы обменивались с этим человеком, в одном месте.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

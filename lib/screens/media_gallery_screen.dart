@@ -270,7 +270,7 @@ class _MediaTile extends StatelessWidget {
                 left: 6,
                 bottom: 6,
                 child: Icon(
-                  Icons.play_circle_fill_rounded,
+                  Icons.play_circle_outline_rounded,
                   color: Colors.white,
                   size: 22,
                   shadows: [Shadow(blurRadius: 4)],
@@ -281,7 +281,7 @@ class _MediaTile extends StatelessWidget {
                 right: 6,
                 bottom: 6,
                 child: Icon(
-                  Icons.bookmark_rounded,
+                  Icons.bookmark_border_rounded,
                   color: Colors.white,
                   size: 18,
                   shadows: [Shadow(blurRadius: 4)],
@@ -300,7 +300,11 @@ class _MediaTile extends StatelessWidget {
                     padding: const EdgeInsets.all(1.5),
                     child: Tooltip(
                       message: MessagingApp.of(app).name,
-                      child: AppIcon(packageName: app, size: 15),
+                      child: AppIcon(
+                        packageName: app,
+                        size: 15,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
                 ),
@@ -326,7 +330,7 @@ class _EmptyGallery extends StatelessWidget {
           Icon(
             Icons.photo_library_outlined,
             size: 64,
-            color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 12),
           Text(

@@ -21,7 +21,7 @@ import android.util.Log
  * başladıktan sonra) Mesa mesajı WhatsApp'ta hazır açar ve kullanıcı orada
  * ➤'e basmak zorunda kalıyordu ("Mesa'yı kullanmanın anlamı kalmıyor",
  * 2026-11-26). Kullanıcı Mesa'dan hiç çıkmamalı: servis açıksa ekran
- * "Gönderiliyor…" örtüsüyle kapanır, WhatsApp altta açılır, servis kutuyu
+ * ilerleme çizgili bir örtüyle kapanır, WhatsApp altta açılır, servis kutuyu
  * doldurup Gönder'e basar ve Mesa'ya döner. Yalnızca Mesa'nın az önce
  * açtığı sohbette, başlık birebir tutuyorsa ([autoSendStep]).
  *

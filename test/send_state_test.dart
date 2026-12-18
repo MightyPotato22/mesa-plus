@@ -44,13 +44,22 @@ class _FakeBridge implements CoreBridge {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Message _out(String id, String text, {String? state, String? error}) => Message(
+Message _out(
+  String id,
+  String text, {
+  String? state,
+  String? error,
+  bool delivered = false,
+  bool read = false,
+}) => Message(
   id: id,
   sender: null,
   text: text,
   time: DateTime(2026, 10, 11, 12),
   outgoing: true,
   sendState: state,
+  delivered: delivered,
+  read: read,
   sendError: error,
 );
 
@@ -84,6 +93,28 @@ Future<_FakeBridge> _pump(
 }
 
 void main() {
+  testWidgets('outgoing ticks require positive delivery and read evidence', (
+    t,
+  ) async {
+    await _pump(t, [
+      _out('out-1', 'handed off'),
+      _out('device:sms-2', 'delivered', delivered: true),
+      _out('tg-42-3', 'read', read: true),
+    ]);
+    expect(find.byIcon(Icons.done_rounded), findsOneWidget);
+    final pairs = t.widgetList<Icon>(find.byIcon(Icons.done_all_rounded));
+    expect(pairs, hasLength(2));
+    expect(
+      pairs.singleWhere((i) => i.semanticLabel == 'Görüldü').color,
+      const Color(0xff70deff),
+    );
+    expect(
+      pairs.singleWhere((i) => i.semanticLabel == 'Teslim edildi').color,
+      isNot(const Color(0xff70deff)),
+    );
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('gönderiliyor saatle, gönderilemeyen kırmızı işaretle', (
     tester,
   ) async {

@@ -21,7 +21,9 @@ List<Tip> get tips => [
   ),
   Tip(
     Icons.schedule_send_outlined,
-    tr('Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.'),
+    tr(
+      'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.',
+    ),
   ),
   Tip(
     Icons.bookmark_add_outlined,
@@ -36,7 +38,7 @@ List<Tip> get tips => [
     ),
   ),
   Tip(
-    Icons.bolt_rounded,
+    Icons.bolt_outlined,
     tr(
       'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.',
     ),

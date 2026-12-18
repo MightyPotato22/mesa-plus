@@ -190,6 +190,7 @@ const es = <String, String>{
   'Zamanla': 'Programar',
   'Kamera': 'Cámara',
   'Sesli mesajı gönder': 'Enviar mensaje de voz',
+  'Gönder (basılı tutun: seçenekler)': 'Enviar (mantén pulsado para ver opciones)',
   'Gönder (basılı tutun: zamanla)': 'Enviar (mantén pulsado para programar)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'Las respuestas a servicios web se escriben en la propia página del servicio.',
@@ -212,6 +213,8 @@ const es = <String, String>{
   'Gönderilemedi': 'No enviado',
   'Gönderiliyor': 'Enviando',
   'Görüldü': 'Visto',
+  'Teslim edildi': 'Entregado',
+  'Uygulamaya aktarıldı': 'Transferido a la aplicación',
   'Gönderildi': 'Enviado',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'Leer aquí no envía "visto" en {appName}. Se envía si respondes.',
@@ -637,8 +640,8 @@ const es = <String, String>{
       '• La conexión solo va a los servidores de Telegram; los mensajes solo se guardan en este teléfono.\n• No se envían confirmaciones de lectura ni apareces en línea.\n• Este dispositivo aparece en la lista "Sesiones activas" de Telegram.\n• Mientras está conectado, queda en la barra una notificación silenciosa "Conectado a Telegram".',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'Mantén pulsado un chat: fíjalo, posponlo o únelo con el chat de la misma persona en otra app.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'Mantén pulsado el botón de enviar: programa el mensaje para la hora que quieras.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'Mantén pulsado Enviar para elegir una aplicación o programar un mensaje.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'El botón de galería arriba en un chat: todas las fotos y vídeos compartidos con esa persona en un solo lugar.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

@@ -308,7 +308,8 @@ void main() {
     expect(find.text('SMS'), findsNothing);
     await t.enterText(find.byType(TextField), 'example');
     await t.pumpAndSettle();
-    await tap(t, 'Send');
+    await t.tap(find.byKey(const ValueKey('composer-send')));
+    await t.pumpAndSettle();
     await tap(t, 'Cancel');
     expect(api.calls, isNot(contains('send')));
     expect(api.calls, isNot(contains('access')));

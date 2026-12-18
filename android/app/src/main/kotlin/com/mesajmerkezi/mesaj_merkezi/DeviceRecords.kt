@@ -25,6 +25,29 @@ internal fun fingerprint(vararg fields: String): String =
     MessageDigest.getInstance("SHA-256").digest(fields.joinToString("\u0000").toByteArray())
         .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
 
+private val nameSpaces = Regex("\\s+")
+private fun nameKey(name: String) = name.trim().replace(nameSpaces, " ").lowercase()
+
+// Retain the original provider row and its validation token. Only equivalent
+// name/number pairs collapse, never unrelated people with the same first name.
+internal fun distinctContacts(rows: List<DeviceRow>, preferred: Set<String>,
+                              canonical: (String) -> String): List<DeviceRow> {
+    val result = linkedMapOf<Pair<String, String>, DeviceRow>()
+    for (row in rows) {
+        val number = canonical(row["number"] as String)
+        val label = row["name"] as String
+        val key = number to if (phoneNumber(label) == null) nameKey(label) else ""
+        val current = result[key]
+        if (current == null || ((row["token"] as? String) in preferred && (current["token"] as? String) !in preferred)) {
+            result[key] = row + ("match" to number)
+        }
+    }
+    // A numeric-only entry from a second account adds no information if
+    // this number already has a named contact.
+    val named = result.keys.filter { it.second.isNotEmpty() }.mapTo(mutableSetOf()) { it.first }
+    return result.filterKeys { (number, name) -> name.isNotEmpty() || number !in named }.values.toList()
+}
+
 // Only resolve display labels. Never rewrite a number used for dialing, linking or history.
 internal class ContactNames(numbers: Collection<String>, private val country: String?) {
     private val targets = numbers.mapNotNull(::phoneNumber).distinct()
@@ -45,15 +68,16 @@ internal class ContactNames(numbers: Collection<String>, private val country: St
 
     fun add(contactId: Long, name: String?, raw: String?, normalized: String?) {
         val number = phoneNumber(raw) ?: return
-        val label = name?.trim().orEmpty()
+        val label = name?.trim()?.replace(nameSpaces, " ").orEmpty()
+        if (label.isBlank() || phoneNumber(label) != null) return
         for (key in keys(number, normalized)) {
             for (target in byKey[key].orEmpty()) {
-                // Multiple phone data rows for one Android contact are common.
-                // Two distinct contacts sharing a number must stay anonymous.
-                if (matches.containsKey(target) && matches[target]?.first != contactId) {
-                    matches[target] = null
-                } else {
+                val current = matches[target]
+                if (target !in matches) {
                     matches[target] = contactId to label
+                } else if (current != null && nameKey(current.second) != nameKey(label)) {
+                    // Once ambiguous, another copy must not undo the conflict.
+                    matches[target] = null
                 }
             }
         }
@@ -91,7 +115,7 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
         "_id lookup display_name data1", "display_name COLLATE LOCALIZED ASC", 10000,
         id?.let { "_id=?" }, id?.let { arrayOf(it.toString()) }) { c ->
         val number = phoneNumber(c.getString(3)) ?: return@rows null
-        val name = c.getString(2) ?: number
+        val name = c.getString(2)?.takeIf { it.isNotBlank() } ?: number
         val row = c.getLong(0)
         mapOf("id" to row, "name" to name, "number" to number,
             "token" to fingerprint("$row", c.getString(1) ?: return@rows null, name, number))
@@ -145,19 +169,19 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
         } finally { image.recycle() }
     }
 
-    fun texts(): List<DeviceRow> {
+    fun texts(addressesOnly: Boolean = false): List<DeviceRow> {
         val sms = rows(Telephony.Sms.CONTENT_URI, "_id address date type body status", "date DESC",
             where = "type IN (1,2,4,5,6)") { c ->
             mapOf("id" to "sms-${c.getLong(0)}", "number" to phoneNumber(c.getString(1)),
                 "label" to c.getString(1), "time" to c.getLong(2), "type" to c.getInt(3),
-                "body" to c.getString(4)?.take(8192), "status" to c.getInt(5), "source" to "SMS")
+                "body" to if (addressesOnly) null else c.getString(4)?.take(8192), "status" to if (c.isNull(5)) null else c.getInt(5), "source" to "SMS")
         }
         // Some ROMs expose SMS but reject MMS or its part provider.
-        val mms = runCatching { multimedia() }.getOrDefault(emptyList())
+        val mms = runCatching { multimedia(addressesOnly) }.getOrDefault(emptyList())
         return (sms + mms).sortedByDescending { it["time"] as Long }
     }
 
-    private fun multimedia() = rows(Telephony.Mms.CONTENT_URI, "_id date msg_box", "date DESC", 80,
+    private fun multimedia(addressesOnly: Boolean) = rows(Telephony.Mms.CONTENT_URI, "_id date msg_box", "date DESC", 80,
             "msg_box IN (1,2,4,5,6)") { c ->
             val id = c.getLong(0)
             val box = c.getInt(2)
@@ -167,7 +191,7 @@ internal class DeviceRecords(private val resolver: ContentResolver) {
             // Gelen MMS alıcı listesi grup içerebilir. Tek kişiye otomatik yanıt verme.
             val address = addresses.filter { it["kind"] == if (box == 1) 137 else 151 }
                 .singleOrNull()?.get("address") as? String
-            val parts = rows(Uri.parse("content://mms/$id/part"), "ct text _id", limit = 32) {
+            val parts = if (addressesOnly) emptyList() else rows(Uri.parse("content://mms/$id/part"), "ct text _id", limit = 32) {
                 mapOf("part" to it.getLong(2), "mime" to it.getString(0), "text" to it.getString(1)?.take(4096))
             }
             val body = parts.mapNotNull {

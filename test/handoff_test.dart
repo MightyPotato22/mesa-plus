@@ -11,7 +11,17 @@ class _FakeBridge implements CoreBridge {
   @override
   Stream<String> get changes => const Stream.empty();
   @override
-  Future<List<Message>> messages(String key) async => const [];
+  Future<List<Message>> messages(String key) async => [
+    if (calls.contains('kayıt:Selam') && !calls.contains('sil:out-app-1'))
+      Message(
+        id: 'out-app-1',
+        conversationKey: key,
+        sender: null,
+        text: 'Selam',
+        time: DateTime(2026, 10, 12),
+        outgoing: true,
+      ),
+  ];
   @override
   Future<ReplyMode> replyMode(Conversation c) async => ReplyMode.app;
   @override
@@ -34,7 +44,7 @@ class _FakeBridge implements CoreBridge {
   @override
   Future<String?> recordSentViaApp(String key, String text) async {
     calls.add('kayıt:$text');
-    return 'out-1';
+    return 'out-app-1';
   }
 
   @override
@@ -85,16 +95,19 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'Selam');
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byIcon(Icons.send_outlined));
       await tester.pumpAndSettle();
       // Kayıt, uygulama açılmadan önce yazılır (yanıt servisi hızlı döner).
       expect(bridge.calls, ['kayıt:Selam', 'app:Selam']);
 
       await _leaveAndReturn(tester);
-      expect(find.text('Mesajınız bu sohbete de kaydedildi.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byIcon(Icons.done_rounded), findsOneWidget);
+      await tester.longPress(find.text('Selam'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Gönderilmedi'));
       await tester.pumpAndSettle();
-      expect(bridge.calls.last, 'sil:out-1');
+      expect(bridge.calls.last, 'sil:out-app-1');
 
       // İkinci dönüşte yeniden sorulmaz.
       await _leaveAndReturn(tester);

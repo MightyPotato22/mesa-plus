@@ -103,7 +103,8 @@ class MessageStoreTest {
     @Test
     fun `uygulamadan gonderilen yanit bildirimde geri gelince ikinci kez yazilmaz`() {
         store.ingest(conv(msg("Selam", t0)))
-        store.recordOutgoing(ayseKey, "Geliyorum")
+        val id = store.recordOutgoing(ayseKey, "Geliyorum", handoff = true)
+        assertTrue(id.startsWith("out-app-"))
         val now = System.currentTimeMillis()
         val echo = store.ingest(conv(msg("Selam", t0), msg("Geliyorum", now + 3000, sender = null, outgoing = true)))
         assertEquals(0, echo.added)

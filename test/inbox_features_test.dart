@@ -325,7 +325,7 @@ void main() {
       final bridge = _FakeBridge()..inbox = [_conversation(pinned: true)];
       await tester.pumpWidget(MaterialApp(home: InboxScreen(bridge: bridge)));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.push_pin), findsOneWidget);
+      expect(find.byIcon(Icons.push_pin_outlined), findsOneWidget);
       await tester.longPress(find.text('Ali'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sabitlemeyi kaldır'));

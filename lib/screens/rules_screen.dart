@@ -143,17 +143,11 @@ class _RuleCard extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<bool> onToggle;
 
-  Color _actionColor(ColorScheme scheme) => switch (rule.action) {
-    RuleAction.autoReply => scheme.primary,
-    RuleAction.mute => const Color(0xFF78909C),
-    RuleAction.important => const Color(0xFFFFA000),
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = _actionColor(scheme);
+    final color = scheme.onSurfaceVariant;
     final conditions = describeConditions(rule, (p) => MessagingApp.of(p).name);
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -225,7 +219,7 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 12),
           Expanded(child: Text(text)),
         ],
@@ -238,7 +232,7 @@ class _EmptyState extends StatelessWidget {
           Icon(
             Icons.auto_mode_rounded,
             size: 56,
-            color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 12),
           Text(
@@ -281,12 +275,11 @@ class _Templates extends StatelessWidget {
 
   final ValueChanged<Rule> onPick;
 
-  static List<(String, String, IconData, Color, Rule)> get templates => [
+  static List<(String, String, IconData, Rule)> get templates => [
     (
       tr('Gece modu'),
       tr('23:00–08:00 otomatik yanıt'),
-      Icons.bedtime_rounded,
-      Color(0xFF5E35B1),
+      Icons.bedtime_outlined,
       Rule(
         name: tr('Gece otomatik yanıt'),
         action: RuleAction.autoReply,
@@ -299,8 +292,7 @@ class _Templates extends StatelessWidget {
     (
       tr('Meşgulüm'),
       tr('Herkese kısa yanıt'),
-      Icons.do_not_disturb_on_rounded,
-      Color(0xFFE53935),
+      Icons.do_not_disturb_on_outlined,
       Rule(
         name: tr('Meşgulüm'),
         action: RuleAction.autoReply,
@@ -311,8 +303,7 @@ class _Templates extends StatelessWidget {
     (
       tr('Mesai dışı'),
       tr('Hafta içi 18:00–09:00'),
-      Icons.work_off_rounded,
-      Color(0xFF00897B),
+      Icons.work_off_outlined,
       Rule(
         name: tr('Mesai dışı yanıt'),
         action: RuleAction.autoReply,
@@ -327,7 +318,6 @@ class _Templates extends StatelessWidget {
       tr('Acil mesajlar'),
       tr('"acil", "hemen" geçenleri öne çıkar'),
       Icons.priority_high_rounded,
-      Color(0xFFFFA000),
       Rule(
         name: tr('Acil mesajlar'),
         action: RuleAction.important,
@@ -361,7 +351,8 @@ class _Templates extends StatelessWidget {
             itemCount: templates.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (context, i) {
-              final (title, subtitle, icon, color, rule) = templates[i];
+              final (title, subtitle, icon, rule) = templates[i];
+              final color = theme.colorScheme.onSurfaceVariant;
               return SizedBox(
                 width: 150,
                 child: Card(

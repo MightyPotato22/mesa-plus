@@ -9,6 +9,20 @@ DeviceRow deviceRow(Object? value) => Map<String, Object?>.from(value as Map);
 List<DeviceRow> deviceRows(Object? value) =>
     (value as List? ?? const []).map(deviceRow).toList();
 
+// Only STATUS_COMPLETE on a sent SMS proves delivery. Missing/null
+// status, a sent callback, and MMS message-box values are insufficient.
+bool smsDelivered(DeviceRow row) =>
+    row['source'] == 'SMS' &&
+    row['app'] != true &&
+    row['type'] == 2 &&
+    row['status'] == 0;
+
+String? deviceSendState(DeviceRow row) => switch (row['type']) {
+  5 => 'failed',
+  4 || 6 => 'pending',
+  _ => null,
+};
+
 const smsPackage = 'onechat.sms';
 const callPackage = 'onechat.calls';
 const deviceChanged = 'device-records';
@@ -67,6 +81,30 @@ class DeviceInbox {
     }
   }
 
+  /// Use the same keys as the inbox, but never offer calls, alphanumeric
+  /// senders, group MMS, or an already linked number as an SMS destination.
+  Map<String, DeviceRow> get mergeableTexts {
+    final used = {for (final link in links.values) link['match']};
+    return {
+      for (final row in texts)
+        if (row['number'] is String &&
+            row['match'] is String &&
+            !used.contains(row['match']))
+          'device|sms|${row["match"]}': row,
+    };
+  }
+
+  Conversation smsThread(String key, DeviceRow row) => Conversation(
+    key: key,
+    packageName: smsPackage,
+    title: '${names[row["number"]] ?? row["number"]}',
+    lastText: '${row["body"] ?? row["source"]}',
+    lastTime: deviceTime(row),
+    isGroup: false,
+    unread: 0,
+    canReply: false,
+  );
+
   /// Group only with a validated, explicit link. Matching display names
   /// (including two contacts named Alex) never authorizes a merge.
   List<Conversation> project(List<Conversation> apps) {
@@ -105,17 +143,30 @@ class DeviceInbox {
         (bySender[sender] ??= []).add(c);
       }
     }
+    final numbersByName = <String, Set<Object?>>{};
+    for (final row in texts) {
+      final name = names[row['number']];
+      if (name is String) (numbersByName[name] ??= {}).add(row['match']);
+    }
     final echoes = <String>{};
     for (final sms in texts) {
       if (sms['type'] != 1 || sms['body'] == null || sms['number'] == null) {
         continue;
       }
-      final matches = bySender[sms['number']]?.where(
-        (c) =>
-            c.lastText == sms['body'] &&
-            c.lastTime.difference(deviceTime(sms)).abs().inSeconds <= 60,
-      );
-      if (matches?.length == 1) echoes.add(matches!.single.key);
+      final name = names[sms['number']];
+      final matches =
+          {
+            ...?bySender[sms['number']],
+            if (name is String && numbersByName[name]?.length == 1)
+              ...?bySender[name.replaceAll(RegExp(r'[ ()-]'), '')]?.where(
+                (c) => c.title == name,
+              ),
+          }.where(
+            (c) =>
+                c.lastText == sms['body'] &&
+                c.lastTime.difference(deviceTime(sms)).abs().inSeconds <= 60,
+          );
+      if (matches.length == 1) echoes.add(matches.single.key);
     }
     var nextId = -1;
     final ids = <InboxEntry, int>{};
@@ -244,7 +295,7 @@ class LinkedPhone {
         final raw = await api.phone('linked', {'key': m.key});
         if (raw == null) continue;
         final row = deviceRow(raw);
-        links[row['number'] as String] = (m, row);
+        links[(row['match'] ?? row['number']) as String] = (m, row);
       }
       // Never pick a destination silently when two numbers were linked.
       if (links.length != 1) return null;
@@ -268,7 +319,10 @@ class LinkedPhone {
   late final route = Conversation(
     key: 'device|${person['number']}',
     packageName: smsPackage,
-    title: '${person['name']} · ${person['number']}',
+    title: [
+      person['name'],
+      person['number'],
+    ].whereType<String>().toSet().join(' · '),
     isGroup: false,
     lastText: '',
     lastTime: rows.isEmpty
@@ -287,6 +341,8 @@ class LinkedPhone {
         text: '${r['body'] ?? r['source']}',
         time: deviceTime(r),
         outgoing: r['type'] != 1,
+        delivered: smsDelivered(r),
+        sendState: deviceSendState(r),
       ),
   ];
 }

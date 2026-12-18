@@ -478,8 +478,8 @@ class _VideoControlsState extends State<VideoControls> {
               tooltip: value.isPlaying ? tr('Duraklat') : tr('Oynat'),
               icon: Icon(
                 value.isPlaying
-                    ? Icons.pause_circle_filled_rounded
-                    : Icons.play_circle_fill_rounded,
+                    ? Icons.pause_circle_outline_rounded
+                    : Icons.play_circle_outline_rounded,
               ),
             ),
             Positioned(
@@ -532,8 +532,8 @@ class _VideoControlsState extends State<VideoControls> {
                             : tr('Sesi aç'),
                         icon: Icon(
                           value.volume > 0
-                              ? Icons.volume_up_rounded
-                              : Icons.volume_off_rounded,
+                              ? Icons.volume_up_outlined
+                              : Icons.volume_off_outlined,
                         ),
                       ),
                       IconButton(

@@ -216,7 +216,7 @@ class _FocusScreenState extends State<FocusScreen> {
                     SwitchListTile(
                       secondary: Icon(
                         s.active
-                            ? Icons.bedtime_rounded
+                            ? Icons.bedtime_outlined
                             : Icons.bedtime_outlined,
                       ),
                       title: Text(tr('Odak modu')),
@@ -248,7 +248,7 @@ class _FocusScreenState extends State<FocusScreen> {
                       ListTile(
                         leading: Icon(
                           Icons.warning_amber_rounded,
-                          color: theme.colorScheme.error,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                         title: Text(
                           tr(
@@ -337,7 +337,7 @@ class _FocusScreenState extends State<FocusScreen> {
                         ),
                       ),
                     ListTile(
-                      leading: const Icon(Icons.person_add_alt_rounded),
+                      leading: const Icon(Icons.person_add_alt_outlined),
                       title: Text(tr('VIP ekle')),
                       onTap: _addVip,
                     ),

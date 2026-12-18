@@ -91,7 +91,7 @@ class _DesktopScreenState extends State<DesktopScreen> {
                   title: tr('Bağlantı'),
                   children: [
                     SwitchListTile(
-                      secondary: const Icon(Icons.computer_rounded),
+                      secondary: const Icon(Icons.computer_outlined),
                       title: Text(tr('Bilgisayardan OneChat')),
                       subtitle: Text(
                         status.enabled
@@ -181,7 +181,7 @@ class _DesktopScreenState extends State<DesktopScreen> {
                     else
                       for (final session in status.sessions)
                         ListTile(
-                          leading: const Icon(Icons.laptop_rounded),
+                          leading: const Icon(Icons.laptop_outlined),
                           title: Text(session.name),
                           subtitle: Text(
                             tr('Son kullanım: {when}', {

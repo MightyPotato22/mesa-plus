@@ -1,3 +1,4 @@
+import '../ui/avatars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -187,16 +188,10 @@ class _NotificationSourcesState extends State<NotificationSourcesScreen>
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                               ),
-                              leading: CircleAvatar(
-                                backgroundColor: item.enabled
-                                    ? theme.colorScheme.primaryContainer
-                                    : theme.colorScheme.surfaceContainerHigh,
-                                foregroundColor: item.enabled
-                                    ? theme.colorScheme.onPrimaryContainer
-                                    : theme.colorScheme.onSurfaceVariant,
-                                child: Text(
-                                  item.name.characters.first.toUpperCase(),
-                                ),
+                              leading: AppIcon(
+                                packageName: item.packageName,
+                                name: item.name,
+                                size: 28,
                               ),
                               title: Text(
                                 item.name,
@@ -214,11 +209,9 @@ class _NotificationSourcesState extends State<NotificationSourcesScreen>
                               ),
                               trailing: Icon(
                                 item.enabled
-                                    ? Icons.check_circle_rounded
+                                    ? Icons.check_circle_outlined
                                     : Icons.add_rounded,
-                                color: item.enabled
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.onSurfaceVariant,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                               onTap: _saving ? null : () => _configure(item),
                             ),

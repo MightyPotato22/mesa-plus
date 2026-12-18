@@ -2,7 +2,7 @@ import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../ui/service_mark.dart';
 
 import '../core/web_services.dart';
 import '../ui/avatars.dart';
@@ -75,10 +75,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
   Future<void> _load() async {
     final services = await widget.bridge.services();
     if (!mounted) return;
-    // Sitenin simgesi sonradan iner; gelen kutusundaki rozetler de yenilensin.
-    for (final s in services) {
-      AppIcons.refreshIfChanged(s.packageName, s.iconVersion);
-    }
     setState(() => _services = services);
   }
 
@@ -288,88 +284,6 @@ Future<String?> addWebService(BuildContext context, WebBridge bridge) async {
   return id;
 }
 
-/// Servisin simgesi: kurulu uygulamanın ya da sitenin simgesi (yerel taraf
-/// seçer), yoksa katalog simgesi, o da yoksa servis renginde baş harf.
-class WebServiceIcon extends StatelessWidget {
-  const WebServiceIcon({
-    super.key,
-    required this.name,
-    required this.color,
-    this.packageName,
-    this.catalogId,
-    this.size = 48,
-  });
-
-  final String name;
-  final Color color;
-
-  /// Simgesi sorulacak paket ("web:discord" ya da kurulu uygulama).
-  final String? packageName;
-
-  /// Katalogdaki servis ("discord"): uygulamayla gelen simgesi kullanılır.
-  final String? catalogId;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final letter = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        name.characters.first.toUpperCase(),
-        style: TextStyle(
-          color: color.computeLuminance() > 0.6 ? Colors.black : Colors.white,
-          fontSize: size * 0.45,
-          fontWeight: FontWeight.w700,
-          height: 1,
-        ),
-      ),
-    );
-    final id = catalogId == "olxro" ? null : catalogId;
-    final fallback = id == null
-        ? letter
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(size * 0.26),
-            child: Image.asset(
-              'assets/web_icons/$id.png',
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-              filterQuality: FilterQuality.medium,
-              errorBuilder: (_, _, _) => letter,
-            ),
-          );
-    final package = packageName;
-    if (package == null) return fallback;
-    return FutureBuilder<Uint8List?>(
-      future: AppIcons.load(package),
-      initialData: AppIcons.peek(package),
-      builder: (context, snapshot) => switch (snapshot.data) {
-        final bytes? => ClipRRect(
-          borderRadius: BorderRadius.circular(size * 0.26),
-          child: Image.memory(
-            bytes,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            filterQuality: FilterQuality.medium,
-          ),
-        ),
-        null => fallback,
-      },
-    );
-  }
-}
-
-/// Telefondaki uygulamanın kısayolu: gerçek simgesi, adı, okunmamış rozeti.
 class _AppTile extends StatelessWidget {
   const _AppTile({required this.app, required this.onTap});
 
@@ -391,7 +305,11 @@ class _AppTile extends StatelessWidget {
               isLabelVisible: app.unread > 0,
               label: Text(app.unread > 99 ? '99+' : '${app.unread}'),
               offset: const Offset(4, -4),
-              child: AppIcon(packageName: app.packageName, size: 48),
+              child: AppIcon(
+                packageName: app.packageName,
+                name: app.name,
+                size: 38,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
@@ -453,9 +371,8 @@ class _ServiceTile extends StatelessWidget {
                           : null,
                       smallSize: 12,
                       offset: const Offset(6, -6),
-                      child: WebServiceIcon(
+                      child: ServiceMark(
                         name: service.name,
-                        color: service.color,
                         packageName: service.packageName,
                         catalogId: service.catalogId,
                         size: 56,
@@ -520,7 +437,7 @@ class _EmptyState extends StatelessWidget {
           Icon(
             Icons.language_rounded,
             size: 56,
-            color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 16),
           Text(
@@ -554,9 +471,8 @@ class _EmptyState extends StatelessWidget {
             children: [
               for (final item in catalog.where((c) => !c.appInstalled))
                 ActionChip(
-                  avatar: WebServiceIcon(
+                  avatar: ServiceMark(
                     name: item.name,
-                    color: item.color,
                     packageName: item.appPackage,
                     catalogId: item.id,
                     size: 20,
@@ -606,9 +522,8 @@ class _AddServiceSheet extends StatelessWidget {
           ),
           for (final item in catalog)
             ListTile(
-              leading: WebServiceIcon(
+              leading: ServiceMark(
                 name: item.name,
-                color: item.color,
                 packageName: item.appPackage,
                 catalogId: item.id,
                 size: 40,
@@ -624,7 +539,7 @@ class _AddServiceSheet extends StatelessWidget {
               backgroundColor: theme.colorScheme.secondaryContainer,
               child: Icon(
                 Icons.language_rounded,
-                color: theme.colorScheme.onSecondaryContainer,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             title: Text(tr('Başka bir site')),
@@ -832,9 +747,8 @@ class _ServiceSettingsSheetState extends State<_ServiceSettingsSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: WebServiceIcon(
+            leading: ServiceMark(
               name: _name,
-              color: service.color,
               packageName: service.packageName,
               catalogId: service.catalogId,
               size: 44,
@@ -900,7 +814,7 @@ class _ServiceSettingsSheetState extends State<_ServiceSettingsSheet> {
           ListTile(
             leading: Icon(
               Icons.delete_outline_rounded,
-              color: theme.colorScheme.error,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
             title: Text(
               tr('Kaldır'),

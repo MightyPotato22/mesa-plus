@@ -191,6 +191,7 @@ const fr = <String, String>{
   'Zamanla': 'Programmer',
   'Kamera': 'Appareil photo',
   'Sesli mesajı gönder': 'Envoyer le message vocal',
+  'Gönder (basılı tutun: seçenekler)': 'Envoyer (maintenir pour les options)',
   'Gönder (basılı tutun: zamanla)': 'Envoyer (appui long : programmer)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'Les réponses aux services web s\'écrivent sur la page du service.',
@@ -213,6 +214,8 @@ const fr = <String, String>{
   'Gönderilemedi': 'Non envoyé',
   'Gönderiliyor': 'Envoi',
   'Görüldü': 'Vu',
+  'Teslim edildi': 'Distribué',
+  'Uygulamaya aktarıldı': 'Transmis à l’application',
   'Gönderildi': 'Envoyé',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'Lire ici n\'envoie pas « vu » dans {appName}. C\'est envoyé si vous répondez.',
@@ -641,8 +644,8 @@ const fr = <String, String>{
       '• La connexion va uniquement vers les serveurs de Telegram ; les messages sont stockés uniquement sur ce téléphone.\n• Les confirmations de lecture ne sont pas envoyées et vous n\'apparaissez pas en ligne.\n• Cet appareil apparaît dans la liste « Sessions actives » de Telegram.\n• Tant qu\'il est connecté, une notification silencieuse « Connecté à Telegram » reste dans la barre d\'état.',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'Appuyez longuement sur une discussion : épinglez-la, reportez-la ou fusionnez-la avec la discussion de la même personne dans une autre appli.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'Appuyez longuement sur le bouton d\'envoi : programmez le message à l\'heure de votre choix.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'Appuyez longuement sur Envoyer pour choisir une application ou programmer un message.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'Le bouton galerie en haut d\'une discussion : toutes les photos et vidéos échangées avec cette personne au même endroit.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

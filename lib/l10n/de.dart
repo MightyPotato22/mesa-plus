@@ -190,6 +190,7 @@ const de = <String, String>{
   'Zamanla': 'Planen',
   'Kamera': 'Kamera',
   'Sesli mesajı gönder': 'Sprachnachricht senden',
+  'Gönder (basılı tutun: seçenekler)': 'Senden (für Optionen gedrückt halten)',
   'Gönder (basılı tutun: zamanla)': 'Senden (gedrückt halten: planen)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'Antworten an Webdienste schreibst du auf der Seite des Dienstes.',
@@ -212,6 +213,8 @@ const de = <String, String>{
   'Gönderilemedi': 'Nicht gesendet',
   'Gönderiliyor': 'Wird gesendet',
   'Görüldü': 'Gelesen',
+  'Teslim edildi': 'Zugestellt',
+  'Uygulamaya aktarıldı': 'An App übergeben',
   'Gönderildi': 'Gesendet',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'Hier zu lesen sendet in {appName} kein „gelesen“. Es wird gesendet, wenn du antwortest.',
@@ -634,8 +637,8 @@ const de = <String, String>{
       '• Die Verbindung geht nur zu den Telegram-Servern; Nachrichten werden nur auf diesem Telefon gespeichert.\n• Lesebestätigungen werden nicht gesendet, und du erscheinst nicht online.\n• Dieses Gerät erscheint in Telegram unter „Aktive Sitzungen“.\n• Solange verbunden, bleibt eine lautlose Benachrichtigung „Mit Telegram verbunden“ in der Statusleiste.',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'Tippe lange auf einen Chat: anheften, auf später verschieben oder mit dem Chat derselben Person in einer anderen App zusammenführen.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'Halte den Senden-Knopf gedrückt: plane die Nachricht für eine beliebige Uhrzeit.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'Halte Senden gedrückt, um eine App auszuwählen oder eine Nachricht zu planen.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'Der Galerie-Knopf oben im Chat: alle mit dieser Person geteilten Fotos und Videos an einem Ort.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

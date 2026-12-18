@@ -418,7 +418,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           _update((s) => s.copyWith(hideTelegramChannels: v)),
                     ),
                     ListTile(
-                      leading: const Icon(Icons.computer_rounded),
+                      leading: const Icon(Icons.computer_outlined),
                       title: Text(tr('Bilgisayardan OneChat')),
                       subtitle: Text(
                         tr(
@@ -473,7 +473,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   title: tr('Gizlilik'),
                   children: [
                     ListTile(
-                      leading: Icon(Icons.visibility_off_rounded),
+                      leading: Icon(Icons.visibility_off_outlined),
                       title: Text(tr('Görmeden okuma')),
                       subtitle: Text(
                         tr(
@@ -482,7 +482,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       ),
                     ),
                     ListTile(
-                      leading: Icon(Icons.restore_from_trash_rounded),
+                      leading: Icon(Icons.restore_from_trash_outlined),
                       title: Text(tr('Silinen mesajlar korunur')),
                       subtitle: Text(
                         tr(
@@ -535,7 +535,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     title: tr('Yapay zekâ'),
                     children: [
                       ListTile(
-                        leading: const Icon(Icons.auto_awesome_rounded),
+                        leading: const Icon(Icons.auto_awesome_outlined),
                         title: Text(tr('Yapay zekâ asistanı')),
                         subtitle: Text(
                           tr(
@@ -733,8 +733,8 @@ class _HealthCard extends StatelessWidget {
       VoidCallback? onFix,
     }) => ListTile(
       leading: Icon(
-        ok ? Icons.check_circle_rounded : Icons.error_rounded,
-        color: ok ? const Color(0xFF22B573) : const Color(0xFFF59E0B),
+        ok ? Icons.check_circle_outlined : Icons.error_outlined,
+        color: theme.colorScheme.onSurfaceVariant,
       ),
       title: Text(title),
       subtitle: Text(subtitle),
@@ -786,7 +786,7 @@ class _HealthCard extends StatelessWidget {
           },
         ),
         row(
-          icon: Icons.battery_full_rounded,
+          icon: Icons.battery_full_outlined,
           title: tr('Pil kısıtlaması yok'),
           subtitle: health.batteryUnrestricted
               ? tr('Arka planda kapatılmaz')
@@ -804,7 +804,7 @@ class _HealthCard extends StatelessWidget {
           ListTile(
             leading: Icon(
               Icons.rocket_launch_outlined,
-              color: theme.colorScheme.primary,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
             title: Text(tr('Otomatik başlatma (Xiaomi)')),
             subtitle: Text(

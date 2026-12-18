@@ -1,3 +1,4 @@
+import '../ui/avatars.dart';
 import 'package:mesaj_merkezi/l10n/l10n.dart';
 import 'dart:async';
 
@@ -209,7 +210,11 @@ class _TelegramScreenState extends State<TelegramScreen> {
         const SizedBox(height: 24),
         FilledButton.icon(
           onPressed: _busy ? null : _connect,
-          icon: const Icon(Icons.telegram),
+          icon: AppIcon(
+            packageName: 'org.telegram.messenger',
+            size: 24,
+            color: theme.colorScheme.onPrimary,
+          ),
           label: Text(tr('Telegram\'a bağlan')),
         ),
       ],

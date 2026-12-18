@@ -188,6 +188,7 @@ const en = <String, String>{
   'Zamanla': 'Schedule',
   'Kamera': 'Camera',
   'Sesli mesajı gönder': 'Send voice message',
+  'Gönder (basılı tutun: seçenekler)': 'Send (hold for options)',
   'Gönder (basılı tutun: zamanla)': 'Send (hold to schedule)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'Replies to web services are written on the service\'s own page.',
@@ -208,6 +209,8 @@ const en = <String, String>{
   'Gönderilemedi': 'Not sent',
   'Gönderiliyor': 'Sending',
   'Görüldü': 'Seen',
+  'Teslim edildi': 'Delivered',
+  'Uygulamaya aktarıldı': 'Handed to app',
   'Gönderildi': 'Sent',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'Reading here doesn\'t send "seen" in {appName}. It\'s sent if you reply.',
@@ -623,8 +626,8 @@ const en = <String, String>{
       '• The connection goes only to Telegram\'s servers; messages are stored only on this phone.\n• Read receipts aren\'t sent and you don\'t appear online.\n• This device appears in Telegram\'s "Active sessions" list.\n• While connected, a silent "Connected to Telegram" notification stays in the status bar.',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'Touch and hold a chat: pin it, snooze it for later, or merge it with the same person\'s chat in another app.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'Touch and hold the send button: schedule the message for any time you like.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'Hold Send to choose an app or schedule a message.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'The gallery button at the top of a chat: all photos and videos shared with that person in one place.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

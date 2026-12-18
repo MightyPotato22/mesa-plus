@@ -29,6 +29,8 @@ import '../core/settings.dart';
 import '../core/smart_actions.dart';
 import '../core/telegram.dart';
 import '../ui/avatars.dart';
+import '../ui/composer_actions.dart';
+import '../ui/message_status.dart';
 import '../ui/text_dialog.dart';
 import '../ui/theme.dart';
 import 'assistant_ui.dart';
@@ -77,19 +79,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _reload = ReloadQueue();
   Map<String, Map<String, ChatReaction>> _reactions = const {};
 
-  /// Yanıtın gideceği sohbet (kişi ekranında üstteki şeritten seçilir).
+  /// Yanıtın gideceği sohbet (Gönder düğmesine basılı tutarak seçilir).
   late Conversation _active = preferredMember(_members);
   final _smsInput = TextEditingController();
   LinkedPhone? _phone;
   bool _refreshPhone = true;
   bool _viaSms = false;
   bool _smsBusy = false;
+  bool _attaching = false;
   DateTime? _lastActivity;
   String get _displayName =>
       _isPerson ? _title : _phone?.person['name'] as String? ?? _title;
   bool get _multipleRoutes => _isPerson || _phone != null;
   bool get _routeLocked =>
-      _sending || _smsBusy || _recordingSince != null || _holdRecording;
+      _sending ||
+      _smsBusy ||
+      _attaching ||
+      _recordingSince != null ||
+      _holdRecording;
   List<Conversation> get _routes => [..._members, ?_phone?.route];
 
   Future<void> _openPhone() async {
@@ -254,6 +261,93 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  bool _choosingRoute = false;
+  bool get _hasSameService => _members.any(
+    (m) => m.key != _key && MessagingApp.of(m.packageName).name == _appName,
+  );
+
+  String get _routeLabel =>
+      _hasSameService ? '$_appName · ${_active.title}' : _appName;
+
+  Future<void> _pickRoute() async {
+    if (_routeLocked || !_multipleRoutes || _choosingRoute) return;
+    final active = _viaSms ? _phone!.route : _active;
+    final routes = _routes;
+    final canSchedule = !_viaSms && _canAttach && _input.text.trim().isNotEmpty;
+    _choosingRoute = true;
+    try {
+      final result =
+          await showModalBottomSheet<({Conversation? route, bool schedule})>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (ctx) => SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * .72,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        20,
+                        4,
+                        20,
+                        8,
+                      ),
+                      child: Text(
+                        tr('Yanıt:'),
+                        style: Theme.of(ctx).textTheme.titleMedium,
+                      ),
+                    ),
+                    for (final m in routes)
+                      ListTile(
+                        key: ValueKey('route-${m.key}'),
+                        leading: AppIcon(packageName: m.packageName, size: 24),
+                        title: Text(MessagingApp.of(m.packageName).name),
+                        subtitle: Text(
+                          m.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: m.key == active.key
+                            ? const Icon(Icons.check_rounded)
+                            : null,
+                        onTap: () =>
+                            Navigator.pop(ctx, (route: m, schedule: false)),
+                      ),
+                    if (canSchedule) ...[
+                      const Divider(height: 12, indent: 16, endIndent: 16),
+                      ListTile(
+                        leading: const Icon(Icons.schedule_outlined),
+                        title: Text(tr('Zamanla')),
+                        subtitle: Text(_routeLabel),
+                        onTap: () =>
+                            Navigator.pop(ctx, (route: null, schedule: true)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+      if (!mounted || result == null || _routeLocked) return;
+      if (result.schedule) {
+        if (!_viaSms && _key == active.key && canSchedule) await _schedule();
+        return;
+      }
+      final current = _routes
+          .where((m) => m.key == result.route?.key)
+          .firstOrNull;
+      if (current != null) _select(current);
+    } finally {
+      _choosingRoute = false;
+    }
+  }
+
   /// Kişi ekranında yanıtın gideceği uygulamayı değiştirir.
   void _select(Conversation member) {
     if (_routeLocked) return;
@@ -268,6 +362,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() {
       _viaSms = false;
       _active = member;
+      _suggestions = null;
       _mode = _initialMode(member);
       _shareKinds = null;
     });
@@ -522,17 +617,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(tr('Mesajınız bu sohbete de kaydedildi.')),
-          action: SnackBarAction(
-            label: tr('Gönderilmedi'),
-            onPressed: () => widget.bridge.deleteMessage(key, id),
-          ),
-        ),
-      );
+    // A handoff can be removed from its message menu, even after restart.
   }
 
   @override
@@ -620,6 +705,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final switchRoute =
         fresh &&
         !_routeLocked &&
+        !_choosingRoute &&
         !_showEmoji &&
         _input.text.isEmpty &&
         _smsInput.text.isEmpty;
@@ -770,6 +856,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   telegram: isTelegramKey(key),
                   selected: m.ownReaction,
                 ),
+              if (m.handoff)
+                ListTile(
+                  leading: const Icon(Icons.undo_rounded),
+                  title: Text(tr('Gönderilmedi')),
+                  subtitle: Text(tr('Mesajınız bu sohbete de kaydedildi.')),
+                  onTap: () => Navigator.of(context).pop('undoHandoff'),
+                ),
               if (m.failed) ...[
                 ListTile(
                   leading: const Icon(Icons.refresh_rounded),
@@ -780,7 +873,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ListTile(
                   leading: Icon(
                     Icons.delete_outline_rounded,
-                    color: Theme.of(context).colorScheme.error,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   title: Text(tr('Sil')),
                   subtitle: Text(tr('Karşı tarafa hiç gitmedi')),
@@ -828,6 +921,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     switch (choice) {
+      case 'undoHandoff':
+        await widget.bridge.deleteMessage(_memberOf(m).key, m.id);
+        await _load();
       case 'source':
         if (!await widget.bridge.openInSourceApp(_memberOf(m))) {
           _snack(tr('Uygulama açılamadı.'));
@@ -897,7 +993,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ),
             for (final m in _scheduled)
               ListTile(
-                leading: const Icon(Icons.schedule_send_rounded),
+                leading: const Icon(Icons.schedule_send_outlined),
                 title: Text(
                   localizeStored(m.text),
                   maxLines: 2,
@@ -1025,6 +1121,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   };
 
   Future<void> _attach() async {
+    if (_routeLocked) return;
+    setState(() => _attaching = true);
+    try {
+      await _chooseAttachment();
+    } finally {
+      if (mounted) setState(() => _attaching = false);
+    }
+  }
+
+  Future<void> _chooseAttachment() async {
     _inputFocus.unfocus();
     setState(() => _showEmoji = false);
     final replies =
@@ -1095,6 +1201,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       useSafeArea: true,
       builder: (context) => _SendPreviewSheet(
         items: items,
+        packageName: _active.packageName,
         appName: _appName,
         direct: _telegram && _mode == ReplyMode.direct,
       ),
@@ -1113,10 +1220,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     _holdRecording = hold;
     if (!await widget.bridge.micPermission()) {
+      _holdRecording = false;
       _snack(tr('Sesli mesaj için mikrofon izni gerekli.'));
       return;
     }
     if (!await widget.bridge.startRecording()) {
+      _holdRecording = false;
       _snack(tr('Kayıt başlatılamadı.'));
       return;
     }
@@ -1216,7 +1325,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ),
             for (final reply in replies)
               ListTile(
-                leading: const Icon(Icons.bolt_rounded),
+                leading: const Icon(Icons.bolt_outlined),
                 title: Text(reply),
                 onTap: () => Navigator.of(context).pop(reply),
               ),
@@ -1298,7 +1407,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ),
                     _PresenceLine(
                       conversationKey: _key,
-                      appName: _multipleRoutes
+                      appName: _hasSameService && !_viaSms
+                          ? _routeLabel
+                          : _multipleRoutes
                           ? {
                               for (final member in _routes)
                                 MessagingApp.of(member.packageName).name,
@@ -1442,12 +1553,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   if (mounted) setState(() {});
                 },
               ),
-            if (_multipleRoutes)
-              _PersonSwitcher(
-                members: _routes,
-                active: _viaSms ? _phone!.route : _active,
-                onSelect: _routeLocked ? null : _select,
-              ),
             if (_viaSms)
               SafeArea(
                 top: false,
@@ -1456,6 +1561,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   api: widget.bridge,
                   person: _phone!.person,
                   input: _smsInput,
+                  onPick: _pickRoute,
                   refresh: _reloadPhone,
                   onBusy: (value) {
                     if (mounted) setState(() => _smsBusy = value);
@@ -1554,7 +1660,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   groupEnd: groupEnd,
                   appName: app.name,
                   // Okundu bilgisini yalnızca Telegram verir.
-                  showTicks: _isPerson ? m.id.startsWith('tg-') : _telegram,
                   sourcePackage: _multipleRoutes ? _sourceOf[m.id] : null,
                   onOpenMedia: () => _openMedia(m),
                   onLongPress: () {
@@ -1858,9 +1963,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.schedule_send_rounded,
+                        Icons.schedule_send_outlined,
                         size: 16,
-                        color: scheme.primary,
+                        color: scheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1881,7 +1986,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       Icon(
                         Icons.chevron_right_rounded,
                         size: 18,
-                        color: scheme.primary,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -2001,42 +2106,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                     icon: const Icon(Icons.attach_file_rounded),
                                     tooltip: tr('Fotoğraf, video, dosya'),
                                   ),
-                                // Planlı mesaj: yazmaya başlayınca görünür.
-                                if (hasText && _canAttach)
-                                  IconButton(
-                                    onPressed: _sending ? null : _schedule,
-                                    icon: const Icon(
-                                      Icons.schedule_send_outlined,
-                                    ),
-                                    tooltip: tr('Zamanla'),
-                                  ),
                               ],
                             ),
                           ),
                   ),
                   const SizedBox(width: 6),
-                  if (recording != null && !_holdRecording)
-                    _ActionButton(
-                      icon: Icons.send_rounded,
-                      tooltip: tr('Sesli mesajı gönder'),
-                      onPressed: () => _stopRecording(send: true),
-                    )
-                  else if (hasText || !_canAttach || !_accepts('voice'))
-                    _ActionButton(
-                      icon: Icons.send_rounded,
-                      tooltip: tr('Gönder (basılı tutun: zamanla)'),
-                      onPressed: _sending || !hasText ? null : _send,
-                      onLongPress: _sending || !hasText ? null : _schedule,
-                    )
-                  else
-                    _MicButton(
-                      recording: recording != null,
-                      onTap: _startRecording,
-                      onHoldStart: () =>
-                          _recordingStarting = _startRecording(hold: true),
-                      onHoldEnd: () => _endHold(send: true),
-                      onHoldCancel: () => _endHold(send: false),
-                    ),
+                  ComposerActions(
+                    packageName: _active.packageName,
+                    routeTitle: _routeLabel,
+                    onPick: _multipleRoutes && !_routeLocked
+                        ? _pickRoute
+                        : null,
+                    action: recording != null && !_holdRecording
+                        ? SendAction(
+                            tooltip: tr('Sesli mesajı gönder'),
+                            onSend: () => _stopRecording(send: true),
+                          )
+                        : hasText || !_canAttach || !_accepts('voice')
+                        ? SendAction(
+                            tooltip: _multipleRoutes
+                                ? tr('Gönder (basılı tutun: seçenekler)')
+                                : tr('Gönder (basılı tutun: zamanla)'),
+                            onSend: _routeLocked || !hasText ? null : _send,
+                            onHold: _routeLocked
+                                ? null
+                                : _multipleRoutes
+                                ? _pickRoute
+                                : hasText
+                                ? _schedule
+                                : null,
+                          )
+                        : _MicButton(
+                            recording: recording != null,
+                            onTap: _startRecording,
+                            onHoldStart: () => _recordingStarting =
+                                _startRecording(hold: true),
+                            onHoldEnd: () => _endHold(send: true),
+                            onHoldCancel: () => _endHold(send: false),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -2087,14 +2195,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   tr('{name} · Web mesajları', {'name': service.name}),
                 ),
               ),
-          TextButton.icon(
-            onPressed: _openInApp,
-            icon: const Icon(Icons.open_in_new_rounded),
-            label: Text(
-              _mode == ReplyMode.web
-                  ? tr('{name} sayfasında yanıtla', {'name': app.name})
-                  : tr('{name} uygulamasında aç', {'name': app.name}),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (_multipleRoutes)
+                IconButton(
+                  key: const ValueKey('composer-service'),
+                  tooltip: "${tr('Yanıt:')} $_routeLabel",
+                  onPressed: _routeLocked ? null : _pickRoute,
+                  icon: AppIcon(packageName: _active.packageName, size: 22),
+                ),
+              Flexible(
+                child: TextButton.icon(
+                  onPressed: _openInApp,
+                  onLongPress: _multipleRoutes ? _pickRoute : null,
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(
+                    _mode == ReplyMode.web
+                        ? tr('{name} sayfasında yanıtla', {'name': app.name})
+                        : tr('{name} uygulamasında aç', {'name': app.name}),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -2152,58 +2275,6 @@ class _PresenceLine extends StatelessWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.onLongPress,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: enabled
-                ? AppTheme.brand
-                : Theme.of(context).colorScheme.surfaceContainerHighest,
-          ),
-          child: InkWell(
-            onTap: onPressed,
-            onLongPress: onLongPress,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
-              transitionBuilder: (child, a) =>
-                  ScaleTransition(scale: a, child: child),
-              child: Icon(
-                icon,
-                key: ValueKey(icon),
-                color: enabled
-                    ? Colors.white
-                    : Theme.of(context).colorScheme.outline,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Ses kaydı sürerken yazma alanının içi: süre, iptal (basılı tutarken sola kaydırma).
 class _RecordingStatus extends StatelessWidget {
   const _RecordingStatus({
@@ -2233,7 +2304,10 @@ class _RecordingStatus extends StatelessWidget {
         children: [
           IconButton(
             onPressed: onCancel,
-            icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: scheme.onSurfaceVariant,
+            ),
             tooltip: tr('Kaydı sil'),
           ),
           // Yanıp sönen kayıt noktası.
@@ -2243,9 +2317,9 @@ class _RecordingStatus extends StatelessWidget {
             duration: const Duration(milliseconds: 900),
             builder: (_, v, _) => Opacity(
               opacity: v,
-              child: const Icon(
-                Icons.fiber_manual_record,
-                color: Colors.red,
+              child: Icon(
+                Icons.radio_button_checked_rounded,
+                color: scheme.onSurface,
                 size: 14,
               ),
             ),
@@ -2318,19 +2392,16 @@ class _MicButtonState extends State<_MicButton> {
         onLongPressEnd: (_) {
           if (!_cancelled) widget.onHoldEnd();
         },
-        child: AnimatedScale(
-          scale: widget.recording ? 1.25 : 1,
-          duration: const Duration(milliseconds: 150),
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: widget.recording
-                  ? const Color(0xffc42c39)
-                  : AppTheme.brand,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox.square(
+          dimension: 48,
+          child: AnimatedScale(
+            scale: widget.recording ? 1.12 : 1,
+            duration: const Duration(milliseconds: 150),
+            child: Icon(
+              Icons.mic_none_rounded,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
-            child: const Icon(Icons.mic_rounded, color: Colors.white),
           ),
         ),
       ),
@@ -2394,7 +2465,9 @@ class _AttachSheet extends StatelessWidget {
 
 /// Seçilenlerin önizlemesi ve açıklama; Gönder açıklamayı (boş olabilir) döner.
 class _SendPreviewSheet extends StatefulWidget {
+  final String packageName;
   const _SendPreviewSheet({
+    required this.packageName,
     required this.items,
     required this.appName,
     required this.direct,
@@ -2454,8 +2527,8 @@ class _SendPreviewSheetState extends State<_SendPreviewSheet> {
                               children: [
                                 Icon(
                                   item.kind == 'video'
-                                      ? Icons.movie_rounded
-                                      : Icons.insert_drive_file_rounded,
+                                      ? Icons.movie_outlined
+                                      : Icons.insert_drive_file_outlined,
                                   size: 40,
                                 ),
                                 Padding(
@@ -2499,10 +2572,12 @@ class _SendPreviewSheetState extends State<_SendPreviewSheet> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                _ActionButton(
-                  icon: Icons.send_rounded,
-                  tooltip: tr('Gönder'),
-                  onPressed: () => Navigator.of(context).pop(_caption.text),
+                ComposerActions(
+                  packageName: widget.packageName,
+                  action: SendAction(
+                    tooltip: tr('Gönder'),
+                    onSend: () => Navigator.of(context).pop(_caption.text),
+                  ),
                 ),
               ],
             ),
@@ -2623,7 +2698,6 @@ class _Bubble extends StatelessWidget {
     required this.groupStart,
     required this.groupEnd,
     required this.appName,
-    required this.showTicks,
     required this.onOpenMedia,
     required this.onLongPress,
     this.sourcePackage,
@@ -2641,7 +2715,6 @@ class _Bubble extends StatelessWidget {
   final String appName;
 
   /// Giden mesajda ✓ / ✓✓ (yalnızca Telegram okundu bilgisi verir).
-  final bool showTicks;
   final VoidCallback onOpenMedia;
 
   @override
@@ -2666,9 +2739,11 @@ class _Bubble extends StatelessWidget {
       children: [
         if (message.deleted) ...[
           Icon(
-            Icons.delete_forever_rounded,
+            Icons.delete_forever_outlined,
             size: 13,
-            color: mine ? textColor.withValues(alpha: 0.8) : scheme.error,
+            color: mine
+                ? textColor.withValues(alpha: 0.8)
+                : scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 2),
           Text(
@@ -2680,14 +2755,20 @@ class _Bubble extends StatelessWidget {
           ),
         ],
         if (sourcePackage case final source?) ...[
-          AppIcon(packageName: source, size: 14),
+          AppIcon(
+            packageName: source,
+            size: 15,
+            color: mine && !sticker ? Colors.white : scheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 4),
         ],
         if (message.starred) ...[
           Icon(
-            Icons.bookmark_rounded,
+            Icons.bookmark_border_rounded,
             size: 13,
-            color: mine ? textColor.withValues(alpha: 0.85) : scheme.primary,
+            color: mine
+                ? textColor.withValues(alpha: 0.85)
+                : scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 3),
         ],
@@ -2701,40 +2782,25 @@ class _Bubble extends StatelessWidget {
                 : scheme.onSurfaceVariant,
           ),
         ),
-        if (mine && message.failed) ...[
+        if (mine) ...[
           const SizedBox(width: 3),
-          Icon(
-            Icons.error_rounded,
-            size: 15,
-            color: sticker ? scheme.error : Colors.white,
-            semanticLabel: tr('Gönderilemedi'),
+          MessageStatus(
+            foreground: sticker ? scheme.onSurfaceVariant : textColor,
+            state: message.sendState,
+            delivered: message.delivered,
+            read: message.read,
+            handoff: message.handoff,
           ),
-          const SizedBox(width: 2),
-          Text(
-            tr('Gönderilemedi'),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: sticker ? scheme.error : Colors.white,
-              fontWeight: FontWeight.w700,
+          if (message.failed) ...[
+            const SizedBox(width: 2),
+            Text(
+              tr('Gönderilemedi'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: sticker ? scheme.error : Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-        ] else if (mine && message.pending) ...[
-          const SizedBox(width: 3),
-          Icon(
-            Icons.schedule_rounded,
-            size: 14,
-            color: textColor.withValues(alpha: 0.72),
-            semanticLabel: tr('Gönderiliyor'),
-          ),
-        ] else if (mine && showTicks) ...[
-          const SizedBox(width: 3),
-          Icon(
-            message.read ? Icons.done_all_rounded : Icons.done_rounded,
-            size: 15,
-            color: message.read
-                ? const Color(0xFF8CF0C8)
-                : textColor.withValues(alpha: 0.72),
-            semanticLabel: message.read ? tr('Görüldü') : tr('Gönderildi'),
-          ),
+          ],
         ],
       ],
     );
@@ -2941,10 +3007,7 @@ class _GhostHint extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(
           children: [
-            Icon(
-              Icons.visibility_off_rounded,
-              color: scheme.onSecondaryContainer,
-            ),
+            Icon(Icons.visibility_off_outlined, color: scheme.onSurfaceVariant),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -3024,7 +3087,7 @@ class _MediaPreview extends StatelessWidget {
                 child: Icon(
                   message.mediaKind == 'animation'
                       ? Icons.gif_rounded
-                      : Icons.play_arrow_rounded,
+                      : Icons.play_arrow_outlined,
                   color: Colors.white,
                   size: 36,
                   semanticLabel: tr('Oynat'),
@@ -3061,8 +3124,8 @@ class _OpenableMedia extends StatelessWidget {
           children: [
             Icon(
               message.isVideo
-                  ? Icons.play_circle_fill_rounded
-                  : Icons.image_rounded,
+                  ? Icons.play_circle_outline_rounded
+                  : Icons.image_outlined,
               color: color,
               size: 36,
             ),
@@ -3191,8 +3254,8 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
                     onPressed: _toggle,
                     icon: Icon(
                       value?.isPlaying ?? false
-                          ? Icons.pause_circle_filled_rounded
-                          : Icons.play_circle_fill_rounded,
+                          ? Icons.pause_circle_outline_rounded
+                          : Icons.play_circle_outline_rounded,
                       color: widget.color,
                       size: 38,
                     ),
@@ -3260,10 +3323,10 @@ class _SourceOnlyMedia extends StatelessWidget {
           children: [
             Icon(
               message.isVideo
-                  ? Icons.play_circle_fill_rounded
+                  ? Icons.play_circle_outline_rounded
                   : message.isVoice
-                  ? Icons.mic_rounded
-                  : Icons.image_rounded,
+                  ? Icons.mic_none_rounded
+                  : Icons.image_outlined,
               color: color,
               size: 34,
             ),
@@ -3294,136 +3357,6 @@ class _SourceOnlyMedia extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Kişi ekranında yanıtın gideceği uygulama (WhatsApp, Instagram, Telegram…).
-class _PersonSwitcher extends StatelessWidget {
-  const _PersonSwitcher({
-    required this.members,
-    required this.active,
-    required this.onSelect,
-  });
-
-  final List<Conversation> members;
-  final Conversation active;
-  final ValueChanged<Conversation>? onSelect;
-
-  String _name(Conversation m) => MessagingApp.of(m.packageName).name;
-
-  String _label(Conversation m) {
-    final name = _name(m);
-    // Aynı uygulamadaki iki sohbeti başlıklarıyla ayır.
-    return members.any((other) => other.key != m.key && _name(other) == name)
-        ? '$name · ${m.title}'
-        : name;
-  }
-
-  Future<void> _pick(BuildContext context) async {
-    final chosen = await showModalBottomSheet<Conversation>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final m in members)
-              ListTile(
-                leading: AppIcon(packageName: m.packageName, size: 24),
-                title: Text(_name(m)),
-                subtitle: Text(m.title),
-                selected: m.key == active.key,
-                trailing: m.key == active.key
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-                onTap: () => Navigator.of(context).pop(m),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (context.mounted && chosen != null) onSelect?.call(chosen);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    // Seçili hedef hiçbir zaman kaydırma alanının dışında kalmasın.
-    final compact =
-        members.length > 2 ||
-        members.any((m) => _label(m).length > 12) ||
-        MediaQuery.sizeOf(context).width < 380 ||
-        MediaQuery.textScalerOf(context).scale(14) > 16;
-    if (compact) {
-      return ListTile(
-        dense: true,
-        enabled: onSelect != null,
-        leading: AppIcon(packageName: active.packageName),
-        title: Text(
-          "${tr('Yanıt:')} ${_label(active)}",
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelLarge!.copyWith(color: scheme.primary),
-        ),
-        trailing: const Icon(Icons.expand_more_rounded),
-        onTap: onSelect == null ? null : () => _pick(context),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      child: Row(
-        children: [
-          Text(
-            tr('Yanıt:'),
-            style: theme.textTheme.bodyMedium!.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: 12),
-          for (final m in members)
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 4),
-                child: ChoiceChip(
-                  avatar: AppIcon(packageName: m.packageName, size: 18),
-                  labelPadding: const EdgeInsetsDirectional.only(
-                    start: 6,
-                    end: 4,
-                  ),
-                  label: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          _label(m),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge!.copyWith(
-                            color: m.key == active.key
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      if (m.key == active.key) ...[
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.check_rounded,
-                          color: scheme.primary,
-                          size: 16,
-                        ),
-                      ],
-                    ],
-                  ),
-                  tooltip: '${_name(m)}: ${m.title}',
-                  selected: m.key == active.key,
-                  onSelected: onSelect == null ? null : (_) => onSelect!(m),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -3564,7 +3497,11 @@ class VoiceTranscript extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.subtitles_outlined, size: 14, color: scheme.primary),
+                Icon(
+                  Icons.subtitles_outlined,
+                  size: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   tr('Yazıya çevrildi'),
@@ -3604,7 +3541,7 @@ class VoiceTranscript extends StatelessWidget {
                   Icon(
                     Icons.subtitles_outlined,
                     size: 16,
-                    color: scheme.primary,
+                    color: scheme.onSurfaceVariant,
                   ),
                 const SizedBox(width: 6),
                 Text(
@@ -3663,7 +3600,7 @@ class SmartChips extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 16, color: scheme.primary),
+                  Icon(icon, size: 16, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
                   Text(label, style: theme.textTheme.labelMedium),
                 ],
@@ -3683,14 +3620,14 @@ class SmartChips extends StatelessWidget {
           ],
           SmartKind.phone => [
             chip(
-              Icons.call_rounded,
+              Icons.call_outlined,
               tr('Telefonla ara'),
               () => onTap(a, false),
             ),
           ],
           SmartKind.iban => [
             chip(
-              Icons.account_balance_rounded,
+              Icons.account_balance_outlined,
               tr('IBAN\'ı kopyala'),
               () => onTap(a, false),
             ),
@@ -3710,11 +3647,15 @@ class SmartChips extends StatelessWidget {
             ),
           ],
           SmartKind.map || SmartKind.address => [
-            chip(Icons.place_rounded, tr('Haritada aç'), () => onTap(a, false)),
+            chip(
+              Icons.place_outlined,
+              tr('Haritada aç'),
+              () => onTap(a, false),
+            ),
           ],
           SmartKind.when => [
             chip(
-              Icons.event_rounded,
+              Icons.event_outlined,
               tr('Takvime ekle'),
               () => onTap(a, false),
             ),
@@ -3763,7 +3704,7 @@ class _KeepNudge extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(
           children: [
-            Icon(Icons.bolt_rounded, color: scheme.onSecondaryContainer),
+            Icon(Icons.bolt_outlined, color: scheme.onSurfaceVariant),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

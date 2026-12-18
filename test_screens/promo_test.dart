@@ -134,6 +134,7 @@ Message _m(
   String text,
   DateTime time, {
   bool out = false,
+  bool read = false,
   String? sender = 'Emma Wilson',
   String? mediaPath,
   String? senderPhoto,
@@ -145,6 +146,7 @@ Message _m(
   text: text,
   time: time,
   outgoing: out,
+  read: read,
   mediaPath: mediaPath,
   senderAvatarPath: senderPhoto,
   ownReaction: ownReaction,
@@ -278,6 +280,25 @@ class _DemoWeb implements WebBridge {
 }
 
 class _MergeDemo extends _DemoBridge {
+  @override
+  Future<Object?> phone(String method, [Map<String, Object?>? args]) async {
+    if (method != 'deviceInbox') return super.phone(method, args);
+    const number = '+12025550143';
+    return {
+      'names': {number: 'Emma Wilson'},
+      'texts': [
+        {
+          'number': number,
+          'match': number,
+          'type': 1,
+          'source': 'SMS',
+          'body': 'See you by the water.',
+          'time': _ago(minutes: 3).millisecondsSinceEpoch,
+        },
+      ],
+    };
+  }
+
   final accounts = [
     _c('Emma Wilson', 'com.whatsapp', '', _ago(minutes: 1)),
     _c('Emma Wilson', 'com.facebook.orca', '', _ago(minutes: 2)),
@@ -368,6 +389,7 @@ class _DemoBridge implements CoreBridge {
             'time': _ago(hours: 4 + 19 * i).millisecondsSinceEpoch,
             'source': 'call',
             'type': i.isEven ? 2 : 1,
+            if (i == 2) 'status': 0,
             'seconds': duration,
           },
       ],
@@ -393,6 +415,7 @@ class _DemoBridge implements CoreBridge {
             ).millisecondsSinceEpoch,
             'source': 'SMS',
             'type': i.isEven ? 2 : 1,
+            if (i == 2) 'status': 0,
             'body': body,
           },
       ],
@@ -1017,7 +1040,11 @@ void main() {
         MergeChatsScreen(bridge: demo, anchor: demo.accounts.first),
         dark: true,
         after: () async {
-          for (final c in demo.accounts.skip(1).take(4)) {
+          await tester.tap(
+            find.byKey(const ValueKey('merge-device|sms|+12025550143')),
+          );
+          await tester.pumpAndSettle();
+          for (final c in demo.accounts.skip(1).take(3)) {
             await tester.tap(find.byKey(ValueKey('merge-${c.key}')));
             await tester.pumpAndSettle();
           }
@@ -1028,10 +1055,10 @@ void main() {
         },
       );
     }
-    for (final dark in [false, true]) {
+    for (final preview in ['merged', 'merged_dark', 'send_options']) {
       await _shoot(
         tester,
-        dark ? 'merged_dark' : 'merged',
+        preview,
         ChatScreen(
           bridge: _DemoBridge(
             byKey: {
@@ -1046,6 +1073,7 @@ void main() {
                   'Definitely. I can leave work a little early.',
                   _ago(minutes: 61),
                   out: true,
+                  read: true,
                 ),
                 _m('tg-77-3', 'Meet at the pier?', _ago(minutes: 45)),
                 _m(
@@ -1075,7 +1103,15 @@ void main() {
           conversation: _inbox.first,
           members: _inbox.take(2).toList(),
         ),
-        dark: dark,
+        dark: preview != 'merged',
+        after: () async {
+          await tester.enterText(find.byType(TextField), 'See you there!');
+          await tester.pumpAndSettle();
+          if (preview == 'send_options') {
+            await tester.longPress(find.byKey(const ValueKey('composer-send')));
+            await tester.pumpAndSettle();
+          }
+        },
       );
     }
     await _shoot(

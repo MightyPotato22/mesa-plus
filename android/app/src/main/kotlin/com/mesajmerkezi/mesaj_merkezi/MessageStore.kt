@@ -655,8 +655,9 @@ class MessageStore(context: Context) : SQLiteOpenHelper(context, "mesajlar.db", 
 
     /** Bu uygulamadan (elle ya da kuralla) gönderilen yanıtı kaydeder. */
     /** Gönderilen yanıtın yerel kaydı; kimliğini döner. */
-    fun recordOutgoing(key: String, text: String, auto: Boolean = false): String {
-        val id = "out-${UUID.randomUUID()}"
+    fun recordOutgoing(key: String, text: String, auto: Boolean = false, handoff: Boolean = false): String {
+        // Preserve the out- prefix for notification echo matching.
+        val id = (if (handoff) "out-app-" else "out-") + UUID.randomUUID()
         val db = writableDatabase
         db.beginTransaction()
         try {

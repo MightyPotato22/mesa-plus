@@ -132,6 +132,13 @@ abstract final class AppTheme {
           fontFeatures: [FontFeature.tabularFigures()],
         ),
       ),
+      iconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 23),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(iconColor: scheme.onSurfaceVariant),
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         titleSpacing: 20,
@@ -168,8 +175,9 @@ abstract final class AppTheme {
         side: BorderSide.none,
         showCheckmark: false,
       ),
-      listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16),
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.onSurfaceVariant,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -181,6 +189,7 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          iconColor: scheme.onSurfaceVariant,
           minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

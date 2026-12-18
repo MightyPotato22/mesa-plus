@@ -337,6 +337,7 @@ class Message {
     this.mediaKind,
     this.downloadable = false,
     this.read = false,
+    this.delivered = false,
     this.deleted = false,
     this.starred = false,
     this.mediaDuration,
@@ -365,6 +366,7 @@ class Message {
     mediaKind: m['mediaKind'] as String?,
     downloadable: m['downloadable'] as bool? ?? false,
     read: m['read'] as bool? ?? false,
+    delivered: m['delivered'] as bool? ?? false,
     deleted: m['deleted'] as bool? ?? false,
     starred: m['starred'] as bool? ?? false,
     mediaDuration: m['mediaDuration'] as int?,
@@ -435,6 +437,8 @@ class Message {
 
   /// Giden mesajı karşı taraf gördü (yalnızca Telegram bildirir).
   final bool read;
+  final bool delivered;
+  bool get handoff => id.startsWith('out-app-');
 
   /// Gönderen sildi; metin OneChat'te korunur.
   final bool deleted;

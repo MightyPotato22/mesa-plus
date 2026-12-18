@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/bridge.dart';
+import '../ui/composer_actions.dart';
 import '../core/device_inbox.dart';
 import '../l10n/l10n.dart';
 
@@ -13,7 +14,9 @@ class SmsComposer extends StatefulWidget {
     required this.input,
     required this.onBusy,
     required this.refresh,
+    this.onPick,
   });
+  final VoidCallback? onPick;
   final CoreBridge api;
   final DeviceRow person;
   final TextEditingController input;
@@ -135,8 +138,8 @@ class _SmsComposerState extends State<SmsComposer> {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       result = await api.phone('receipt', {'batch': batch}) as String;
     }
+    if (result == 'sent') return;
     notice(switch (result) {
-      'sent' => tr('Gönderildi'),
       'failed' => tr('Gönderilemedi.'),
       _ => tr('Durum bilinmiyor. Mesajları kontrol edin.'),
     });
@@ -146,7 +149,7 @@ class _SmsComposerState extends State<SmsComposer> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(2, 4, 8, 8),
       child: Row(
         children: [
           IconButton(
@@ -182,13 +185,21 @@ class _SmsComposerState extends State<SmsComposer> {
               ),
             ),
           ),
-          ValueListenableBuilder(
-            valueListenable: widget.input,
-            builder: (context, value, _) => TextButton(
-              onPressed: busy || value.text.trim().isEmpty
-                  ? null
-                  : () => run(false),
-              child: Text(tr('Gönder')),
+          const SizedBox(width: 6),
+          ComposerActions(
+            packageName: smsPackage,
+            onPick: busy ? null : widget.onPick,
+            action: ValueListenableBuilder(
+              valueListenable: widget.input,
+              builder: (context, value, _) => SendAction(
+                tooltip: widget.onPick == null
+                    ? tr('Gönder')
+                    : tr('Gönder (basılı tutun: seçenekler)'),
+                onSend: busy || value.text.trim().isEmpty
+                    ? null
+                    : () => run(false),
+                onHold: busy ? null : widget.onPick,
+              ),
             ),
           ),
         ],

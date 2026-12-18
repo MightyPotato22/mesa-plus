@@ -232,7 +232,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Akşam görüşelim');
     await tester.pump();
-    await tester.tap(find.byTooltip('Zamanla'));
+    await tester.longPress(find.byKey(const ValueKey('composer-send')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1 saat sonra'));
     await tester.pumpAndSettle();
@@ -242,14 +242,17 @@ void main() {
     expect(find.textContaining('kendiliğinden gönderilecek'), findsNothing);
   });
 
-  testWidgets('yazmaya başlayınca görünen Zamanla düğmesi', (tester) async {
+  testWidgets('Yazarken ek bir Zamanla düğmesi olmadan planlama', (
+    tester,
+  ) async {
     final bridge = _FakeBridge();
     await _pumpChat(tester, bridge);
     expect(find.byTooltip('Zamanla'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Toplantı hatırlatması');
     await tester.pump();
-    await tester.tap(find.byTooltip('Zamanla'));
+    expect(find.byTooltip('Zamanla'), findsNothing);
+    await tester.longPress(find.byKey(const ValueKey('composer-send')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('3 saat sonra'));
     await tester.pumpAndSettle();

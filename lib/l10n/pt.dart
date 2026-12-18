@@ -191,6 +191,7 @@ const pt = <String, String>{
   'Zamanla': 'Agendar',
   'Kamera': 'Câmera',
   'Sesli mesajı gönder': 'Enviar mensagem de voz',
+  'Gönder (basılı tutun: seçenekler)': 'Enviar (segure para ver opções)',
   'Gönder (basılı tutun: zamanla)': 'Enviar (segure para agendar)',
   'Web servislerine yanıt, servisin kendi sayfasından yazılır.':
       'Respostas para serviços web são escritas na própria página do serviço.',
@@ -212,6 +213,8 @@ const pt = <String, String>{
   'Gönderilemedi': 'Não enviada',
   'Gönderiliyor': 'Enviando',
   'Görüldü': 'Vista',
+  'Teslim edildi': 'Entregue',
+  'Uygulamaya aktarıldı': 'Enviado ao aplicativo',
   'Gönderildi': 'Enviada',
   'Burada okumak {appName}\'ta "görüldü" göndermez. Yanıt verirseniz gider.':
       'Ler aqui não envia "visto" no {appName}. É enviado se você responder.',
@@ -634,8 +637,8 @@ const pt = <String, String>{
       '• A conexão vai só para os servidores do Telegram; as mensagens ficam só neste celular.\n• Confirmações de leitura não são enviadas e você não aparece online.\n• Este aparelho aparece na lista "Sessões ativas" do Telegram.\n• Enquanto estiver conectado, uma notificação silenciosa "Conectado ao Telegram" fica na barra.',
   'Bir sohbete basılı tutun: sabitleyin, sonraya erteleyin ya da aynı kişinin başka uygulamadaki sohbetiyle birleştirin.':
       'Toque e segure uma conversa: fixe, adie para depois ou junte com a conversa da mesma pessoa em outro app.',
-  'Gönder düğmesine basılı tutun: mesajı istediğiniz saate planlayın.':
-      'Toque e segure o botão de enviar: agende a mensagem para o horário que quiser.',
+  'Gönder düğmesine basılı tutarak uygulamayı seçin veya mesajı planlayın.':
+      'Pressione e segure Enviar para escolher um aplicativo ou agendar uma mensagem.',
   'Sohbetin üstündeki galeri düğmesi: o kişiyle paylaşılan tüm fotoğraf ve videolar tek yerde.':
       'O botão de galeria no topo da conversa: todas as fotos e vídeos trocados com aquela pessoa em um só lugar.',
   'Bildirimden yazmadan yanıtlayın: hazır yanıtlarınız bildirimin altında tek dokunuşla. Listeyi Ayarlar → Hazır yanıtlar\'dan değiştirin.':

@@ -14,19 +14,27 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('kurulu olmayan uygulamada gömülü simge, baş harf değil', (
+  testWidgets('Services have monochrome marks without loading PNGs', (
     tester,
   ) async {
-    await pump(tester, 'com.zhiliaoapp.musically');
-    expect(find.byKey(const ValueKey('bundled-tiktok')), findsOneWidget);
-    expect(find.text('T'), findsNothing);
-  });
-
-  testWidgets('gömülüsü olmayanda işaret, o da yoksa baş harf', (tester) async {
-    await pump(tester, 'org.telegram.messenger');
-    expect(find.byIcon(Icons.telegram), findsOneWidget);
-
-    await pump(tester, 'com.kakao.talk');
-    expect(find.text('K'), findsOneWidget);
+    for (final entry in {
+      'com.zhiliaoapp.musically': 'tiktok',
+      'org.telegram.messenger': 'telegram',
+      'com.whatsapp': 'whatsapp',
+      'com.instagram.android': 'instagram',
+      'com.facebook.orca': 'messenger',
+      'web:discord': 'discord',
+      'ro.mercador': 'olxro',
+      'com.whatsapp.w4b': 'business',
+      'web:messenger': 'messenger',
+    }.entries) {
+      await pump(tester, entry.key);
+      expect(find.byKey(ValueKey('mark-${entry.value}')), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+    }
+    await pump(tester, 'onechat.sms');
+    expect(find.byIcon(Icons.sms_outlined), findsOneWidget);
+    await pump(tester, 'Example');
+    expect(find.text('E'), findsOneWidget);
   });
 }
