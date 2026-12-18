@@ -513,6 +513,8 @@ void main() {
         MaterialApp(home: SettingsScreen(bridge: bridge)),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Bildirimler'));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(SwitchListTile, 'Birleşik bildirimler'),
       );

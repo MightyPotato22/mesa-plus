@@ -101,6 +101,9 @@ void main() {
     final bridge = _FakeBridge();
     await tester.pumpWidget(MaterialApp(home: SettingsScreen(bridge: bridge)));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Bağlantılar'));
+    await tester.tap(find.text('Bağlantılar'));
+    await tester.pumpAndSettle();
     final tile = find.widgetWithText(
       SwitchListTile,
       'WhatsApp\'ta yazdıklarım',

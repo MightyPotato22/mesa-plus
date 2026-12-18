@@ -100,10 +100,18 @@ void main() {
       return bridge;
     }
 
+    Future<void> openSection(WidgetTester tester, String section) async {
+      await tester.ensureVisible(find.text(section));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(section));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('uygulama kapatılınca tüm paketleri devre dışı kalır', (
       tester,
     ) async {
       final bridge = await pump(tester);
+      await openSection(tester, 'Bağlantılar');
       final telegram = find.widgetWithText(SwitchListTile, 'Telegram');
       await reveal(tester, telegram);
       await tester.tap(telegram);
@@ -118,6 +126,7 @@ void main() {
       'kendi bildirimi kalan uygulamalar birleşik bildirimde seçilir',
       (tester) async {
         final off = await pump(tester);
+        await openSection(tester, 'Bildirimler');
         expect(find.text('Kendi bildirimi de kalsın'), findsNothing);
         expect(off.updates, isEmpty);
 
@@ -127,6 +136,7 @@ void main() {
           tester,
           const AppSettings(unifiedNotifications: true),
         );
+        await openSection(tester, 'Bildirimler');
         await tester.tap(find.text('Kendi bildirimi de kalsın'));
         await tester.pumpAndSettle();
         final whatsapp = find.widgetWithText(CheckboxListTile, 'WhatsApp');
@@ -148,6 +158,7 @@ void main() {
       tester,
     ) async {
       final bridge = await pump(tester);
+      await openSection(tester, 'Diğer');
       final add = find.widgetWithText(FilledButton, 'Ekle');
       await reveal(tester, add);
       await tester.tap(add);
@@ -161,6 +172,7 @@ void main() {
     ) async {
       final bridge = await pump(tester)
         ..pinSupported = true;
+      await openSection(tester, 'Diğer');
       final add = find.widgetWithText(FilledButton, 'Ekle');
       await reveal(tester, add);
       await tester.tap(add);
@@ -171,6 +183,7 @@ void main() {
 
     testWidgets('saklama süresini kısaltmak onay ister', (tester) async {
       final bridge = await pump(tester);
+      await openSection(tester, 'Gizlilik');
       final dropdown = find.byType(DropdownButton<int>);
       await reveal(tester, dropdown);
       await tester.tap(dropdown);
@@ -198,6 +211,7 @@ void main() {
       // gelen kutusundaki karttan açılan birleşik bildirim burada başka bir
       // ayar değişince geri kapanıyordu.
       final bridge = await pump(tester);
+      await openSection(tester, 'Bildirimler');
       bridge.current = bridge.current.copyWith(unifiedNotifications: true);
 
       final tile = find.widgetWithText(
@@ -217,6 +231,7 @@ void main() {
         tester,
         const AppSettings(importantNotifications: false),
       );
+      await openSection(tester, 'Bildirimler');
       final tile = find.widgetWithText(
         SwitchListTile,
         'Önemli mesajlarda bildirim',

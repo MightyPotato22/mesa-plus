@@ -47,6 +47,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SettingsScreen(bridge: bridge)));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Bildirimler'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Sistem durumu · 1 ayar eksik'), findsOneWidget);
     expect(find.text('Mesajlar yakalanıyor'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Kaldır'));
