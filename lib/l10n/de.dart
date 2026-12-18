@@ -1036,7 +1036,6 @@ const de = <String, String>{
   'Yanıt bekleyenleri alta taşı': 'Wartende Antworten unten anzeigen',
   'Bekleyenleri yönet': 'Wartende Antworten verwalten',
   'Tümünü seç': 'Alle auswählen',
-  'Tümünü kaldır': 'Alle entfernen',
   'Seçilenleri kaldır': 'Auswahl entfernen',
   'Bazı işlemler tamamlanamadı.': 'Einige Aktionen konnten nicht abgeschlossen werden.',
   'Sohbet çubuğunu alta taşı': 'Leiste unten anzeigen',

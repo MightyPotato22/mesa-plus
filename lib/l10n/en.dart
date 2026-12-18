@@ -1021,7 +1021,6 @@ const en = <String, String>{
   'Yanıt bekleyenleri alta taşı': 'Move awaiting replies to bottom',
   'Bekleyenleri yönet': 'Manage awaiting replies',
   'Tümünü seç': 'Select all',
-  'Tümünü kaldır': 'Dismiss all',
   'Seçilenleri kaldır': 'Dismiss selected',
   'Bazı işlemler tamamlanamadı.': 'Some actions could not be completed.',
   'Sohbet çubuğunu alta taşı': 'Move inbox bar to bottom',

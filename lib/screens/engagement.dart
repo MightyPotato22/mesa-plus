@@ -7,12 +7,58 @@ import '../core/format.dart';
 import '../core/models.dart';
 import '../ui/avatars.dart';
 
+/// Keep waiting actions close to the strip that opened them.
+Future<T?> showWaitingPanel<T>(
+  BuildContext context, {
+  required bool bottom,
+  required WidgetBuilder builder,
+}) {
+  if (bottom) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      builder: builder,
+    );
+  }
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (context, animation, secondaryAnimation) => SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Material(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(28),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: builder(context),
+        ),
+      ),
+    ),
+    transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        SlideTransition(
+          position: Tween(
+            begin: const Offset(0, -0.08),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+  );
+}
+
 /// "Sonra" seçici: 1 saat, 3 saat, bu akşam, yarın sabah ya da özel zaman.
 /// Sonra hatırlat ve planlı mesaj aynı seçiciyi kullanır.
 Future<DateTime?> pickLaterTime(
   BuildContext context, {
   required String title,
   DateTime? now,
+  bool? anchorBottom,
 }) async {
   final at = now ?? DateTime.now();
   final today = DateTime(at.year, at.month, at.day);
@@ -33,36 +79,43 @@ Future<DateTime?> pickLaterTime(
       (Icons.nights_stay_outlined, tr('Bu akşam'), evening),
     (Icons.wb_sunny_outlined, tr('Yarın sabah'), tomorrowMorning),
   ];
-  final choice = await showModalBottomSheet<Object>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-          ),
-          for (final (icon, label, time) in options)
-            ListTile(
-              leading: Icon(icon),
-              title: Text(label),
-              trailing: Text(
-                formatWhen(time, at),
-                style: TextStyle(color: Theme.of(context).colorScheme.outline),
-              ),
-              onTap: () => Navigator.of(context).pop(time),
-            ),
+  Widget buildChoices(BuildContext context) => SafeArea(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        for (final (icon, label, time) in options)
           ListTile(
-            leading: const Icon(Icons.edit_calendar_outlined),
-            title: Text(tr('Tarih ve saat seç')),
-            onTap: () => Navigator.of(context).pop('custom'),
+            leading: Icon(icon),
+            title: Text(label),
+            trailing: Text(
+              formatWhen(time, at),
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
+            ),
+            onTap: () => Navigator.of(context).pop(time),
           ),
-        ],
-      ),
+        ListTile(
+          leading: const Icon(Icons.edit_calendar_outlined),
+          title: Text(tr('Tarih ve saat seç')),
+          onTap: () => Navigator.of(context).pop('custom'),
+        ),
+      ],
     ),
   );
+  final choice = anchorBottom == null
+      ? await showModalBottomSheet<Object>(
+          context: context,
+          builder: buildChoices,
+        )
+      : await showWaitingPanel<Object>(
+          context,
+          bottom: anchorBottom,
+          builder: buildChoices,
+        );
   if (choice is DateTime) return choice;
   if (choice != 'custom' || !context.mounted) return null;
   final date = await showDatePicker(

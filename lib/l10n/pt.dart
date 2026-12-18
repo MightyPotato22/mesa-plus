@@ -1034,7 +1034,6 @@ const pt = <String, String>{
   'Yanıt bekleyenleri alta taşı': 'Mover respostas pendentes para baixo',
   'Bekleyenleri yönet': 'Gerenciar respostas pendentes',
   'Tümünü seç': 'Selecionar tudo',
-  'Tümünü kaldır': 'Dispensar tudo',
   'Seçilenleri kaldır': 'Dispensar selecionados',
   'Bazı işlemler tamamlanamadı.': 'Algumas ações não foram concluídas.',
   'Sohbet çubuğunu alta taşı': 'Mover a barra para baixo',

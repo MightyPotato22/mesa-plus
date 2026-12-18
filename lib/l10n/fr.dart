@@ -1043,7 +1043,6 @@ const fr = <String, String>{
   'Yanıt bekleyenleri alta taşı': 'Placer les réponses attendues en bas',
   'Bekleyenleri yönet': 'Gérer les réponses attendues',
   'Tümünü seç': 'Tout sélectionner',
-  'Tümünü kaldır': 'Tout retirer',
   'Seçilenleri kaldır': 'Retirer la sélection',
   'Bazı işlemler tamamlanamadı.': 'Certaines actions ont échoué.',
   'Sohbet çubuğunu alta taşı': 'Afficher la barre en bas',

@@ -1010,7 +1010,6 @@ const ar = <String, String>{
   'Yanıt bekleyenleri alta taşı': 'نقل الردود المنتظرة إلى الأسفل',
   'Bekleyenleri yönet': 'إدارة الردود المنتظرة',
   'Tümünü seç': 'تحديد الكل',
-  'Tümünü kaldır': 'إزالة الكل',
   'Seçilenleri kaldır': 'إزالة المحدد',
   'Bazı işlemler tamamlanamadı.': 'تعذر إكمال بعض الإجراءات.',
   'Sohbet çubuğunu alta taşı': 'نقل شريط المحادثات إلى الأسفل',

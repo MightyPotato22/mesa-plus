@@ -1029,7 +1029,6 @@ const ru = <String, String>{
   'Yanıt bekleyenleri alta taşı': 'Переместить ожидающие ответы вниз',
   'Bekleyenleri yönet': 'Управление ожидающими ответами',
   'Tümünü seç': 'Выбрать все',
-  'Tümünü kaldır': 'Убрать все',
   'Seçilenleri kaldır': 'Убрать выбранные',
   'Bazı işlemler tamamlanamadı.': 'Некоторые действия не выполнены.',
   'Sohbet çubuğunu alta taşı': 'Панель чатов внизу',

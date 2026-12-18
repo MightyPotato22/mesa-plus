@@ -232,8 +232,10 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _waitingActions(WaitingPerson p) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
+    final bottom = AppScope.maybeOf(context)?.prefs.waitingBottom ?? false;
+    final choice = await showWaitingPanel<String>(
+      context,
+      bottom: bottom,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -259,6 +261,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
       final at = await pickLaterTime(
         context,
         title: tr('Ne zaman hatırlatılsın?'),
+        anchorBottom: bottom,
       );
       if (at == null) return;
       await widget.bridge.snooze(p.key, at);
@@ -276,10 +279,10 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
   Future<void> _manageWaiting() async {
     final people = List<WaitingPerson>.of(_waiting);
     final selected = <String>{};
-    final action = await showModalBottomSheet<(String, Set<String>)>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
+    final bottom = AppScope.maybeOf(context)?.prefs.waitingBottom ?? false;
+    final action = await showWaitingPanel<(String, Set<String>)>(
+      context,
+      bottom: bottom,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => SafeArea(
           child: SizedBox(
@@ -299,6 +302,45 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                     child: Text(tr('Tümünü seç')),
                   ),
                 ),
+                if (!bottom)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: selected.isEmpty
+                                ? null
+                                : () => Navigator.pop(context, (
+                                    'dismiss',
+                                    Set<String>.of(selected),
+                                  )),
+                            child: Text(
+                              tr('Seçilenleri kaldır'),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: selected.isEmpty
+                                ? null
+                                : () => Navigator.pop(context, (
+                                    'snooze',
+                                    Set<String>.of(selected),
+                                  )),
+                            child: Text(
+                              tr('Sonra hatırlat'),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: ListView.builder(
                     itemCount: people.length,
@@ -324,40 +366,45 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
                     },
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Wrap(
-                    spacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, (
-                          'dismiss',
-                          people.map((p) => p.key).toSet(),
-                        )),
-                        child: Text(tr('Tümünü kaldır')),
-                      ),
-                      TextButton(
-                        onPressed: selected.isEmpty
-                            ? null
-                            : () => Navigator.pop(context, (
-                                'dismiss',
-                                Set<String>.of(selected),
-                              )),
-                        child: Text(tr('Seçilenleri kaldır')),
-                      ),
-                      FilledButton.tonal(
-                        onPressed: selected.isEmpty
-                            ? null
-                            : () => Navigator.pop(context, (
-                                'snooze',
-                                Set<String>.of(selected),
-                              )),
-                        child: Text(tr('Sonra hatırlat')),
-                      ),
-                    ],
+                if (bottom)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: selected.isEmpty
+                                ? null
+                                : () => Navigator.pop(context, (
+                                    'dismiss',
+                                    Set<String>.of(selected),
+                                  )),
+                            child: Text(
+                              tr('Seçilenleri kaldır'),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: selected.isEmpty
+                                ? null
+                                : () => Navigator.pop(context, (
+                                    'snooze',
+                                    Set<String>.of(selected),
+                                  )),
+                            child: Text(
+                              tr('Sonra hatırlat'),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -367,7 +414,11 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
     if (action == null || !mounted) return;
     DateTime? at;
     if (action.$1 == 'snooze') {
-      at = await pickLaterTime(context, title: tr('Ne zaman hatırlatılsın?'));
+      at = await pickLaterTime(
+        context,
+        title: tr('Ne zaman hatırlatılsın?'),
+        anchorBottom: bottom,
+      );
       if (at == null || !mounted) return;
     }
     var failed = false;

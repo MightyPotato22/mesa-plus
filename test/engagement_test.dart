@@ -225,6 +225,61 @@ void main() {
     );
   });
 
+  for (final bottom in [false, true]) {
+    testWidgets('waiting controls and reminder follow strip edge $bottom', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'waiting_bar_bottom': bottom,
+        'tip_index': 99,
+      });
+      final prefs = await LocalPrefs.load();
+      final bridge = _FakeBridge();
+      await tester.pumpWidget(
+        AppScope(
+          prefs: prefs,
+          authenticator: DeviceAuthenticator(),
+          child: MaterialApp(home: InboxScreen(bridge: bridge)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('manage-waiting')));
+      await tester.pumpAndSettle();
+      expect(find.text('Tümünü kaldır'), findsNothing);
+      final dismiss = find.widgetWithText(OutlinedButton, 'Seçilenleri kaldır');
+      final remind = find.widgetWithText(OutlinedButton, 'Sonra hatırlat');
+      expect(tester.getCenter(dismiss).dy, tester.getCenter(remind).dy);
+      final tileY = tester
+          .getCenter(find.widgetWithText(CheckboxListTile, 'Ali Veli'))
+          .dy;
+      expect(
+        bottom
+            ? tester.getCenter(dismiss).dy > tileY
+            : tester.getCenter(dismiss).dy < tileY,
+        isTrue,
+      );
+      if (bottom) {
+        expect(
+          tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+          isFalse,
+        );
+      }
+      await tester.tap(find.text('Tümünü seç'));
+      await tester.pumpAndSettle();
+      await tester.tap(remind);
+      await tester.pumpAndSettle();
+      expect(
+        bottom
+            ? tester.getTopLeft(find.text('Ne zaman hatırlatılsın?')).dy > 250
+            : tester.getTopLeft(find.text('Ne zaman hatırlatılsın?')).dy < 150,
+        isTrue,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(bridge.snoozedKeys, isEmpty);
+    });
+  }
+
   testWidgets('bulk select, cancel and dismiss only selected people', (
     tester,
   ) async {
@@ -264,7 +319,9 @@ void main() {
     expect(find.text('Yanıt bekliyor · 1'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('manage-waiting')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tümünü kaldır'));
+    await tester.tap(find.text('Tümünü seç'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seçilenleri kaldır'));
     await tester.pumpAndSettle();
     expect(bridge.dismissed, ['com.whatsapp|Ali', 'second']);
   });
