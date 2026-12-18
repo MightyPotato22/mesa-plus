@@ -37,15 +37,20 @@ object AvatarCache {
         style: NotificationCompat.MessagingStyle?,
     ): String? {
         val target = fileFor(context, key)
-        if (target.exists() && System.currentTimeMillis() - target.lastModified() < REFRESH_MS) return null
-        val drawable = try {
-            notification.getLargeIcon()?.loadDrawable(context)
-                ?: style?.takeUnless { it.isGroupConversation }?.messages?.lastOrNull { it.person?.icon != null }?.person?.icon?.loadDrawable(context)
-        } catch (e: RuntimeException) {
-            // Kaynak uygulamanın simge URI'si dinleyiciye açık olmayabilir.
-            Log.i(TAG, "Bildirim fotoğrafı okunamadı: ${e.javaClass.simpleName}")
-            null
-        } ?: return null
+        if (target.exists() && target.length() > 0 && System.currentTimeMillis() - target.lastModified() < REFRESH_MS) return target.absolutePath
+        // A source can expose an unreadable large icon alongside a usable
+        // sender icon. Try each separately so one failure does not hide both.
+        val candidates = listOfNotNull(
+            { notification.getLargeIcon()?.loadDrawable(context) },
+            { style?.takeUnless { it.isGroupConversation }?.messages
+                ?.lastOrNull { it.person?.icon != null }?.person?.icon?.loadDrawable(context) },
+        )
+        val drawable = candidates.firstNotNullOfOrNull { load ->
+            try { load() } catch (e: Exception) {
+                Log.i(TAG, "Bildirim fotoğrafı okunamadı: ${e.javaClass.simpleName}")
+                null
+            }
+        } ?: return target.takeIf { it.exists() && it.length() > 0 }?.absolutePath
         return write(drawable, target)
     }
 
