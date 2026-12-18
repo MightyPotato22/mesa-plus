@@ -811,6 +811,10 @@ void main() {
 
     Future<void> tab(String label) async {
       await more();
+      if (label == 'Servisler' || label == 'Kurallar') {
+        await tester.tap(find.text(tr('Diğer')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text(tr(label)));
       await tester.pumpAndSettle();
     }

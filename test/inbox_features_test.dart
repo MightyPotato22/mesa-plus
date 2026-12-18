@@ -195,6 +195,22 @@ void main() {
     expect(find.text('Sohbetleri içe aktar'), findsNothing);
     await t.tap(find.text('Ayarlar'));
     await t.pumpAndSettle();
+    for (final (category, option) in [
+      ('Bildirimler', 'Birleşik bildirimler'),
+      ('Bağlantılar', 'Telegram'),
+      ('Gizlilik', 'Mesajları sakla'),
+      ('Diğer', 'Ana ekran bileşeni'),
+    ]) {
+      await t.ensureVisible(find.text(category));
+      await t.pumpAndSettle();
+      await t.tap(find.text(category));
+      await t.pumpAndSettle();
+      expect(find.text(option), findsWidgets);
+      await t.pageBack();
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('Sohbet çubuğunu alta taşı'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Sohbet çubuğunu alta taşı'));
     await t.pumpAndSettle();
     expect((await LocalPrefs.load()).bottomBar, isTrue);
@@ -275,18 +291,21 @@ void main() {
       expect(find.text('Ali'), findsNothing);
       await tester.tap(more);
       await tester.pumpAndSettle();
+      for (final item in ['Kaydedilenler', 'Arşiv (3)', 'Ayarlar', 'Diğer']) {
+        expect(find.text(item), findsOneWidget);
+      }
+      expect(find.text('İstatistikler'), findsNothing);
+      await tester.tap(find.text('Diğer'));
+      await tester.pumpAndSettle();
       for (final item in [
-        'Kaydedilenler',
         'İstatistikler',
-        'Arşiv (3)',
         'Servisler',
         'Kurallar',
-        'Ayarlar',
         'Tümünü okundu say',
       ]) {
         expect(find.text(item), findsOneWidget);
       }
-      await tester.tapAt(const Offset(4, 600));
+      await tester.tapAt(const Offset(4, 100));
       await tester.pumpAndSettle();
       await tester.drag(tabs.first, const Offset(165, 0));
       await tester.pumpAndSettle();
@@ -338,6 +357,8 @@ void main() {
       await tester.tap(find.byTooltip('Diğer'));
       await tester.pumpAndSettle();
       expect(find.text('Arşiv (3)'), findsOneWidget);
+      await tester.tap(find.text('Diğer'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tümünü okundu say'));
       await tester.pumpAndSettle();
       expect(bridge.calls, ['markAllRead']);

@@ -24,7 +24,9 @@ import 'translation_packs.dart';
 
 /// Kaynak uygulamalar, bildirim, gizlilik ve hazır yanıt ayarları.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.bridge});
+  const SettingsScreen({super.key, required this.bridge, this.section});
+
+  final String? section;
 
   final CoreBridge bridge;
 
@@ -226,19 +228,20 @@ class _SettingsScreenState extends State<SettingsScreen>
     final settings = _settings;
     final scope = AppScope.maybeOf(context);
     return Scaffold(
-      appBar: largeTitleAppBar(context, title: tr('Ayarlar')),
+      appBar: largeTitleAppBar(context, title: tr(widget.section ?? 'Ayarlar')),
       body: settings == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
-                if (_health case final health?)
-                  _HealthCard(
-                    health: health,
-                    bridge: widget.bridge,
-                    onChanged: _loadHealth,
-                  ),
-                if (scope != null) ...[
+                if (widget.section == 'Bildirimler')
+                  if (_health case final health?)
+                    _HealthCard(
+                      health: health,
+                      bridge: widget.bridge,
+                      onChanged: _loadHealth,
+                    ),
+                if (widget.section == null && scope != null) ...[
                   ThemeTile(prefs: scope.prefs),
                   SwitchListTile(
                     secondary: const Icon(Icons.vertical_align_bottom_rounded),
@@ -250,287 +253,326 @@ class _SettingsScreenState extends State<SettingsScreen>
                     },
                   ),
                 ],
-                ListTile(
-                  leading: const Icon(Icons.file_download_outlined),
-                  title: Text(tr('Sohbetleri içe aktar')),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => MigrationScreen(bridge: widget.bridge),
+                if (widget.section == null)
+                  ListTile(
+                    leading: const Icon(Icons.file_download_outlined),
+                    title: Text(tr('Sohbetleri içe aktar')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MigrationScreen(bridge: widget.bridge),
+                      ),
                     ),
                   ),
-                ),
-                LanguageTile(bridge: widget.bridge, prefs: scope?.prefs),
-                SectionCard(
-                  title: tr('Bildirimler'),
-                  children: [
-                    SwitchListTile(
-                      secondary: const Icon(
-                        Icons.notifications_active_outlined,
-                      ),
-                      title: Text(tr('Birleşik bildirimler')),
-                      subtitle: Text(
-                        tr(
-                          'Uygulamaların ayrı bildirimleri yerine kişi fotoğraflı, yanıtlanabilen tek tip bildirim',
-                        ),
-                      ),
-                      value: settings.unifiedNotifications,
-                      onChanged: _setUnifiedNotifications,
-                    ),
-                    if (settings.unifiedNotifications)
-                      ListTile(
-                        leading: const Icon(Icons.layers_outlined),
-                        title: Text(tr('Kendi bildirimi de kalsın')),
-                        subtitle: Text(_keptSummary(settings)),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: _pickKeptApps,
-                      ),
-                    if (settings.unifiedNotifications &&
-                        settings.bubblesSupported)
-                      SwitchListTile(
-                        secondary: const Icon(Icons.bubble_chart_outlined),
-                        title: Text(tr('Sohbet balonları')),
-                        subtitle: Text(
-                          tr(
-                            'Bildirimdeki sohbet ekranın üstünde yüzen balonda açılır; uygulamayı açmadan yanıtlayın',
+                if (widget.section == null)
+                  LanguageTile(bridge: widget.bridge, prefs: scope?.prefs),
+                if (widget.section == null) ...[
+                  for (final (label, icon) in <(String, IconData)>[
+                    ('Bildirimler', Icons.notifications_outlined),
+                    ('Bağlantılar', Icons.link_outlined),
+                    ('Gizlilik', Icons.lock_outline_rounded),
+                    ('Diğer', Icons.tune_rounded),
+                  ])
+                    ListTile(
+                      leading: Icon(icon),
+                      title: Text(tr(label)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SettingsScreen(
+                            bridge: widget.bridge,
+                            section: label,
                           ),
                         ),
-                        value: settings.bubbles,
-                        onChanged: (v) async {
-                          await _update((s) => s.copyWith(bubbles: v));
-                          if (v) await widget.bridge.openBubbleSettings();
-                        },
-                      ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.star_outline_rounded),
-                      title: Text(tr('Önemli mesajlarda bildirim')),
-                      subtitle: Text(
-                        tr(
-                          '"Önemli işaretle" kuralına uyunca, sessizdekiler dahil',
-                        ),
-                      ),
-                      value: settings.importantNotifications,
-                      onChanged: _setImportantNotifications,
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.bedtime_outlined),
-                      title: Text(tr('Odak modu')),
-                      subtitle: Text(
-                        tr(
-                          'VIP kişiler dışında sessizlik; zamanlanabilir, bitince özet',
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => FocusScreen(bridge: widget.bridge),
-                        ),
                       ),
                     ),
-                  ],
-                ),
-                SectionCard(
-                  title: tr('Ana ekran'),
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.widgets_outlined),
-                      title: Text(tr('Ana ekran bileşeni')),
-                      subtitle: Text(
-                        tr(
-                          'Okunmamışlar ve yanıt bekleyenler, uygulamayı açmadan',
+                ],
+                if (widget.section == 'Bildirimler')
+                  SectionCard(
+                    title: tr('Bildirimler'),
+                    children: [
+                      SwitchListTile(
+                        secondary: const Icon(
+                          Icons.notifications_active_outlined,
+                        ),
+                        title: Text(tr('Birleşik bildirimler')),
+                        subtitle: Text(
+                          tr(
+                            'Uygulamaların ayrı bildirimleri yerine kişi fotoğraflı, yanıtlanabilen tek tip bildirim',
+                          ),
+                        ),
+                        value: settings.unifiedNotifications,
+                        onChanged: _setUnifiedNotifications,
+                      ),
+                      if (settings.unifiedNotifications)
+                        ListTile(
+                          leading: const Icon(Icons.layers_outlined),
+                          title: Text(tr('Kendi bildirimi de kalsın')),
+                          subtitle: Text(_keptSummary(settings)),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: _pickKeptApps,
+                        ),
+                      if (settings.unifiedNotifications &&
+                          settings.bubblesSupported)
+                        SwitchListTile(
+                          secondary: const Icon(Icons.bubble_chart_outlined),
+                          title: Text(tr('Sohbet balonları')),
+                          subtitle: Text(
+                            tr(
+                              'Bildirimdeki sohbet ekranın üstünde yüzen balonda açılır; uygulamayı açmadan yanıtlayın',
+                            ),
+                          ),
+                          value: settings.bubbles,
+                          onChanged: (v) async {
+                            await _update((s) => s.copyWith(bubbles: v));
+                            if (v) await widget.bridge.openBubbleSettings();
+                          },
+                        ),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.star_outline_rounded),
+                        title: Text(tr('Önemli mesajlarda bildirim')),
+                        subtitle: Text(
+                          tr(
+                            '"Önemli işaretle" kuralına uyunca, sessizdekiler dahil',
+                          ),
+                        ),
+                        value: settings.importantNotifications,
+                        onChanged: _setImportantNotifications,
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.bedtime_outlined),
+                        title: Text(tr('Odak modu')),
+                        subtitle: Text(
+                          tr(
+                            'VIP kişiler dışında sessizlik; zamanlanabilir, bitince özet',
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => FocusScreen(bridge: widget.bridge),
+                          ),
                         ),
                       ),
-                      trailing: FilledButton.tonal(
-                        onPressed: _pinWidget,
-                        child: Text(tr('Ekle')),
-                      ),
-                    ),
-                  ],
-                ),
-                StorageCard(bridge: widget.bridge),
-                BackupCard(bridge: widget.bridge, prefs: scope?.prefs),
-                SectionCard(
-                  title: tr('Güvenli bağlantı'),
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.shield_outlined),
-                      title: Text(tr('Şifreli DNS ve erişim kalkanı')),
-                      subtitle: Text(
-                        tr(
-                          'Engellenen servislere erişin, DNS sorgularınızı gizleyin, reklamları engelleyin',
+                    ],
+                  ),
+                if (widget.section == 'Diğer')
+                  SectionCard(
+                    title: tr('Ana ekran'),
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.widgets_outlined),
+                        title: Text(tr('Ana ekran bileşeni')),
+                        subtitle: Text(
+                          tr(
+                            'Okunmamışlar ve yanıt bekleyenler, uygulamayı açmadan',
+                          ),
+                        ),
+                        trailing: FilledButton.tonal(
+                          onPressed: _pinWidget,
+                          child: Text(tr('Ekle')),
                         ),
                       ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SecureConnectionScreen(
-                            bridge: SecureBridge(),
-                            pickFile: widget.bridge.pickBackupFile,
-                            onOpenTelegram: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    TelegramScreen(bridge: widget.bridge),
+                    ],
+                  ),
+                if (widget.section == 'Gizlilik')
+                  StorageCard(bridge: widget.bridge),
+                if (widget.section == 'Gizlilik')
+                  BackupCard(bridge: widget.bridge, prefs: scope?.prefs),
+                if (widget.section == 'Bağlantılar')
+                  SectionCard(
+                    title: tr('Güvenli bağlantı'),
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.shield_outlined),
+                        title: Text(tr('Şifreli DNS ve erişim kalkanı')),
+                        subtitle: Text(
+                          tr(
+                            'Engellenen servislere erişin, DNS sorgularınızı gizleyin, reklamları engelleyin',
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SecureConnectionScreen(
+                              bridge: SecureBridge(),
+                              pickFile: widget.bridge.pickBackupFile,
+                              onOpenTelegram: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      TelegramScreen(bridge: widget.bridge),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                SectionCard(
-                  title: tr('Bağlantılar'),
-                  children: [
-                    ListTile(
-                      leading: const AppIcon(
-                        packageName: 'org.telegram.messenger',
-                        size: 28,
-                      ),
-                      title: const Text('Telegram'),
-                      subtitle: Text(
-                        tr('Doğrudan bağlantı: sessiz gruplar ve geçmiş'),
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TelegramScreen(bridge: widget.bridge),
-                        ),
-                      ),
-                    ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.visibility_off_outlined),
-                      title: Text(tr('Telegram\'da gizli okuma')),
-                      subtitle: Text(
-                        tr('Okuduğunuzda "görüldü", yazarken "yazıyor" gitmez'),
-                      ),
-                      value: settings.telegramGhostRead,
-                      onChanged: (v) =>
-                          _update((s) => s.copyWith(telegramGhostRead: v)),
-                    ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.campaign_outlined),
-                      title: Text(tr('Telegram kanallarını gösterme')),
-                      subtitle: Text(
-                        tr('Kişiler ve gruplar gelmeye devam eder'),
-                      ),
-                      value: settings.hideTelegramChannels,
-                      onChanged: (v) =>
-                          _update((s) => s.copyWith(hideTelegramChannels: v)),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.computer_outlined),
-                      title: Text(tr('Bilgisayardan OneChat')),
-                      subtitle: Text(
-                        tr(
-                          'Aynı Wi-Fi\'deki bilgisayarın tarayıcısından okuyun ve yanıtlayın',
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DesktopScreen(bridge: widget.bridge),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SectionCard(
-                  title: tr('Okunan uygulamalar'),
-                  children: [
-                    for (final MapEntry(key: name, value: packages)
-                        in MessagingApp.packagesByName.entries)
-                      SwitchListTile(
-                        secondary: AppIcon(
-                          packageName: packages.first,
+                    ],
+                  ),
+                if (widget.section == 'Bağlantılar')
+                  SectionCard(
+                    title: tr('Bağlantılar'),
+                    children: [
+                      ListTile(
+                        leading: const AppIcon(
+                          packageName: 'org.telegram.messenger',
                           size: 28,
                         ),
-                        title: Text(name),
-                        value: !packages.every(
-                          settings.disabledPackages.contains,
+                        title: const Text('Telegram'),
+                        subtitle: Text(
+                          tr('Doğrudan bağlantı: sessiz gruplar ve geçmiş'),
                         ),
-                        onChanged: (v) => _toggleApp(packages, v),
-                      ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.forum_outlined),
-                      title: Text(tr('WhatsApp\'ta yazdıklarım')),
-                      subtitle: Text(
-                        tr(
-                          'WhatsApp\'ta yazdıklarınız ve orada açıkken gelenler de OneChat\'te görünür; OneChat\'ten yazdıklarınız WhatsApp\'ta kendiliğinden gönderilir',
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                TelegramScreen(bridge: widget.bridge),
+                          ),
                         ),
                       ),
-                      value: _ownReplies,
-                      onChanged: (v) async {
-                        if (v) {
-                          await enableOwnReplies(context, widget.bridge);
-                        } else {
-                          await widget.bridge.openOwnRepliesSettings();
-                        }
-                      },
-                    ),
-                  ],
-                ),
-                SectionCard(
-                  title: tr('Gizlilik'),
-                  children: [
-                    ListTile(
-                      leading: Icon(Icons.visibility_off_outlined),
-                      title: Text(tr('Görmeden okuma')),
-                      subtitle: Text(
-                        tr(
-                          'WhatsApp, Instagram ve diğerlerinde mesajı burada okumak karşı tarafa "görüldü" göndermez. Yanıt verirseniz gider.',
+                      SwitchListTile(
+                        secondary: const Icon(Icons.visibility_off_outlined),
+                        title: Text(tr('Telegram\'da gizli okuma')),
+                        subtitle: Text(
+                          tr(
+                            'Okuduğunuzda "görüldü", yazarken "yazıyor" gitmez',
+                          ),
+                        ),
+                        value: settings.telegramGhostRead,
+                        onChanged: (v) =>
+                            _update((s) => s.copyWith(telegramGhostRead: v)),
+                      ),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.campaign_outlined),
+                        title: Text(tr('Telegram kanallarını gösterme')),
+                        subtitle: Text(
+                          tr('Kişiler ve gruplar gelmeye devam eder'),
+                        ),
+                        value: settings.hideTelegramChannels,
+                        onChanged: (v) =>
+                            _update((s) => s.copyWith(hideTelegramChannels: v)),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.computer_outlined),
+                        title: Text(tr('Bilgisayardan OneChat')),
+                        subtitle: Text(
+                          tr(
+                            'Aynı Wi-Fi\'deki bilgisayarın tarayıcısından okuyun ve yanıtlayın',
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                DesktopScreen(bridge: widget.bridge),
+                          ),
                         ),
                       ),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.restore_from_trash_outlined),
-                      title: Text(tr('Silinen mesajlar korunur')),
-                      subtitle: Text(
-                        tr(
-                          'Gönderen mesajı silse de metni burada "silindi" etiketiyle kalır.',
+                    ],
+                  ),
+                if (widget.section == 'Bağlantılar')
+                  SectionCard(
+                    title: tr('Okunan uygulamalar'),
+                    children: [
+                      for (final MapEntry(key: name, value: packages)
+                          in MessagingApp.packagesByName.entries)
+                        SwitchListTile(
+                          secondary: AppIcon(
+                            packageName: packages.first,
+                            size: 28,
+                          ),
+                          title: Text(name),
+                          value: !packages.every(
+                            settings.disabledPackages.contains,
+                          ),
+                          onChanged: (v) => _toggleApp(packages, v),
+                        ),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.forum_outlined),
+                        title: Text(tr('WhatsApp\'ta yazdıklarım')),
+                        subtitle: Text(
+                          tr(
+                            'WhatsApp\'ta yazdıklarınız ve orada açıkken gelenler de OneChat\'te görünür; OneChat\'ten yazdıklarınız WhatsApp\'ta kendiliğinden gönderilir',
+                          ),
+                        ),
+                        value: _ownReplies,
+                        onChanged: (v) async {
+                          if (v) {
+                            await enableOwnReplies(context, widget.bridge);
+                          } else {
+                            await widget.bridge.openOwnRepliesSettings();
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                if (widget.section == 'Gizlilik')
+                  SectionCard(
+                    title: tr('Gizlilik'),
+                    children: [
+                      ListTile(
+                        leading: Icon(Icons.visibility_off_outlined),
+                        title: Text(tr('Görmeden okuma')),
+                        subtitle: Text(
+                          tr(
+                            'WhatsApp, Instagram ve diğerlerinde mesajı burada okumak karşı tarafa "görüldü" göndermez. Yanıt verirseniz gider.',
+                          ),
                         ),
                       ),
-                    ),
-                    if (scope != null)
-                      _LockTile(scope: scope, bridge: widget.bridge),
-                    ListTile(
-                      leading: const Icon(Icons.auto_delete_outlined),
-                      title: Text(tr('Mesajları sakla')),
-                      subtitle: Text(
-                        settings.retentionDays == 0
-                            ? tr('Süresiz')
-                            : tr('{retentionDays} sonra silinir', {
-                                'retentionDays':
-                                    retentionOptions[settings.retentionDays],
-                              }),
+                      ListTile(
+                        leading: Icon(Icons.restore_from_trash_outlined),
+                        title: Text(tr('Silinen mesajlar korunur')),
+                        subtitle: Text(
+                          tr(
+                            'Gönderen mesajı silse de metni burada "silindi" etiketiyle kalır.',
+                          ),
+                        ),
                       ),
-                      trailing: DropdownButton<int>(
-                        value:
-                            retentionOptions.containsKey(settings.retentionDays)
-                            ? settings.retentionDays
-                            : 0,
-                        underline: const SizedBox.shrink(),
-                        items: [
-                          for (final MapEntry(key: days, value: label)
-                              in retentionOptions.entries)
-                            DropdownMenuItem(value: days, child: Text(label)),
-                        ],
-                        onChanged: (v) => _setRetention(v!),
+                      if (scope != null)
+                        _LockTile(scope: scope, bridge: widget.bridge),
+                      ListTile(
+                        leading: const Icon(Icons.auto_delete_outlined),
+                        title: Text(tr('Mesajları sakla')),
+                        subtitle: Text(
+                          settings.retentionDays == 0
+                              ? tr('Süresiz')
+                              : tr('{retentionDays} sonra silinir', {
+                                  'retentionDays':
+                                      retentionOptions[settings.retentionDays],
+                                }),
+                        ),
+                        trailing: DropdownButton<int>(
+                          value:
+                              retentionOptions.containsKey(
+                                settings.retentionDays,
+                              )
+                              ? settings.retentionDays
+                              : 0,
+                          underline: const SizedBox.shrink(),
+                          items: [
+                            for (final MapEntry(key: days, value: label)
+                                in retentionOptions.entries)
+                              DropdownMenuItem(value: days, child: Text(label)),
+                          ],
+                          onChanged: (v) => _setRetention(v!),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                SectionCard(
-                  title: tr('Çeviri'),
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.translate_rounded),
-                      title: Text(tr('Çeviri dil paketleri')),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => showTranslationPacks(context, widget.bridge),
-                    ),
-                  ],
-                ),
-                if (scope != null)
+                    ],
+                  ),
+                if (widget.section == 'Diğer')
+                  SectionCard(
+                    title: tr('Çeviri'),
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.translate_rounded),
+                        title: Text(tr('Çeviri dil paketleri')),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () =>
+                            showTranslationPacks(context, widget.bridge),
+                      ),
+                    ],
+                  ),
+                if (widget.section == 'Diğer' && scope != null)
                   SectionCard(
                     title: tr('Yapay zekâ'),
                     children: [
@@ -554,7 +596,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       ),
                     ],
                   ),
-                if (scope != null)
+                if (widget.section == 'Diğer' && scope != null)
                   SectionCard(
                     title: tr('Yazma'),
                     children: [

@@ -606,6 +606,8 @@ void main() {
       after: () async {
         await tester.tap(find.byTooltip(tr('Diğer')));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Diğer'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Kurallar'));
         await tester.pumpAndSettle();
       },
@@ -617,6 +619,8 @@ void main() {
       after: () async {
         await tester.tap(find.byTooltip(tr('Diğer')));
         await tester.pumpAndSettle();
+        await tester.tap(find.text(tr('Diğer')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Servisler'));
         await tester.pumpAndSettle();
       },
@@ -627,6 +631,8 @@ void main() {
       HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
       after: () async {
         await tester.tap(find.byTooltip(tr('Diğer')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(tr('Diğer')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Servisler'));
         await tester.pumpAndSettle();
@@ -685,6 +691,8 @@ void main() {
         HomeScreen(bridge: _DemoBridge(), web: _DemoWeb()),
         after: () async {
           await tester.tap(find.byTooltip(tr('Diğer')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(tr('Diğer')));
           await tester.pumpAndSettle();
           await tester.tap(find.text(tr('Servisler')));
           await tester.pumpAndSettle();

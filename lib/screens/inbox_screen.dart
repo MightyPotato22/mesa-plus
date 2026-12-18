@@ -734,11 +734,6 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
           tr('Kaydedilenler'),
         ),
         action(
-          _InboxMenu.statistics,
-          Icons.insights_rounded,
-          tr('İstatistikler'),
-        ),
-        action(
           _InboxMenu.archive,
           Icons.archive_outlined,
           _archivedCount > 0
@@ -746,20 +741,12 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
               : tr('Arşiv'),
         ),
         const PopupMenuDivider(),
-        if (widget.web != null)
-          action(
-            _InboxMenu.services,
-            Icons.apps_rounded,
-            tr('Servisler'),
-            unread: widget.webUnread,
-          ),
-        action(_InboxMenu.rules, Icons.auto_mode_outlined, tr('Kurallar')),
         action(_InboxMenu.settings, Icons.settings_outlined, tr('Ayarlar')),
-        const PopupMenuDivider(),
         action(
-          _InboxMenu.markAllRead,
-          Icons.done_all_rounded,
-          tr('Tümünü okundu say'),
+          _InboxMenu.more,
+          Icons.tune_rounded,
+          tr('Diğer'),
+          unread: widget.webUnread,
         ),
       ],
     );
@@ -873,6 +860,47 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 
   Future<void> _onMenu(_InboxMenu item) async {
     switch (item) {
+      case _InboxMenu.more:
+        final selected = await showModalBottomSheet<_InboxMenu>(
+          context: context,
+          useSafeArea: true,
+          builder: (context) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.insights_outlined),
+                  title: Text(tr('İstatistikler')),
+                  onTap: () => Navigator.pop(context, _InboxMenu.statistics),
+                ),
+                if (widget.web != null)
+                  ListTile(
+                    leading: const Icon(Icons.apps_outlined),
+                    title: Text(tr('Servisler')),
+                    trailing: widget.webUnread == 0
+                        ? null
+                        : Badge(
+                            label: widget.webUnread < 0
+                                ? null
+                                : Text('${widget.webUnread}'),
+                          ),
+                    onTap: () => Navigator.pop(context, _InboxMenu.services),
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.auto_mode_outlined),
+                  title: Text(tr('Kurallar')),
+                  onTap: () => Navigator.pop(context, _InboxMenu.rules),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.done_all_rounded),
+                  title: Text(tr('Tümünü okundu say')),
+                  onTap: () => Navigator.pop(context, _InboxMenu.markAllRead),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (selected != null && mounted) await _onMenu(selected);
       case _InboxMenu.merge:
         final merged = await showMergeChats(context, widget.bridge);
         if (!mounted || merged == null) return;
@@ -927,6 +955,7 @@ class _InboxScreenState extends State<InboxScreen> with WidgetsBindingObserver {
 enum _ChatType { all, groups, direct }
 
 enum _InboxMenu {
+  more,
   phone,
   merge,
   saved,
